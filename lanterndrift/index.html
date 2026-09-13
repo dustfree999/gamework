@@ -1,0 +1,5479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0B1228">
+<meta name="format-detection" content="telephone=no,email=no,address=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Lantern Drift - steer a paper lantern down a night river with soft gusts of wind. No fail states, only fireflies and bells.">
+<title>Lantern Drift</title>
+<style>
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0B1228;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+    -webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+  #stage{display:block;position:fixed;left:0;top:0;touch-action:none;outline:none}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<script>
+window.__LANTERN_BUILTIN_CONFIG__ = {
+  "_comment": "Lantern Drift (H5 offline) operational parameters. Single source of truth: build_h5_lanterndrift.py inlines this object into window.gameConfig, so no business value is hardcoded in the game code. Wind mechanics, the seven-night river LEVELS table, firefly rates, the shrine bell scale and the smoothness formula all live here.",
+  "meta": {
+    "gameId": "lanterndrift",
+    "title": {
+      "zh": "灯笼夜河",
+      "en": "Lantern Drift"
+    },
+    "subtitle": {
+      "zh": "一阵风，送灯归家",
+      "en": "One gust at a time, the lantern goes home."
+    }
+  },
+  "viewport": {
+    "designWidth": 402,
+    "designHeight": 619,
+    "guardTopPct": 0.05,
+    "guardBottomPct": 0.05,
+    "cornerClearPx": 26,
+    "minTapSizePx": 40,
+    "_maxPixelRatio": "render at the screen native density so pixel rows stay crisp; the adaptive block only kicks in if a device cannot hold the frame budget.",
+    "maxPixelRatio": 3,
+    "_adaptiveQuality": "sampleFrames = ring buffer size; minFrames = frames before judging; slowFrameMs = median budget; steps = successive caps to fall back to.",
+    "adaptiveQuality": {
+      "enabled": true,
+      "sampleFrames": 60,
+      "minFrames": 90,
+      "checkEvery": 30,
+      "slowFrameMs": 22,
+      "steps": [
+        2,
+        1.5
+      ]
+    }
+  },
+  "locale": {
+    "supported": [
+      "zh",
+      "en"
+    ],
+    "fallback": "en",
+    "_followSystem": "false = always start in English and let the player switch; true = sniff the device locale. English remains the fallback either way.",
+    "followSystem": false
+  },
+  "arena": {
+    "_comment": "The river channel is inset from the safe content box. hudHeight is the top HUD band, hintHeight the bottom hint band.",
+    "hudHeight": 46,
+    "hintHeight": 26,
+    "levelInsetTop": 6,
+    "levelInsetBottom": 6
+  },
+  "river": {
+    "_comment": "Geometry and flow. The river is a vertical strip: y counts downstream from 0 (source) to totalLength (sea gate). The lantern always rides the current, so a night can never stall.",
+    "rowSpacing": 24,
+    "bankPad": 9,
+    "lanternRadius": 6,
+    "maxOffset": 74,
+    "_halfWidthByType": "river half-width in design units per segment type; lake is wide, gorge and reeds are narrow.",
+    "halfWidthByType": {
+      "bends": 88,
+      "lake": 122,
+      "reeds": 66,
+      "gorge": 64,
+      "fork": 96,
+      "mouth": 118
+    },
+    "_currentFloor": "even a head-wind can never slow the lantern below currentFloor of the segment current - the zero-fail guarantee.",
+    "currentFloor": 0.55,
+    "idle": {
+      "boostAfterSec": 6,
+      "boostPct": 0.18
+    },
+    "collide": {
+      "_comment": "Never punish: a bump spins and slows the lantern, scatters nearby fireflies and is then done. No death, no damage.",
+      "slowFactor": 0.45,
+      "slowSec": 1.1,
+      "cooldownSec": 0.9,
+      "spinImpulse": 3.4,
+      "spinDecay": 2.2,
+      "bumpPush": 26,
+      "scatterRadius": 44
+    },
+    "bankRestitution": 0.3,
+    "cameraLead": 0.62,
+    "camLerp": 5.0,
+    "dangerRange": 150,
+    "shrineOffset": 40
+  },
+  "wind": {
+    "_comment": "Drag anywhere = a directional gust. Distance maps to strength; endurance is a soft anti-spam valve (panting), never a punishment: it only weakens the gust, it never blocks or kills.",
+    "force": 330,
+    "maxDragPx": 120,
+    "deadZonePx": 14,
+    "activeMin": 0.12,
+    "dragPerSec": 2.0,
+    "speedCap": 110,
+    "enduranceMax": 3.0,
+    "drainPerSec": 1.0,
+    "regenPerSec": 0.6,
+    "pantFactor": 0.35,
+    "pantRecoverRatio": 0.6,
+    "strokeMinStrength": 0.2,
+    "lerpSec": 0.12
+  },
+  "fireflies": {
+    "_comment": "Fireflies sit in clusters near the centerline; the lantern gathers one by brushing its shade against it.",
+    "collectRadius": 16,
+    "clusterSpread": 26,
+    "clusterMin": 2,
+    "clusterMax": 4,
+    "centerPull": 0.55,
+    "wobbleAmp": 5,
+    "wobbleFreq": 1.7,
+    "glowRadius": 15,
+    "scatterBurst": 7
+  },
+  "flock": {
+    "_comment": "Lantern-group moments: a boids convoy joins the drift for a while. While it is present the wind meets no resistance (a force bonus) and the music gains a second voice.",
+    "minNight": 1,
+    "sizeMin": 5,
+    "sizeMax": 8,
+    "durationSec": 22,
+    "windBonus": 0.25,
+    "boidMaxSpeed": 46,
+    "sepRadius": 14,
+    "joinSpread": 60,
+    "roostAhead": -52,
+    "wanderAmp": 9,
+    "wanderFreq": 0.6
+  },
+  "bells": {
+    "_comment": "The shrine settlement: one FM bell per gathered firefly, capped, ringing down a pentatonic table. More fireflies, more complete a melody.",
+    "maxBells": 12,
+    "intervalSec": 0.55,
+    "scale": [
+      261.6,
+      293.7,
+      329.6,
+      392.0,
+      440.0,
+      523.3,
+      587.3,
+      659.3,
+      784.0,
+      880.0,
+      1046.5,
+      1174.7
+    ],
+    "fmRatio": 3.01,
+    "fmIndex": 2.2,
+    "fmIndexDecay": 4.0,
+    "decaySec": 2.6,
+    "volume": 0.4,
+    "ceremonyDelaySec": 0.9
+  },
+  "smoothness": {
+    "_comment": "Gentle-hand score: fewer strokes per distance and fewer bumps make a smoother night. Purely a seal on the settlement screen; nothing is lost by being wild.",
+    "idealStrokesPer1000": 7.0,
+    "strokePenalty": 4.5,
+    "collidePenalty": 6.0,
+    "gradePerfect": 85,
+    "gradeGood": 65,
+    "gradeFair": 40
+  },
+  "reachability": {
+    "_comment": "The zero-input gate: with no input at all the lantern must still reach the shrine. T is derived by the e2e harness as length/minSegmentCurrent + idleSlackSec; currentFloor above guarantees the head-wind case.",
+    "idleSlackSec": 45
+  },
+  "audio": {
+    "_comment": "The soundtrack is a calm map: pad loudness and detune rise continuously with dangerAt() (closeness to the nearest hazard). Muted players read the same signal from ripple density, driven by the same function.",
+    "enabled": true,
+    "masterVolume": 0.42,
+    "ambientVolume": 0.14,
+    "padVolume": 0.09,
+    "dangerPadGain": 0.13,
+    "dangerDetuneCents": 26,
+    "dangerNoiseGain": 0.11,
+    "windVolume": 0.26,
+    "collectVolume": 0.22,
+    "bellVolume": 0.4,
+    "cricketVolume": 0.045,
+    "flockVoiceVolume": 0.085,
+    "cricketEverySec": 4.0
+  },
+  "anim": {
+    "briefSec": 1.4,
+    "resultDelaySec": 1.2,
+    "particleCap": 220,
+    "rippleBase": 2.2,
+    "rippleDangerBonus": 5.0,
+    "highlightCount": 26,
+    "flameFrameSec": 0.28,
+    "sparkleEverySec": 0.5,
+    "trailMax": 26,
+    "collectFlashSec": 0.5
+  },
+  "storage": {
+    "prefix": "lantern_",
+    "keys": {
+      "lang": "lang",
+      "night": "night",
+      "best": "best",
+      "sound": "sound",
+      "agreed": "agreed",
+      "week": "week"
+    },
+    "maxValueBytes": 262144
+  },
+  "uiTheme": {
+    "text": "#F2E8D5",
+    "muted": "#8C93B8",
+    "accent": "#FFB65C",
+    "accentDeep": "#C4731E",
+    "edge": "#2A3860",
+    "cardBg": "rgba(10,14,32,0.93)",
+    "hudBg": "rgba(7,10,24,0.66)",
+    "btnGrad": [
+      "#FFB65C",
+      "#B96A1E"
+    ],
+    "btnText": "#1A0F04",
+    "titleGrad": [
+      "#FFF3DC",
+      "#FFB65C"
+    ],
+    "titleEdge": "#0A0E1E",
+    "subtitle": "#9FA8D8",
+    "warn": "#FF7A5C"
+  },
+  "palettes": [
+    {
+      "id": "n1",
+      "name": {
+        "zh": "溯源",
+        "en": "Source Spring"
+      },
+      "_16": "pixel palette: 0 ink, 1 water-deep, 2 water-mid, 3 water-hi, 4 bank, 5 rock, 6 rock-hi, 7 reed, 8 reed-hi, 9 paper, 10 paper-shade, 11 flame, 12 flame-hi, 13 glow, 14 firefly, 15 white",
+      "palette": [
+        "#060914",
+        "#0E1B3A",
+        "#16274E",
+        "#24365F",
+        "#0A0E1C",
+        "#232A42",
+        "#3D4560",
+        "#14281E",
+        "#25523A",
+        "#E8D9BC",
+        "#B49B74",
+        "#FFC257",
+        "#FFE9B0",
+        "#5C6EA8",
+        "#B8E86A",
+        "#FFFFFF"
+      ],
+      "water": [
+        "#0B1228",
+        "#101B3E",
+        "#182750"
+      ],
+      "waterHi": "#2C3D6E",
+      "bank": "#080C18",
+      "bankHi": "#10182E",
+      "mountain": [
+        "#0C1226",
+        "#111932",
+        "#182242"
+      ],
+      "glow": "#FFB65C",
+      "firefly": "#B8E86A",
+      "moon": "#D8E2FF"
+    },
+    {
+      "id": "n2",
+      "name": {
+        "zh": "萤泽",
+        "en": "Firefly Marsh"
+      },
+      "palette": [
+        "#050F10",
+        "#0A2320",
+        "#0F3230",
+        "#1B4A44",
+        "#07120F",
+        "#1E2C36",
+        "#38505C",
+        "#16321E",
+        "#2C5C38",
+        "#E8D9BC",
+        "#B49B74",
+        "#FFC257",
+        "#FFE9B0",
+        "#4E8878",
+        "#C0F078",
+        "#FFFFFF"
+      ],
+      "water": [
+        "#081A18",
+        "#0C2A26",
+        "#123B34"
+      ],
+      "waterHi": "#1E5A50",
+      "bank": "#050E0C",
+      "bankHi": "#0C1A16",
+      "mountain": [
+        "#081512",
+        "#0C201C",
+        "#122C24"
+      ],
+      "glow": "#FFC257",
+      "firefly": "#C0F078",
+      "moon": "#CFE8D8"
+    },
+    {
+      "id": "n3",
+      "name": {
+        "zh": "苇荡",
+        "en": "Reed Sea"
+      },
+      "palette": [
+        "#0C0A08",
+        "#1E1A10",
+        "#2C2618",
+        "#463C24",
+        "#120E08",
+        "#2E2A20",
+        "#4C4636",
+        "#2E3A18",
+        "#4E6428",
+        "#EFE0C0",
+        "#BCA476",
+        "#FFC257",
+        "#FFE9B0",
+        "#8A7A4A",
+        "#D8E878",
+        "#FFFFFF"
+      ],
+      "water": [
+        "#161208",
+        "#241E10",
+        "#342C18"
+      ],
+      "waterHi": "#4A4026",
+      "bank": "#0C0A06",
+      "bankHi": "#181408",
+      "mountain": [
+        "#141008",
+        "#1E1810",
+        "#2A2216"
+      ],
+      "glow": "#FFC257",
+      "firefly": "#D8E878",
+      "moon": "#EFE0C0"
+    },
+    {
+      "id": "n4",
+      "name": {
+        "zh": "峡口",
+        "en": "The Gorge"
+      },
+      "palette": [
+        "#060712",
+        "#0F1228",
+        "#171C38",
+        "#262E52",
+        "#07080F",
+        "#242840",
+        "#3E4460",
+        "#122038",
+        "#22405C",
+        "#E4DCC8",
+        "#AC9878",
+        "#FFB65C",
+        "#FFE2A8",
+        "#5C64A0",
+        "#90C8E8",
+        "#FFFFFF"
+      ],
+      "water": [
+        "#0A0E20",
+        "#101630",
+        "#182044"
+      ],
+      "waterHi": "#2A3462",
+      "bank": "#05060C",
+      "bankHi": "#0C1020",
+      "mountain": [
+        "#080A16",
+        "#0E1224",
+        "#161C36"
+      ],
+      "glow": "#FFB65C",
+      "firefly": "#90C8E8",
+      "moon": "#C8D2F8"
+    },
+    {
+      "id": "n5",
+      "name": {
+        "zh": "双汊",
+        "en": "The Fork"
+      },
+      "palette": [
+        "#080614",
+        "#140F30",
+        "#1E1844",
+        "#302864",
+        "#0A0814",
+        "#282044",
+        "#443A68",
+        "#1A2438",
+        "#2C4860",
+        "#E8DCC8",
+        "#B09878",
+        "#FFC257",
+        "#FFE9B0",
+        "#7868B8",
+        "#C8A8F0",
+        "#FFFFFF"
+      ],
+      "water": [
+        "#0E0A24",
+        "#161040",
+        "#201858"
+      ],
+      "waterHi": "#382C7A",
+      "bank": "#070510",
+      "bankHi": "#100C22",
+      "mountain": [
+        "#0C081C",
+        "#120E2C",
+        "#1C163E"
+      ],
+      "glow": "#FFC257",
+      "firefly": "#C8A8F0",
+      "moon": "#E0D8FF"
+    },
+    {
+      "id": "n6",
+      "name": {
+        "zh": "潮前",
+        "en": "Before the Tide"
+      },
+      "palette": [
+        "#04060E",
+        "#0A1428",
+        "#101E40",
+        "#1C3058",
+        "#05070D",
+        "#20263C",
+        "#3A4258",
+        "#0E2428",
+        "#1E4248",
+        "#F0E4C8",
+        "#BCA47C",
+        "#FFC257",
+        "#FFEDB8",
+        "#6C7AB0",
+        "#A8D8E0",
+        "#FFFFFF"
+      ],
+      "water": [
+        "#060C1A",
+        "#0C162C",
+        "#122244"
+      ],
+      "waterHi": "#28406E",
+      "bank": "#04060A",
+      "bankHi": "#0A101E",
+      "mountain": [
+        "#060A14",
+        "#0A1220",
+        "#101C34"
+      ],
+      "glow": "#FFC257",
+      "firefly": "#A8D8E0",
+      "moon": "#E8F0FF"
+    },
+    {
+      "id": "n7",
+      "name": {
+        "zh": "满潮",
+        "en": "Full Tide"
+      },
+      "palette": [
+        "#02040A",
+        "#060C1E",
+        "#0A142E",
+        "#142448",
+        "#020308",
+        "#1A2038",
+        "#303A58",
+        "#0C1E30",
+        "#183850",
+        "#F2E8D0",
+        "#C0A880",
+        "#FFD27A",
+        "#FFF2C8",
+        "#8090C8",
+        "#E8F4B0",
+        "#FFFFFF"
+      ],
+      "water": [
+        "#030612",
+        "#071024",
+        "#0C1A38"
+      ],
+      "waterHi": "#22345E",
+      "bank": "#02030A",
+      "bankHi": "#060A18",
+      "mountain": [
+        "#04060F",
+        "#080C1A",
+        "#0E1628"
+      ],
+      "glow": "#FFD27A",
+      "firefly": "#E8F4B0",
+      "moon": "#F4F8FF"
+    }
+  ],
+  "defaultPalette": "n1",
+  "freeNight": {
+    "_comment": "Free night: one endless drift on a random seed with a random palette, offered after the full-tide ending.",
+    "seedSalt": 90210,
+    "segmentPool": [
+      "bends",
+      "lake",
+      "reeds",
+      "gorge",
+      "fork",
+      "mouth"
+    ],
+    "lenMin": 480,
+    "lenMax": 760
+  },
+  "levels": [
+    {
+      "index": 1,
+      "id": "sourcespring",
+      "name": {
+        "zh": "溯源",
+        "en": "Source Spring"
+      },
+      "teach": {
+        "zh": "山泉汇成的第一段夜河。拖动 = 一阵风，送灯顺流而下。",
+        "en": "The first reach, fed from a mountain spring. Drag = a gust; carry the lantern home."
+      },
+      "seed": 20260901,
+      "flocks": 2,
+      "palette": "n1",
+      "segments": [
+        {
+          "type": "bends",
+          "len": 900,
+          "curve": 0.55,
+          "current": 26,
+          "hazardDensity": 0.9,
+          "fireflyDensity": 0.9
+        },
+        {
+          "type": "lake",
+          "len": 620,
+          "curve": 0.15,
+          "current": 24,
+          "hazardDensity": 0.35,
+          "fireflyDensity": 1.7
+        },
+        {
+          "type": "bends",
+          "len": 780,
+          "curve": 0.7,
+          "current": 27,
+          "hazardDensity": 1.0,
+          "fireflyDensity": 0.8
+        },
+        {
+          "type": "reeds",
+          "len": 560,
+          "curve": 0.4,
+          "current": 25,
+          "hazardDensity": 1.5,
+          "fireflyDensity": 1.2
+        },
+        {
+          "type": "mouth",
+          "len": 480,
+          "curve": 0.12,
+          "current": 23,
+          "hazardDensity": 0.3,
+          "fireflyDensity": 1.0
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "id": "fireflymarsh",
+      "name": {
+        "zh": "萤泽",
+        "en": "Firefly Marsh"
+      },
+      "teach": {
+        "zh": "沼泽的夏夜，萤火虫贴着水面起舞。让灯罩轻轻掠过它们。",
+        "en": "A marsh summer night. Fireflies dance low over the water - let the shade brush them."
+      },
+      "seed": 20260902,
+      "flocks": 2,
+      "palette": "n2",
+      "segments": [
+        {
+          "type": "lake",
+          "len": 640,
+          "curve": 0.2,
+          "current": 24,
+          "hazardDensity": 0.4,
+          "fireflyDensity": 2.2
+        },
+        {
+          "type": "reeds",
+          "len": 720,
+          "curve": 0.5,
+          "current": 25,
+          "hazardDensity": 1.6,
+          "fireflyDensity": 1.6
+        },
+        {
+          "type": "fork",
+          "len": 700,
+          "curve": 0.3,
+          "current": 27,
+          "hazardDensity": 1.1,
+          "fireflyDensity": 1.4
+        },
+        {
+          "type": "lake",
+          "len": 560,
+          "curve": 0.15,
+          "current": 24,
+          "hazardDensity": 0.4,
+          "fireflyDensity": 2.4
+        },
+        {
+          "type": "mouth",
+          "len": 500,
+          "curve": 0.12,
+          "current": 23,
+          "hazardDensity": 0.3,
+          "fireflyDensity": 1.0
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "id": "reedsea",
+      "name": {
+        "zh": "苇荡",
+        "en": "Reed Sea"
+      },
+      "teach": {
+        "zh": "芦苇把河道挤成一条细巷。慢一点，苇丛也只是让你打旋。",
+        "en": "Reeds squeeze the river into a lane. Take it slow - a reed only spins the lantern."
+      },
+      "seed": 20260903,
+      "flocks": 3,
+      "palette": "n3",
+      "segments": [
+        {
+          "type": "bends",
+          "len": 760,
+          "curve": 0.6,
+          "current": 26,
+          "hazardDensity": 1.1,
+          "fireflyDensity": 1.0
+        },
+        {
+          "type": "reeds",
+          "len": 860,
+          "curve": 0.45,
+          "current": 25,
+          "hazardDensity": 1.9,
+          "fireflyDensity": 1.5
+        },
+        {
+          "type": "lake",
+          "len": 520,
+          "curve": 0.18,
+          "current": 24,
+          "hazardDensity": 0.4,
+          "fireflyDensity": 2.0
+        },
+        {
+          "type": "reeds",
+          "len": 700,
+          "curve": 0.55,
+          "current": 25,
+          "hazardDensity": 1.7,
+          "fireflyDensity": 1.4
+        },
+        {
+          "type": "bends",
+          "len": 620,
+          "curve": 0.65,
+          "current": 26,
+          "hazardDensity": 1.0,
+          "fireflyDensity": 0.9
+        },
+        {
+          "type": "mouth",
+          "len": 480,
+          "curve": 0.12,
+          "current": 23,
+          "hazardDensity": 0.3,
+          "fireflyDensity": 0.9
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "id": "thegorge",
+      "name": {
+        "zh": "峡口",
+        "en": "The Gorge"
+      },
+      "teach": {
+        "zh": "水声变急的地方，礁石也变多。听：声音越紧，礁石越近。",
+        "en": "Where the water grows loud, the rocks grow close. Listen - the tighter the sound, the nearer the rocks."
+      },
+      "seed": 20260904,
+      "flocks": 2,
+      "palette": "n4",
+      "segments": [
+        {
+          "type": "gorge",
+          "len": 820,
+          "curve": 0.4,
+          "current": 33,
+          "hazardDensity": 1.8,
+          "fireflyDensity": 0.9
+        },
+        {
+          "type": "lake",
+          "len": 540,
+          "curve": 0.2,
+          "current": 25,
+          "hazardDensity": 0.5,
+          "fireflyDensity": 1.9
+        },
+        {
+          "type": "gorge",
+          "len": 780,
+          "curve": 0.5,
+          "current": 34,
+          "hazardDensity": 2.0,
+          "fireflyDensity": 0.9
+        },
+        {
+          "type": "fork",
+          "len": 640,
+          "curve": 0.35,
+          "current": 28,
+          "hazardDensity": 1.2,
+          "fireflyDensity": 1.3
+        },
+        {
+          "type": "mouth",
+          "len": 500,
+          "curve": 0.12,
+          "current": 23,
+          "hazardDensity": 0.3,
+          "fireflyDensity": 0.9
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "id": "thefork",
+      "name": {
+        "zh": "双汊",
+        "en": "The Fork"
+      },
+      "teach": {
+        "zh": "河心长出一座苇洲。左边清，右边萤多——选一条，或来回都走走。",
+        "en": "A reed islet splits the channel. Left is clear, right is full of fireflies - or weave between both."
+      },
+      "seed": 20260905,
+      "flocks": 3,
+      "palette": "n5",
+      "segments": [
+        {
+          "type": "bends",
+          "len": 700,
+          "curve": 0.6,
+          "current": 26,
+          "hazardDensity": 1.0,
+          "fireflyDensity": 1.0
+        },
+        {
+          "type": "fork",
+          "len": 900,
+          "curve": 0.4,
+          "current": 28,
+          "hazardDensity": 1.4,
+          "fireflyDensity": 1.6
+        },
+        {
+          "type": "reeds",
+          "len": 620,
+          "curve": 0.5,
+          "current": 25,
+          "hazardDensity": 1.6,
+          "fireflyDensity": 1.3
+        },
+        {
+          "type": "lake",
+          "len": 560,
+          "curve": 0.15,
+          "current": 24,
+          "hazardDensity": 0.4,
+          "fireflyDensity": 2.0
+        },
+        {
+          "type": "gorge",
+          "len": 620,
+          "curve": 0.45,
+          "current": 32,
+          "hazardDensity": 1.7,
+          "fireflyDensity": 0.9
+        },
+        {
+          "type": "mouth",
+          "len": 520,
+          "curve": 0.12,
+          "current": 23,
+          "hazardDensity": 0.3,
+          "fireflyDensity": 0.9
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "id": "beforethetide",
+      "name": {
+        "zh": "潮前",
+        "en": "Before the Tide"
+      },
+      "teach": {
+        "zh": "入海口近了，水面宽而缓。所有的钟都在等这最后一夜之后。",
+        "en": "The sea gate is near; the water runs wide and slow. Every bell waits beyond this night."
+      },
+      "seed": 20260906,
+      "flocks": 2,
+      "palette": "n6",
+      "segments": [
+        {
+          "type": "mouth",
+          "len": 640,
+          "curve": 0.2,
+          "current": 23,
+          "hazardDensity": 0.5,
+          "fireflyDensity": 1.2
+        },
+        {
+          "type": "gorge",
+          "len": 720,
+          "curve": 0.45,
+          "current": 32,
+          "hazardDensity": 1.7,
+          "fireflyDensity": 1.0
+        },
+        {
+          "type": "fork",
+          "len": 780,
+          "curve": 0.4,
+          "current": 28,
+          "hazardDensity": 1.3,
+          "fireflyDensity": 1.5
+        },
+        {
+          "type": "reeds",
+          "len": 600,
+          "curve": 0.5,
+          "current": 25,
+          "hazardDensity": 1.5,
+          "fireflyDensity": 1.3
+        },
+        {
+          "type": "lake",
+          "len": 600,
+          "curve": 0.15,
+          "current": 24,
+          "hazardDensity": 0.4,
+          "fireflyDensity": 2.1
+        },
+        {
+          "type": "mouth",
+          "len": 560,
+          "curve": 0.1,
+          "current": 22,
+          "hazardDensity": 0.3,
+          "fireflyDensity": 1.0
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "id": "fulltide",
+      "name": {
+        "zh": "满潮",
+        "en": "Full Tide"
+      },
+      "teach": {
+        "zh": "满潮之夜，河与海交换颜色。渡完这一夜，钟会响成完整的一支曲。",
+        "en": "The night of the full tide, when river and sea trade colours. Cross it and the bells ring a whole melody."
+      },
+      "seed": 20260907,
+      "flocks": 3,
+      "palette": "n7",
+      "segments": [
+        {
+          "type": "bends",
+          "len": 780,
+          "curve": 0.65,
+          "current": 27,
+          "hazardDensity": 1.1,
+          "fireflyDensity": 1.1
+        },
+        {
+          "type": "gorge",
+          "len": 860,
+          "curve": 0.5,
+          "current": 34,
+          "hazardDensity": 2.0,
+          "fireflyDensity": 1.1
+        },
+        {
+          "type": "fork",
+          "len": 820,
+          "curve": 0.4,
+          "current": 29,
+          "hazardDensity": 1.4,
+          "fireflyDensity": 1.6
+        },
+        {
+          "type": "reeds",
+          "len": 680,
+          "curve": 0.5,
+          "current": 25,
+          "hazardDensity": 1.7,
+          "fireflyDensity": 1.4
+        },
+        {
+          "type": "lake",
+          "len": 640,
+          "curve": 0.18,
+          "current": 25,
+          "hazardDensity": 0.4,
+          "fireflyDensity": 2.2
+        },
+        {
+          "type": "bends",
+          "len": 600,
+          "curve": 0.6,
+          "current": 26,
+          "hazardDensity": 1.0,
+          "fireflyDensity": 1.0
+        },
+        {
+          "type": "mouth",
+          "len": 560,
+          "curve": 0.1,
+          "current": 22,
+          "hazardDensity": 0.3,
+          "fireflyDensity": 1.0
+        }
+      ]
+    }
+  ]
+};
+(function(){
+"use strict";
+/* ===== 01-core.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §1  CORE — platform contract, config access, storage, viewport, math
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Host contract (per platform spec §9):
+     window.gameConfig  — get/set of all runtime parameters (game_config.json)
+     window.lib.getAsset(assetId) — dynamic resource loading
+     bridge.viewport.getSafeArea() — safe-area insets
+     bridge.storage — cross-device key/value store
+   Every one of these is optional at runtime: the package must stay fully playable
+   offline in a bare WebView, so each call site has a local fallback.            */
+
+function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+
+function deepMerge(base, over) {
+  var out = {};
+  var k;
+  if (isObj(base)) { for (k in base) { if (Object.prototype.hasOwnProperty.call(base, k)) out[k] = base[k]; } }
+  if (isObj(over)) {
+    for (k in over) {
+      if (!Object.prototype.hasOwnProperty.call(over, k)) continue;
+      out[k] = (isObj(out[k]) && isObj(over[k])) ? deepMerge(out[k], over[k]) : over[k];
+    }
+  }
+  return out;
+}
+
+/* The object below is emitted at build time from game_config.json (see
+   build_h5_lanterndrift.py) — it is not authored here, so every business value
+   lives in exactly one place and nothing is hardcoded in the game code. */
+var BUILTIN_CONFIG = window.__LANTERN_BUILTIN_CONFIG__ || {};
+try { delete window.__LANTERN_BUILTIN_CONFIG__; } catch (e) { /* leave it */ }
+
+var HOST_CONFIG = isObj(window.gameConfig) ? window.gameConfig : null;
+var CONFIG = deepMerge(BUILTIN_CONFIG, HOST_CONFIG);
+
+/* get/set accessors so operational tuning can be driven through the documented
+   window.gameConfig object (dotted path, e.g. gameConfig.get('wind.force')). */
+function cfgGet(path, dflt) {
+  var cur = CONFIG;
+  var parts = String(path).split('.');
+  for (var i = 0; i < parts.length; i += 1) {
+    if (!isObj(cur) || !(parts[i] in cur)) return dflt;
+    cur = cur[parts[i]];
+  }
+  return cur === undefined ? dflt : cur;
+}
+function cfgSet(path, value) {
+  var parts = String(path).split('.');
+  var cur = CONFIG;
+  for (var i = 0; i < parts.length - 1; i += 1) {
+    if (!isObj(cur[parts[i]])) cur[parts[i]] = {};
+    cur = cur[parts[i]];
+  }
+  cur[parts[parts.length - 1]] = value;
+  return value;
+}
+
+window.gameConfig = CONFIG;
+/* Non-enumerable so a config dump stays clean for auditors. */
+try {
+  Object.defineProperty(window.gameConfig, 'get', { value: cfgGet, enumerable: false });
+  Object.defineProperty(window.gameConfig, 'set', { value: cfgSet, enumerable: false });
+  Object.defineProperty(window.gameConfig, 'source', { value: 'game_config.json', enumerable: false });
+} catch (e) { /* frozen host object: keep plain access */ }
+
+/* Late override: a served build can refine parameters from the sidecar file
+   without a rebuild. Host-provided values keep priority. */
+function refreshConfigFromSidecar() {
+  try {
+    if (typeof fetch !== 'function') return;
+    fetch('game_config.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!isObj(j)) return;
+        var host = isObj(HOST_CONFIG) ? HOST_CONFIG : {};
+        var merged = deepMerge(deepMerge(BUILTIN_CONFIG, j), host);
+        for (var k in merged) {
+          if (Object.prototype.hasOwnProperty.call(merged, k)) CONFIG[k] = merged[k];
+        }
+      })
+      .catch(function () { /* offline: built-in values stand */ });
+  } catch (e) { /* no fetch: built-in values stand */ }
+}
+
+/* ── math ────────────────────────────────────────────────────────────────── */
+var TAU = Math.PI * 2;
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function easeInCubic(t) { return t * t * t; }
+function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+function easeOutBack(t) {
+  var c1 = 1.70158, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
+function dist2(ax, ay, bx, by) { var dx = ax - bx, dy = ay - by; return Math.sqrt(dx * dx + dy * dy); }
+function signOf(v) { return v > 0 ? 1 : (v < 0 ? -1 : 0); }
+
+/* Deterministic 32-bit PRNG — the river is reproducible from a seed. */
+function mulberry32(seed) {
+  var a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function fmt(tpl, vars) {
+  var out = String(tpl);
+  if (vars) {
+    for (var k in vars) {
+      if (Object.prototype.hasOwnProperty.call(vars, k)) out = out.split('{' + k + '}').join(String(vars[k]));
+    }
+  }
+  return out;
+}
+
+/* ── storage: bridge.storage when present, local fallback otherwise ─────── */
+var STORE = (function () {
+  var prefix = cfgGet('storage.prefix', 'lantern_');
+  var keys = cfgGet('storage.keys', {});
+  var maxBytes = cfgGet('storage.maxValueBytes', 262144);
+  var bridge = window.bridge;
+
+  function fullKey(name) { return prefix + (keys[name] || name); }
+
+  function bridgeGet(k) {
+    try {
+      if (bridge && bridge.storage && typeof bridge.storage.getItem === 'function') return bridge.storage.getItem(k);
+      if (bridge && bridge.storage && typeof bridge.storage.get === 'function') return bridge.storage.get(k);
+    } catch (e) { /* fall through */ }
+    return undefined;
+  }
+  function bridgeSet(k, v) {
+    try {
+      if (bridge && bridge.storage && typeof bridge.storage.setItem === 'function') { bridge.storage.setItem(k, v); return true; }
+      if (bridge && bridge.storage && typeof bridge.storage.set === 'function') { bridge.storage.set(k, v); return true; }
+    } catch (e) { /* fall through */ }
+    return false;
+  }
+
+  function get(name, dflt) {
+    var k = fullKey(name);
+    var raw = bridgeGet(k);
+    if (raw === undefined || raw === null || raw === '') {
+      try { raw = window.localStorage.getItem(k); } catch (e) { raw = null; }
+    }
+    if (raw === undefined || raw === null || raw === '') return dflt;
+    try { return JSON.parse(raw); } catch (e) { return typeof raw === 'string' ? raw : dflt; }
+  }
+
+  function set(name, value) {
+    var k = fullKey(name);
+    var raw;
+    try { raw = JSON.stringify(value); } catch (e) { return false; }
+    /* Platform quota: one key must stay under 256KB. Oversized writes are dropped
+       rather than risking the whole store. */
+    if (raw.length > maxBytes) return false;
+    if (bridgeSet(k, raw)) return true;
+    try { window.localStorage.setItem(k, raw); return true; } catch (e) { return false; }
+  }
+
+  return { get: get, set: set, key: fullKey };
+})();
+
+/* ── viewport / safe area / stage layout ────────────────────────────────── */
+function readSafeArea() {
+  var out = { top: 0, right: 0, bottom: 0, left: 0, known: false };
+  try {
+    var b = window.bridge;
+    if (b && b.viewport && typeof b.viewport.getSafeArea === 'function') {
+      var sa = b.viewport.getSafeArea();
+      if (isObj(sa)) {
+        out.top = Number(sa.top) || 0;
+        out.right = Number(sa.right) || 0;
+        out.bottom = Number(sa.bottom) || 0;
+        out.left = Number(sa.left) || 0;
+        /* Some hosts report a full rect instead of insets. */
+        if (sa.height && sa.y !== undefined && !sa.top && !sa.bottom) {
+          out.top = Number(sa.y) || 0;
+          out.bottom = Math.max(0, (Number(window.innerHeight) || 0) - (Number(sa.y) + Number(sa.height)));
+        }
+        out.known = true;
+      }
+    }
+  } catch (e) { /* host without the bridge: treat as no insets */ }
+  return out;
+}
+
+/* Probing CSS env() insets needs a real element; done once at boot. */
+function cssEnvInsets() {
+  var out = { top: 0, right: 0, bottom: 0, left: 0 };
+  try {
+    var probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;' +
+      'padding-top:env(safe-area-inset-top);padding-right:env(safe-area-inset-right);' +
+      'padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left);';
+    document.body.appendChild(probe);
+    var cs = window.getComputedStyle(probe);
+    out.top = parseFloat(cs.paddingTop) || 0;
+    out.right = parseFloat(cs.paddingRight) || 0;
+    out.bottom = parseFloat(cs.paddingBottom) || 0;
+    out.left = parseFloat(cs.paddingLeft) || 0;
+    document.body.removeChild(probe);
+  } catch (e) { /* keep zeros */ }
+  return out;
+}
+
+var LAY = {
+  DW: cfgGet('viewport.designWidth', 402),
+  DH: cfgGet('viewport.designHeight', 619),
+  scale: 1, stageX: 0, stageY: 0, stageW: 402, stageH: 619,
+  contentTop: 0, contentBottom: 0, contentLeft: 0, contentRight: 0,
+  corner: cfgGet('viewport.cornerClearPx', 26),
+  safe: { top: 0, right: 0, bottom: 0, left: 0 }
+};
+
+function relayout() {
+  var vw = Math.max(1, window.innerWidth || 1);
+  var vh = Math.max(1, window.innerHeight || 1);
+  var scale = Math.min(vw / LAY.DW, vh / LAY.DH);
+  LAY.scale = scale;
+  LAY.stageW = LAY.DW * scale;
+  LAY.stageH = LAY.DH * scale;
+  LAY.stageX = (vw - LAY.stageW) / 2;
+  LAY.stageY = (vh - LAY.stageH) / 2;
+
+  var hostSa = readSafeArea();
+  var cssSa = hostSa.known ? { top: 0, right: 0, bottom: 0, left: 0 } : cssEnvInsets();
+  LAY.safe = {
+    top: hostSa.top || cssSa.top,
+    right: Math.max(hostSa.right || 0, cssSa.right),
+    bottom: Math.max(hostSa.bottom || 0, cssSa.bottom),
+    left: Math.max(hostSa.left || 0, cssSa.left)
+  };
+
+  /* Insets are viewport-relative; only the part that eats into the stage counts. */
+  function inside(px, origin, span) { return clamp((px - origin) / scale, 0, span); }
+  var gTop = LAY.DH * cfgGet('viewport.guardTopPct', 0.05);
+  var gBottom = LAY.DH * cfgGet('viewport.guardBottomPct', 0.05);
+  var sTop = inside(LAY.safe.top, LAY.stageY, LAY.DH);
+  var sBottom = inside(LAY.safe.bottom, LAY.stageY, LAY.DH);
+  var sLeft = inside(LAY.safe.left, LAY.stageX, LAY.DW);
+  var sRight = inside(LAY.safe.right, LAY.stageX, LAY.DW);
+
+  /* Corner clearance: rounded display corners must never host a tap target, so the
+     side margin is the larger of the base gutter, the safe inset and half the corner radius. */
+  var base = 16;
+  LAY.contentTop = gTop + sTop;
+  LAY.contentBottom = LAY.DH - gBottom - sBottom;
+  LAY.contentLeft = Math.max(base + sLeft, LAY.corner * 0.5);
+  LAY.contentRight = LAY.DW - Math.max(base + sRight, LAY.corner * 0.5);
+
+  var canvas = document.getElementById('stage');
+  var dpr = effectivePixelRatio();
+  canvas.width = Math.round(vw * dpr);
+  canvas.height = Math.round(vh * dpr);
+  canvas.style.width = vw + 'px';
+  canvas.style.height = vh + 'px';
+  CTX = canvas.getContext('2d');
+  CTX.setTransform(dpr, 0, 0, dpr, 0, 0);
+  VIEW = { vw: vw, vh: vh, dpr: dpr };
+}
+
+/* ── render quality ─────────────────────────────────────────────────────── */
+var QUALITY = {
+  cap: cfgGet('viewport.maxPixelRatio', 3),
+  step: 0,
+  samples: [],
+  frames: 0
+};
+
+function effectivePixelRatio() {
+  return Math.min(window.devicePixelRatio || 1, QUALITY.cap);
+}
+
+function medianOf(samples) {
+  if (!samples.length) return 0;
+  var s = samples.slice().sort(function (a, b) { return a - b; });
+  return s[Math.floor(s.length / 2)];
+}
+
+/** True when a sustained median frame time has blown the budget. */
+function shouldDowngrade(samples) {
+  var c = cfgGet('viewport.adaptiveQuality', {});
+  if (c.enabled === false) return false;
+  if (samples.length < (c.minFrames || 90)) return false;
+  return medianOf(samples) > (c.slowFrameMs || 22);
+}
+
+/** Drop one quality step (never below the last configured cap). */
+function applyQualityStep() {
+  var steps = cfgGet('viewport.adaptiveQuality.steps', [2, 1.5]);
+  if (QUALITY.step >= steps.length) return false;
+  QUALITY.cap = steps[QUALITY.step];
+  QUALITY.step += 1;
+  QUALITY.samples = [];
+  QUALITY.frames = 0;
+  relayout();
+  resetDeco();
+  return true;
+}
+
+function sampleFrame(ms) {
+  var c = cfgGet('viewport.adaptiveQuality', {});
+  var max = c.sampleFrames || 60;
+  QUALITY.samples.push(ms);
+  if (QUALITY.samples.length > max) QUALITY.samples.shift();
+  QUALITY.frames += 1;
+  if (QUALITY.frames % (c.checkEvery || 30) === 0 && shouldDowngrade(QUALITY.samples)) {
+    applyQualityStep();
+  }
+}
+
+/* Design units -> CSS px (the only conversion the drawing code needs). */
+function sx(x) { return LAY.stageX + x * LAY.scale; }
+function sy(y) { return LAY.stageY + y * LAY.scale; }
+/* CSS px -> design units (input). */
+function ux(px) { return (px - LAY.stageX) / LAY.scale; }
+function uy(py) { return (py - LAY.stageY) / LAY.scale; }
+
+var CTX = null;
+var VIEW = { vw: 402, vh: 619, dpr: 1 };
+
+
+/* ===== 02-i18n.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §2  I18N — every visible string, zh + en, English is the fallback locale
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+var DICT = {
+  'game.title': { zh: '灯笼夜河', en: 'Lantern Drift' },
+  'game.subtitle': { zh: '一阵风，送灯归家', en: 'One gust at a time, the lantern goes home.' },
+
+  'home.tagline': { zh: '夜河 · 萤火 · 钟声', en: 'A night river, fireflies and bells' },
+  'home.sail': { zh: '启 航', en: 'SET SAIL' },
+  'home.continue': { zh: '续渡第 {n} 夜', en: 'Continue Night {n}' },
+  'home.rules': { zh: '玩法', en: 'How to Play' },
+  'home.about': { zh: '关于', en: 'About' },
+  'home.lang': { zh: 'EN', en: '中' },
+  'home.progress': { zh: '渡程', en: 'Passage' },
+  'home.night': { zh: '第 {n} 夜', en: 'Night {n}' },
+  'home.week': { zh: '周 {w}', en: 'Week {w}' },
+  'home.best': { zh: '最顺一夜 {n}', en: 'Smoothest night {n}' },
+  'home.stats.runs': { zh: '已渡 {n} 夜', en: 'Nights crossed: {n}' },
+  'home.stats.none': { zh: '还没有渡河记录', en: 'No crossings yet' },
+  'home.select': { zh: '选择夜段', en: 'Choose a night' },
+  'home.locked': { zh: '先渡过上一夜', en: 'Cross the previous night first' },
+
+  'hud.night': { zh: '第 {n} 夜', en: 'NIGHT {n}' },
+  'hud.fireflies': { zh: '萤火 {n}', en: 'FIREFLIES {n}' },
+  'hud.wind': { zh: '风', en: 'WIND' },
+  'hud.pant': { zh: '风喘了，稍等它回气', en: 'Winded - the gust catches its breath' },
+  'hud.pause': { zh: '暂停', en: 'Pause' },
+  'hud.free': { zh: '自由夜', en: 'FREE NIGHT' },
+
+  'river.hint.drag': { zh: '朝任意方向拖动 = 吹一阵定向的风', en: 'Drag anywhere = a puff of wind that way' },
+  'river.hint.firefly': { zh: '让灯罩轻轻掠过萤火虫，就能收集它们', en: 'Brush the shade past fireflies to gather them' },
+  'river.hint.hazard': { zh: '礁石与苇丛只会让灯打旋，不会熄灭它', en: 'Rocks and reeds only spin the lantern, never snuff it' },
+  'river.hint.flock': { zh: '灯群汇入了你的渡河，风更顺了', en: 'A flock joins the crossing - the wind rides free' },
+  'river.hint.music': { zh: '乐声变紧时，礁石就近了；静音时看涟漪', en: 'When the music tightens, rocks are near; muted, watch the ripples' },
+  'river.hint.idle': { zh: '松开手，河水自会送它前行', en: 'Let go - the river carries the lantern on' },
+  'river.hint.shrine': { zh: '海门神社就在前方', en: 'The sea-gate shrine lies just ahead' },
+  'river.paused': { zh: '已暂停', en: 'Paused' },
+  'river.resume': { zh: '继续', en: 'Resume' },
+  'river.again': { zh: '重渡此夜', en: 'Restart night' },
+  'river.quit': { zh: '退出到首页', en: 'Quit to home' },
+  'river.quit.hint': { zh: '本夜进度不会保存', en: 'Night progress is not saved' },
+
+  'brief.night': { zh: '第 {n} 夜', en: 'NIGHT {n}' },
+  'brief.free': { zh: '自由夜', en: 'FREE NIGHT' },
+  'brief.go': { zh: '启 航', en: 'DRIFT' },
+  'brief.tap': { zh: '点击开始', en: 'Tap to start' },
+
+  'shrine.title': { zh: '海门神社', en: 'The Sea-Gate Shrine' },
+  'shrine.sub': { zh: '钟为你而鸣', en: 'The bells ring for your crossing' },
+  'shrine.free.title': { zh: '自由渡 · 终点', en: 'Free Drift · Journey End' },
+  'shrine.bells': { zh: '镇铃 {n} 声', en: '{n} bell tolls' },
+  'shrine.bell.name': { zh: '镇铃', en: 'Bells' },
+  'shrine.fireflies': { zh: '收集萤火', en: 'Fireflies gathered' },
+  'shrine.guided': { zh: '同行灯群', en: 'Lanterns accompanied' },
+  'shrine.smooth': { zh: '顺遂度', en: 'Smoothness' },
+  'shrine.grade.perfect': { zh: '圆满', en: 'Flawless Tide' },
+  'shrine.grade.good': { zh: '顺遂', en: 'Smooth Crossing' },
+  'shrine.grade.fair': { zh: '平稳', en: 'Steady Passage' },
+  'shrine.grade.wild': { zh: '迂回', en: 'Winding Route' },
+  'shrine.seal': { zh: '顺遂印', en: 'Seal of Passage' },
+  'shrine.next': { zh: '下一夜', en: 'NEXT NIGHT' },
+  'shrine.fulltide': { zh: '进入满潮之夜', en: 'THE FULL TIDE' },
+  'shrine.again': { zh: '重渡此夜', en: 'RE-DRIFT THIS NIGHT' },
+  'shrine.newbest': { zh: '新的最顺纪录！', en: 'NEW SMOOTHEST NIGHT!' },
+  'shrine.best': { zh: '最顺纪录 {n}', en: 'Smoothest record {n}' },
+  'shrine.home': { zh: '返回首页', en: 'Home' },
+
+  'fulltide.title': { zh: '满潮之夜', en: 'Night of the Full Tide' },
+  'fulltide.sub': { zh: '七夜已渡，河与海交换了颜色', en: 'Seven nights are crossed; river and sea have traded colours' },
+  'fulltide.total': { zh: '本周萤火', en: 'Fireflies this week' },
+  'fulltide.best': { zh: '最顺一夜', en: 'Smoothest night' },
+  'fulltide.crossed': { zh: '本周渡程', en: 'Crossings this week' },
+  'fulltide.newweek': { zh: '新一周夜', en: 'BEGIN A NEW WEEK' },
+  'fulltide.free': { zh: '自由夜', en: 'FREE NIGHT' },
+  'fulltide.home': { zh: '返回首页', en: 'Home' },
+
+  'rules.title': { zh: '玩法说明', en: 'How to Play' },
+  'rules.goal.h': { zh: '目标', en: 'Goal' },
+  'rules.goal.b': { zh: '把纸灯笼沿夜河送到尽头的海门神社。没有失败、没有倒计时——河水永远载着你前行。', en: 'Guide the paper lantern down the night river to the sea-gate shrine. There is no failure and no timer - the current always carries you on.' },
+  'rules.wind.h': { zh: '风', en: 'Wind' },
+  'rules.wind.b': { zh: '在任意处拖动就是吹一阵风：拖动的方向是风向，拖动的距离是风力。划得太急，风会喘——稍等它回气。', en: 'Drag anywhere to blow a gust: the drag direction is the wind, the drag distance is its strength. Stroke too fast and the wind pants - let it catch its breath.' },
+  'rules.firefly.h': { zh: '萤火虫', en: 'Fireflies' },
+  'rules.firefly.b': { zh: '让灯罩掠过萤火虫即可收集。每只萤火虫都会在终点化为一记钟声，越多的萤火，钟声越完整。', en: 'Brush the shade past a firefly to gather it. Each one becomes a bell toll at the journey end - the more you gather, the fuller the melody.' },
+  'rules.hazard.h': { zh: '礁石与苇丛', en: 'Rocks and reeds' },
+  'rules.hazard.b': { zh: '撞上礁石或苇丛，灯只会打旋减速、萤火散开，然后一切如常。河道两岸会把灯轻轻拦回来。', en: 'A bump only spins and slows the lantern and scatters nearby fireflies, then all is well. The banks gently turn the lantern back.' },
+  'rules.music.h': { zh: '声音即地图', en: 'Sound is a map' },
+  'rules.music.b': { zh: '配乐的强度与失谐度随离礁石的远近连续变化：乐声越紧，礁石越近。静音时看水面——涟漪变密就是同样的信号。', en: 'The music swells and detunes as rocks draw near: the tighter it sounds, the closer they are. With sound off, watch the water - denser ripples carry the same signal.' },
+  'rules.flock.h': { zh: '灯群', en: 'Lantern flocks' },
+  'rules.flock.b': { zh: '渡河途中会有灯群汇入同渡一段。灯群同行时风阻为零，乐曲也多一个声部。', en: 'Flocks of lanterns join the drift now and then. While they accompany you the wind meets no resistance and the music gains a second voice.' },
+  'rules.tip': { zh: '提示：长时间不碰屏幕也没关系，河水会带着灯继续前行，不会卡住。', en: 'Tip: leave the screen alone for a while and the river keeps the lantern moving - it can never get stuck.' },
+  'rules.back': { zh: '返 回', en: 'BACK' },
+
+  'about.title': { zh: '关于', en: 'About' },
+  'about.version': { zh: '版本 {v}', en: 'Version {v}' },
+  'about.original.h': { zh: '原创声明', en: 'Original work' },
+  'about.original.b': { zh: '本游戏的玩法规则、代码、界面与音效均为独立创作：水流与风的运动基于公开的流体阻力与矢量力学自行实现，全部画面由 Canvas 实时绘制（像素艺术由程序生成），音效与配乐由 Web Audio 实时合成，未使用任何第三方美术、音频或代码素材。', en: 'Game rules, code, interface and audio are independently created. Flow and wind motion use publicly known principles of drag and vector mechanics, implemented from scratch; all visuals are drawn live on Canvas (pixel art generated by code) and all sound is synthesised with Web Audio. No third-party art, audio or code is used.' },
+  'about.offline.h': { zh: '离线可玩', en: 'Plays offline' },
+  'about.offline.b': { zh: '本包为单机版本，不含任何联网功能，全部进度保存在本机。', en: 'This is a single-player build with no networking of any kind; all progress stays on this device.' },
+  'about.save.h': { zh: '本地数据', en: 'Local data' },
+  'about.save.b': { zh: '仅保存夜号、最顺一夜纪录、声音开关与协议状态，占用极小，可在下方清空。', en: 'Only the night number, the smoothest-night record, the sound switch and the consent flag are stored. Wipe them below.' },
+  'about.wipe': { zh: '清空本地数据', en: 'Erase local data' },
+  'about.wiped': { zh: '已清空', en: 'Erased' },
+  'about.back': { zh: '返 回', en: 'BACK' },
+
+  'agree.title': { zh: '用户协议', en: 'User Agreement' },
+  'agree.body1': { zh: '欢迎游玩《灯笼夜河》。本游戏为单机休闲作品，不设账号、不含内购，也不收集任何个人信息。', en: 'Welcome to Lantern Drift. This is an offline casual game: no accounts, no in-app purchases, and no personal information is collected.' },
+  'agree.body2': { zh: '游戏进度、语言与声音偏好仅保存在你的设备本地，卸载后即被清除。', en: 'Progress, language and sound preferences are stored only on your device and are removed when the app is uninstalled.' },
+  'agree.body3': { zh: '游戏中的全部美术、音效、文案与代码均为原创，受著作权保护，请勿擅自提取或再分发。', en: 'All art, audio, text and code in this game are original works protected by copyright. Please do not extract or redistribute them.' },
+  'agree.body4': { zh: '请合理安排游戏时间，注意休息。', en: 'Please play in moderation and take regular breaks.' },
+  'agree.ok': { zh: '同 意', en: 'AGREE' },
+
+  'a11y.lang': { zh: '切换语言', en: 'Switch language' },
+  'a11y.sound': { zh: '开关声音', en: 'Toggle sound' },
+
+  'unit.sec': { zh: '{n} 秒', en: '{n}s' },
+  'unit.strokes': { zh: '划风 {n} 次', en: '{n} strokes' },
+  'unit.bumps': { zh: '碰滩 {n} 次', en: '{n} bumps' }
+};
+
+var LANGS = cfgGet('locale.supported', ['zh', 'en']);
+var FALLBACK_LANG = cfgGet('locale.fallback', 'en');
+/* English is the default interface, not merely the fallback: the package opens in
+   English for everyone and only changes when a player picks a language. Set
+   locale.followSystem = true in game_config.json to start zh devices in Chinese. */
+var FOLLOW_SYSTEM = cfgGet('locale.followSystem', false) === true;
+var _lang = null;
+
+function detectLang() {
+  if (!FOLLOW_SYSTEM) return FALLBACK_LANG;
+  var tag = '';
+  try { tag = String((window.navigator && (window.navigator.language || window.navigator.userLanguage)) || ''); } catch (e) { tag = ''; }
+  if (/^zh\b/i.test(tag)) return LANGS.indexOf('zh') >= 0 ? 'zh' : FALLBACK_LANG;
+  /* Any locale we do not localise falls back to English, as the platform requires. */
+  return FALLBACK_LANG;
+}
+
+function getLang() {
+  if (_lang && LANGS.indexOf(_lang) >= 0) return _lang;
+  var saved = STORE.get('lang', '');
+  if (typeof saved === 'string' && LANGS.indexOf(saved) >= 0) return saved;
+  return detectLang();
+}
+
+function setLang(lang) {
+  if (LANGS.indexOf(lang) < 0) return false;
+  _lang = lang;
+  STORE.set('lang', lang);
+  try {
+    var title = tr('game.title');
+    if (document && document.title !== undefined) document.title = title;
+  } catch (e) { /* no document: ignore */ }
+  return true;
+}
+
+/* Lookup never throws: a missing key echoes itself so a gap cannot blank the UI. */
+function tr(key, vars) {
+  var entry = DICT[key];
+  var lang = getLang();
+  var text;
+  if (!entry) text = key;
+  else text = entry[lang] || entry[FALLBACK_LANG] || entry.zh || key;
+  return vars ? fmt(text, vars) : text;
+}
+
+/* Night and palette names live in game_config.json (operational content belongs
+   with the other tunables), so they are resolved through the same locale rules. */
+function pickLocale(obj, dflt) {
+  if (obj === null || obj === undefined) return dflt;
+  if (typeof obj === 'string') return obj;
+  var lang = getLang();
+  return obj[lang] || obj[FALLBACK_LANG] || obj.en || obj.zh || dflt;
+}
+
+
+/* ===== 03-assets.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §3  ASSETS — window.lib.getAsset(assetId) pipeline with local fallbacks
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Mirrors asset_map.json (ids are the contract; the map file is the auditable copy).
+   Binary payload shipped: the store icon, the store cover and one grain texture.
+   Everything else the game shows is generated procedurally, so it has no url. */
+var ASSET_IDS = {
+  icon: { url: 'icon.png', type: 'image' },
+  poster: { url: 'cover/poster.jpg', type: 'image' },
+  grain: { url: 'assets/grain.png', type: 'image' },
+  lantern_set: { url: null, type: 'image' },
+  firefly_fx: { url: null, type: 'animation' },
+  rock_set: { url: null, type: 'image' },
+  reed_set: { url: null, type: 'image' },
+  shrine_skin: { url: null, type: 'image' },
+  fx_wind: { url: null, type: 'animation' },
+  fx_collect: { url: null, type: 'animation' },
+  sfx_ambient: { url: null, type: 'audio' },
+  sfx_wind: { url: null, type: 'audio' },
+  sfx_collect: { url: null, type: 'audio' },
+  sfx_bell: { url: null, type: 'audio' }
+};
+
+var ASSETS = {
+  images: {},          /* id -> HTMLImageElement (only when actually usable) */
+  resolved: {},        /* id -> 'host' | 'local' | 'procedural' | 'missing' */
+  requested: [],       /* every id the game asked for */
+  calls: [],           /* ids handed to window.lib.getAsset (empty without the host API) */
+  host: !!(window.lib && typeof window.lib.getAsset === 'function'),
+  ready: null
+};
+
+/* The host API is deliberately unspecified beyond its name, so accept whatever
+   shape it returns: a promise, a URL string, a descriptor or a live element. */
+function hostGetAsset(id) {
+  ASSETS.calls.push(id);
+  try {
+    if (!window.lib || typeof window.lib.getAsset !== 'function') return null;
+    return window.lib.getAsset(id);
+  } catch (e) {
+    return null;
+  }
+}
+
+function loadImageUrl(url) {
+  return new Promise(function (resolve) {
+    if (!url) { resolve(null); return; }
+    var img = new Image();
+    /* Only remote (cross-origin) sources need the anonymous flag; setting it on a
+       relative url can break a plain file:// load, so it is conditional. */
+    if (/^[a-z]+:/i.test(url) && url.indexOf('//') > 0) img.crossOrigin = 'anonymous';
+    img.onload = function () { resolve(img); };
+    img.onerror = function () { resolve(null); };
+    img.src = url;
+  });
+}
+
+function imageFromValue(value) {
+  return new Promise(function (resolve) {
+    if (!value) { resolve(null); return; }
+    if (typeof value === 'string') { loadImageUrl(value).then(resolve); return; }
+    if (typeof value.then === 'function') {
+      value.then(function (v) { imageFromValue(v).then(resolve); }, function () { resolve(null); });
+      return;
+    }
+    if (typeof Image !== 'undefined' && value instanceof Image) { resolve(value); return; }
+    if (value.image && typeof value.image === 'object') { imageFromValue(value.image).then(resolve); return; }
+    if (typeof value.src === 'string') { loadImageUrl(value.src).then(resolve); return; }
+    if (typeof value.url === 'string') { loadImageUrl(value.url).then(resolve); return; }
+    if (typeof value.path === 'string') { loadImageUrl(value.path).then(resolve); return; }
+    resolve(null);
+  });
+}
+
+function requestAsset(id) {
+  var spec = ASSET_IDS[id] || {};
+  ASSETS.requested.push(id);
+  var viaHost = null;
+  if (ASSETS.host) {
+    var raw = hostGetAsset(id);
+    if (raw !== null && raw !== undefined) {
+      viaHost = imageFromValue(raw).then(function (img) { return img ? { img: img, from: 'host' } : null; });
+    }
+  }
+  var chain = viaHost || Promise.resolve(null);
+  return chain.then(function (hit) {
+    if (hit) return hit;
+    return loadImageUrl(spec.url).then(function (img) { return img ? { img: img, from: 'local' } : null; });
+  }).then(function (hit) {
+    if (hit) {
+      ASSETS.images[id] = hit.img;
+      ASSETS.resolved[id] = hit.from;
+    } else {
+      ASSETS.resolved[id] = spec.url ? 'missing' : 'procedural';
+    }
+    return ASSETS.images[id] || null;
+  });
+}
+
+/* Every declared asset is requested through the platform API at boot, so the
+   documented call happens for the whole manifest - not just the files we ship. */
+function loadAssets() {
+  var ids = [];
+  for (var k in ASSET_IDS) { if (Object.prototype.hasOwnProperty.call(ASSET_IDS, k)) ids.push(k); }
+  ASSETS.ready = Promise.all(ids.map(requestAsset));
+  return ASSETS.ready;
+}
+
+function assetImage(id) { return ASSETS.images[id] || null; }
+
+
+/* ===== 04-theme.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §4  PALETTE — the seven night palettes are data, not code
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Each night of the week drifts under its own palette (game_config.json:
+   palettes[]), while one shared UI theme keeps every screen legible. */
+var PALETTES = cfgGet('palettes', []);
+var DEFAULT_PALETTE = cfgGet('defaultPalette', 'n1');
+var UIT = cfgGet('uiTheme', {});
+
+/* The active palette follows the night being played; the free night picks one.
+   _paletteId is set by the scene, never persisted - the palette is a property
+   of the river, not of the player. */
+var _paletteId = null;
+
+function paletteIds() {
+  var out = [];
+  for (var i = 0; i < PALETTES.length; i += 1) out.push(PALETTES[i].id);
+  return out;
+}
+
+function getPaletteId() {
+  if (_paletteId && paletteIds().indexOf(_paletteId) >= 0) return _paletteId;
+  return DEFAULT_PALETTE;
+}
+
+function setPaletteId(id) {
+  if (paletteIds().indexOf(id) < 0) return false;
+  if (_paletteId !== id) {
+    _paletteId = id;
+    resetDeco();
+  }
+  return true;
+}
+
+function P() {
+  var id = getPaletteId();
+  for (var i = 0; i < PALETTES.length; i += 1) { if (PALETTES[i].id === id) return PALETTES[i]; }
+  return PALETTES[0];
+}
+
+/* Pixel palette lookup: hex digit -> colour, used by the sprite maps in §8. */
+function paletteColor(idx) {
+  var pal = P().palette;
+  return pal ? (pal[idx] || '#FF00FF') : '#FF00FF';
+}
+
+function paletteName(pal) {
+  if (!pal) return '';
+  return pickLocale(pal.name, pal.id);
+}
+
+function paletteFor(id) {
+  for (var i = 0; i < PALETTES.length; i += 1) { if (PALETTES[i].id === id) return PALETTES[i]; }
+  return PALETTES[0];
+}
+
+
+/* ===== 05-audio.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §5  AUDIO — every sound is synthesised with Web Audio, so no wav/ogg ships.
+        The soundtrack IS the safe map: the pad's loudness and detune, and the
+        river noise bed, follow dangerAt() continuously (closeness to the
+        nearest hazard). Muted players read the same signal from the ripple
+        density, which is driven by the very same function in the scene.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+var SFX = (function () {
+  var ctx = null;
+  var master = null;
+  var enabled = cfgGet('audio.enabled', true);
+  var volume = cfgGet('audio.masterVolume', 0.42);
+
+  /* persistent voices */
+  var river = null;      /* { src, filter, gain } - looping water noise */
+  var padA = null;       /* { osc, gain } - pentatonic drone, voice A */
+  var padB = null;       /* { osc, gain } - fifth above, voice B */
+  var wind = null;       /* { src, filter, gain } - gust loop while stroking */
+  var flockVoice = null; /* { osc, gain } - second voice during a flock event */
+  var danger = 0;        /* 0..1, set by the scene every frame */
+  var flow = 0;          /* 0..1, normalised current speed */
+  var flockOn = false;
+  var windLevel = 0;     /* 0..1 live gust strength */
+  var lastCricket = 0;
+
+  function ac() {
+    if (!enabled) return null;
+    try {
+      if (!ctx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+        master = ctx.createGain();
+        master.gain.value = volume;
+        master.connect(ctx.destination);
+      }
+      /* WebViews may start the context suspended until the first interaction. */
+      if (ctx.state === 'suspended' && ctx.resume) { try { ctx.resume(); } catch (e) { /* retried on next gesture */ } }
+      return ctx;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function noiseBuffer(seconds) {
+    var c = ctx;
+    var len = Math.max(1, Math.floor(c.sampleRate * seconds));
+    var buf = c.createBuffer(1, len, c.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < len; i += 1) data[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+
+  function tone(opts) {
+    var c = ac();
+    if (!c) return;
+    try {
+      var t0 = c.currentTime + (opts.delay || 0);
+      var dur = opts.dur || 0.12;
+      var osc = c.createOscillator();
+      var gain = c.createGain();
+      osc.type = opts.type || 'triangle';
+      osc.frequency.setValueAtTime(opts.freq, t0);
+      if (opts.to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, opts.to), t0 + dur);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, opts.gain || 0.3), t0 + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    } catch (e) { /* audio is never allowed to break gameplay */ }
+  }
+
+  function burst(opts) {
+    var c = ac();
+    if (!c) return;
+    try {
+      var t0 = c.currentTime + (opts.delay || 0);
+      var dur = opts.dur || 0.08;
+      var src = c.createBufferSource();
+      src.buffer = noiseBuffer(Math.max(0.05, dur));
+      var f = c.createBiquadFilter();
+      f.type = opts.filter || 'highpass';
+      f.frequency.setValueAtTime(opts.freq || 900, t0);
+      if (opts.sweepTo) f.frequency.exponentialRampToValueAtTime(Math.max(60, opts.sweepTo), t0 + dur);
+      var g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, opts.gain || 0.12), t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(f); f.connect(g); g.connect(master);
+      src.start(t0);
+    } catch (e) { /* ignore */ }
+  }
+
+  /* FM bell: a sine carrier modulated by a decaying sine index, per the shrine
+     settlement. One bell per gathered firefly, down the pentatonic table. */
+  function bell(freq, when) {
+    var c = ac();
+    if (!c) return;
+    try {
+      var t0 = c.currentTime + when;
+      var decay = cfgGet('bells.decaySec', 2.6);
+      var ratio = cfgGet('bells.fmRatio', 3.01);
+      var index = cfgGet('bells.fmIndex', 2.2) * freq;
+      var vol = cfgGet('bells.volume', 0.4);
+
+      var carrier = c.createOscillator();
+      carrier.type = 'sine';
+      carrier.frequency.value = freq;
+      var modOsc = c.createOscillator();
+      modOsc.type = 'sine';
+      modOsc.frequency.value = freq * ratio;
+      var modGain = c.createGain();
+      modGain.gain.setValueAtTime(index, t0);
+      modGain.gain.exponentialRampToValueAtTime(Math.max(1, index * 0.01), t0 + decay * 0.4);
+      modOsc.connect(modGain);
+      modGain.connect(carrier.frequency);
+
+      var gain = c.createGain();
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
+      carrier.connect(gain);
+      gain.connect(master);
+      modOsc.start(t0);
+      carrier.start(t0);
+      modOsc.stop(t0 + decay + 0.05);
+      carrier.stop(t0 + decay + 0.05);
+      /* strike transient so each toll reads as a hit, not a hum */
+      tone({ type: 'sine', freq: freq * 2.7, to: freq * 2.2, dur: 0.06, gain: vol * 0.35, delay: when });
+    } catch (e) { /* ignore */ }
+  }
+
+  function ensureRiver() {
+    var c = ac();
+    if (!c || river) return river;
+    try {
+      var src = c.createBufferSource();
+      src.buffer = noiseBuffer(2.0);
+      src.loop = true;
+      var filter = c.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 320;
+      var gain = c.createGain();
+      gain.gain.value = 0.0001;
+      src.connect(filter); filter.connect(gain); gain.connect(master);
+      src.start();
+      river = { src: src, filter: filter, gain: gain };
+    } catch (e) { river = null; }
+    return river;
+  }
+
+  function ensurePad() {
+    var c = ac();
+    if (!c || padA) return;
+    try {
+      var scale = cfgGet('bells.scale', [261.6, 329.6, 392.0, 523.3, 587.3]);
+      var base = scale[0] || 261.6;
+      var oscA = c.createOscillator();
+      oscA.type = 'sine';
+      oscA.frequency.value = base / 2;
+      var gA = c.createGain();
+      gA.gain.value = 0.0001;
+      oscA.connect(gA); gA.connect(master);
+      oscA.start();
+      var oscB = c.createOscillator();
+      oscB.type = 'sine';
+      oscB.frequency.value = (scale[2] || base * 1.5) / 2;
+      var gB = c.createGain();
+      gB.gain.value = 0.0001;
+      oscB.connect(gB); gB.connect(master);
+      oscB.start();
+      padA = { osc: oscA, gain: gA, base: base / 2 };
+      padB = { osc: oscB, gain: gB, base: (scale[2] || base * 1.5) / 2 };
+    } catch (e) { padA = null; padB = null; }
+  }
+
+  function ensureWind() {
+    var c = ac();
+    if (!c || wind) return wind;
+    try {
+      var src = c.createBufferSource();
+      src.buffer = noiseBuffer(1.5);
+      src.loop = true;
+      var filter = c.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 700;
+      filter.Q.value = 0.8;
+      var gain = c.createGain();
+      gain.gain.value = 0.0001;
+      src.connect(filter); filter.connect(gain); gain.connect(master);
+      src.start();
+      wind = { src: src, filter: filter, gain: gain };
+    } catch (e) { wind = null; }
+    return wind;
+  }
+
+  function ensureFlockVoice() {
+    var c = ac();
+    if (!c || flockVoice) return flockVoice;
+    try {
+      var scale = cfgGet('bells.scale', [261.6, 329.6, 392.0, 523.3, 587.3]);
+      var osc = c.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.value = scale[3] || 523.3;
+      var lfo = c.createOscillator();
+      lfo.type = 'sine';
+      lfo.frequency.value = 0.5;
+      var lfoGain = c.createGain();
+      lfoGain.gain.value = 6;
+      lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
+      var gain = c.createGain();
+      gain.gain.value = 0.0001;
+      osc.connect(gain); gain.connect(master);
+      osc.start(); lfo.start();
+      flockVoice = { osc: osc, gain: gain };
+    } catch (e) { flockVoice = null; }
+    return flockVoice;
+  }
+
+  /* ── the calm map: called from the scene every frame ───────────────────── */
+  function setDanger(d) {
+    danger = clamp(Number(d) || 0, 0, 1);
+    applyMix();
+  }
+  function setFlow(v) {
+    flow = clamp(Number(v) || 0, 0, 1);
+    applyMix();
+  }
+  function setWindLevel(v) {
+    windLevel = clamp(Number(v) || 0, 0, 1);
+    applyMix();
+  }
+  function setFlock(on) {
+    flockOn = !!on;
+    applyMix();
+  }
+
+  function applyMix() {
+    var c = ctx;
+    if (!c) return;
+    try {
+      var now = c.currentTime;
+      /* river bed: brighter and slightly louder with flow, louder again with danger */
+      var r = ensureRiver();
+      if (r) {
+        var amb = cfgGet('audio.ambientVolume', 0.14);
+        var dn = cfgGet('audio.dangerNoiseGain', 0.11);
+        var target = (amb + dn * danger) * (0.55 + 0.45 * flow);
+        r.gain.gain.setTargetAtTime(Math.max(0.0001, target), now, 0.25);
+        r.filter.frequency.setTargetAtTime(240 + 480 * flow + 340 * danger, now, 0.25);
+      }
+      /* pad: swells and detunes with danger - this is the audible map */
+      ensurePad();
+      var padBase = cfgGet('audio.padVolume', 0.09);
+      var padSwing = cfgGet('audio.dangerPadGain', 0.13);
+      var cents = cfgGet('audio.dangerDetuneCents', 26);
+      if (padA) {
+        padA.gain.gain.setTargetAtTime(Math.max(0.0001, padBase + padSwing * danger * (flockOn ? 0.6 : 1)), now, 0.3);
+        padA.osc.detune.setTargetAtTime(cents * danger, now, 0.3);
+      }
+      if (padB) {
+        padB.gain.gain.setTargetAtTime(Math.max(0.0001, padBase * 0.7 + padSwing * 0.8 * danger), now, 0.3);
+        padB.osc.detune.setTargetAtTime(-cents * 0.7 * danger, now, 0.3);
+      }
+      /* gust loop follows the live stroke strength */
+      var w = windLevel > 0.02 ? ensureWind() : wind;
+      if (w) {
+        w.gain.gain.setTargetAtTime(Math.max(0.0001, cfgGet('audio.windVolume', 0.26) * windLevel), now, 0.06);
+        w.filter.frequency.setTargetAtTime(520 + 700 * windLevel, now, 0.08);
+      }
+      /* second voice while a flock accompanies the lantern */
+      var fv = flockOn ? ensureFlockVoice() : flockVoice;
+      if (fv) {
+        fv.gain.gain.setTargetAtTime(flockOn ? cfgGet('audio.flockVoiceVolume', 0.085) : 0.0001, now, 0.4);
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  /* Sparse night-cricket blips; the scene calls tick() each frame. */
+  function tick(t) {
+    if (!enabled) return;
+    var every = cfgGet('audio.cricketEverySec', 4);
+    if (t - lastCricket >= every) {
+      lastCricket = t;
+      if (danger < 0.35) {
+        tone({ type: 'sine', freq: 4200 + (t % 1) * 300, dur: 0.045, gain: cfgGet('audio.cricketVolume', 0.045) });
+        tone({ type: 'sine', freq: 4600, dur: 0.045, gain: cfgGet('audio.cricketVolume', 0.045) * 0.7, delay: 0.09 });
+      }
+    }
+  }
+
+  return {
+    /* a completed stroke: an airy transient whose brightness follows strength */
+    gust: function (strength) {
+      var s = clamp(strength || 0, 0, 1);
+      burst({ dur: 0.22 + 0.12 * s, filter: 'bandpass', freq: 500 + 900 * s, sweepTo: 200, gain: cfgGet('audio.windVolume', 0.26) * (0.25 + 0.5 * s) });
+    },
+    /* gathering a firefly: a fifth-up ding, rising through the pentatonic table */
+    collect: function (index) {
+      var scale = cfgGet('bells.scale', [261.6, 329.6, 392.0, 523.3, 587.3]);
+      var step = scale[(index || 0) % scale.length];
+      tone({ type: 'sine', freq: step, to: step * 1.5, dur: 0.14, gain: cfgGet('audio.collectVolume', 0.22) });
+      tone({ type: 'triangle', freq: step * 1.5, dur: 0.20, gain: cfgGet('audio.collectVolume', 0.22) * 0.6, delay: 0.07 });
+    },
+    /* a bump: a soft wooden knock plus the spin - never an alarm */
+    bump: function () {
+      tone({ type: 'sine', freq: 170, to: 95, dur: 0.16, gain: 0.16 });
+      burst({ dur: 0.09, freq: 900, gain: 0.07 });
+    },
+    bell: function (freq, when) { bell(freq, when || 0); },
+    click: function () { tone({ type: 'triangle', freq: 520, dur: 0.05, gain: 0.12 }); },
+    wick: function () {
+      tone({ type: 'sine', freq: 1200, to: 900, dur: 0.06, gain: 0.08 });
+      burst({ dur: 0.05, freq: 2400, gain: 0.05 });
+    },
+    arrive: function () {
+      var scale = cfgGet('bells.scale', [261.6, 329.6, 392.0, 523.3, 587.3]);
+      tone({ type: 'sine', freq: scale[0], dur: 0.5, gain: 0.2 });
+      tone({ type: 'sine', freq: scale[2] || scale[0] * 1.5, dur: 0.6, gain: 0.16, delay: 0.16 });
+    },
+    unlock: function () {
+      ac();
+      applyMix();
+    },
+    tick: tick,
+    setDanger: setDanger,
+    setFlow: setFlow,
+    setWindLevel: setWindLevel,
+    setFlock: setFlock,
+    setEnabled: function (v) {
+      enabled = !!v;
+      if (!enabled) {
+        danger = 0; flow = 0; windLevel = 0; flockOn = false;
+        if (ctx) {
+          try {
+            var now = ctx.currentTime;
+            if (river) river.gain.gain.setTargetAtTime(0.0001, now, 0.05);
+            if (padA) padA.gain.gain.setTargetAtTime(0.0001, now, 0.05);
+            if (padB) padB.gain.gain.setTargetAtTime(0.0001, now, 0.05);
+            if (wind) wind.gain.gain.setTargetAtTime(0.0001, now, 0.05);
+            if (flockVoice) flockVoice.gain.gain.setTargetAtTime(0.0001, now, 0.05);
+          } catch (e) { /* ignore */ }
+        }
+      } else {
+        applyMix();
+      }
+    },
+    isEnabled: function () { return enabled; },
+    /* introspection for the harness */
+    dangerLevel: function () { return danger; },
+    flowLevel: function () { return flow; },
+    windLevel: function () { return windLevel; },
+    isFlock: function () { return flockOn; }
+  };
+})();
+
+
+/* ===== 06-river.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §6  RIVER — the night river, the lantern and every rule of the drift.
+        Everything here is a PURE function of (world, input, dt): no DOM, no
+        audio, no Math.random in any judged path. The river geometry, hazards,
+        fireflies and flock triggers are all derived from the night seed, so
+        the same seed and the same input replay the same night. The scene
+        layer turns the returned event list into sound and pixels, and the
+        test harness replays these functions to gate the design.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── playfield ──────────────────────────────────────────────────────────── */
+/* The river runs down the safe content box: the lantern rides at a fixed
+   fraction of the field height and the world scrolls past it. */
+function riverRect() {
+  var top = LAY.contentTop + cfgGet('arena.hudHeight', 46) + cfgGet('arena.levelInsetTop', 6);
+  var bottom = LAY.contentBottom - cfgGet('arena.hintHeight', 26) - cfgGet('arena.levelInsetBottom', 6);
+  var left = LAY.contentLeft;
+  var right = LAY.contentRight;
+  return {
+    x: left, y: top, w: right - left, h: bottom - top,
+    cx: (left + right) / 2, cy: (top + bottom) / 2
+  };
+}
+
+var SEGMENT_TYPES = ['bends', 'lake', 'reeds', 'gorge', 'fork', 'mouth'];
+
+function nightDef(index) {
+  /* Night 0 is the free night: its definition is composed at runtime from the
+     freeNight parameters and parked in the config, so the river code itself
+     stays config-driven and deterministic. */
+  if (Number(index) === 0) {
+    var f = cfgGet('freeNightDef', null);
+    if (isObj(f)) return f;
+  }
+  var levels = cfgGet('levels', []);
+  for (var i = 0; i < levels.length; i += 1) {
+    if (Number(levels[i].index) === Number(index)) return levels[i];
+  }
+  return levels[0] || null;
+}
+
+function nightCount() { return (cfgGet('levels', []) || []).length; }
+
+/* ── river construction ─────────────────────────────────────────────────── */
+/* A fresh night is built from the night definition plus a seed. Nothing is
+   carried over from a previous attempt: this is the single reset point the
+   platform spec asks for ("restart must fully reinitialise"). */
+function buildRiver(nightIndex, seed, rect) {
+  var def = nightDef(nightIndex) || nightDef(1);
+  var r = rect || riverRect();
+  var riverCfg = cfgGet('river', {});
+  var rowSpacing = riverCfg.rowSpacing || 24;
+  var bankPad = riverCfg.bankPad || 9;
+  var maxOffset = riverCfg.maxOffset || 74;
+  var halfWByType = riverCfg.halfWidthByType || {};
+  var fireCfg = cfgGet('fireflies', {});
+  var flockCfg = cfgGet('flock', {});
+
+  var segments = def.segments || [];
+  var rows = [];
+  var hazards = [];
+  var flies = [];
+  var segSpans = [];
+  var carryOffset = 0;   /* lateral offset where the previous segment ended */
+  var y = -rowSpacing;   /* one row above the source so the camera never runs dry */
+
+  for (var si = 0; si < segments.length; si += 1) {
+    var seg = segments[si];
+    var type = SEGMENT_TYPES.indexOf(seg.type) >= 0 ? seg.type : 'bends';
+    var halfW = Number(halfWByType[type]) || 88;
+    var len = Math.max(rowSpacing * 3, Number(seg.len) || 480);
+    var nRows = Math.ceil(len / rowSpacing);
+    var geom = mulberry32((seed + (si + 1) * 7919) >>> 0);
+    /* The centreline wanders between three keyed offsets: entry (carried over
+       from the last segment), a seeded middle, and a seeded exit. Cosine easing
+       between keys keeps the channel C1-smooth by construction. */
+    var amp = Math.min(maxOffset * (Number(seg.curve) || 0.3), r.w / 2 - halfW - 4);
+    var midOff = carryOffset + (geom() * 2 - 1) * amp;
+    var exitOff = midOff + (geom() * 2 - 1) * amp * 0.8;
+    midOff = clamp(midOff, -amp, amp);
+    exitOff = clamp(exitOff, -amp, amp);
+    var spanStart = y;
+    for (var ri = 0; ri < nRows; ri += 1) {
+      var t = nRows > 1 ? ri / (nRows - 1) : 0;
+      var off;
+      if (t < 0.5) off = lerp(carryOffset, midOff, easeInOutCubic(t * 2));
+      else off = lerp(midOff, exitOff, easeInOutCubic((t - 0.5) * 2));
+      rows.push({
+        y: y, cx: r.cx + off, halfW: halfW, type: type,
+        current: Number(seg.current) || 25, seg: si
+      });
+      y += rowSpacing;
+    }
+    segSpans.push({ start: spanStart, end: y - rowSpacing, type: type, index: si });
+    carryOffset = exitOff;
+
+    /* hazards: rocks and reed clusters, deterministic per segment */
+    var hzCfg = riverCfg.collide || {};
+    var count = Math.round(len / 100 * (Number(seg.hazardDensity) || 0));
+    var hzRnd = mulberry32((seed ^ ((si + 1) * 104729)) >>> 0);
+    var placed = [];
+    for (var h = 0; h < count; h += 1) {
+      var rowIdx = 4 + Math.floor(hzRnd() * Math.max(1, nRows - 6));
+      var row = rows[Math.min(rows.length - 1, segRowOffset(rows, segSpans, si) + rowIdx)];
+      if (!row) continue;
+      var isReed = type === 'reeds' ? hzRnd() < 0.75 : (type === 'gorge' ? hzRnd() < 0.25 : hzRnd() < 0.5);
+      var hitR = isReed ? 11 + hzRnd() * 7 : 9 + hzRnd() * 7;
+      var span = halfW - bankPad - 2;
+      var hx = row.cx + (hzRnd() * 2 - 1) * Math.max(4, span);
+      var hy = row.y + (hzRnd() * 2 - 1) * (rowSpacing / 2);
+      /* keep a fair gap between hazards so a channel always exists */
+      var okGap = true;
+      for (var q = 0; q < placed.length; q += 1) {
+        if (dist2(hx, hy, placed[q].x, placed[q].y) < hitR + placed[q].hitR + 34) { okGap = false; break; }
+      }
+      if (!okGap) continue;
+      var hz = {
+        id: hazards.length, x: hx, y: hy, hitR: hitR, type: isReed ? 'reed' : 'rock',
+        seg: si, cool: 0, seed: (seed + hazards.length * 15485863) >>> 0,
+        phase: hzRnd() * TAU, spin: 0
+      };
+      hazards.push(hz);
+      placed.push(hz);
+    }
+
+    /* fireflies: clusters strung along the centreline */
+    var fCount = Math.round(len / 100 * (Number(seg.fireflyDensity) || 0));
+    var fRnd = mulberry32((seed ^ ((si + 1) * 32452843)) >>> 0);
+    for (var fc = 0; fc < fCount; fc += 1) {
+      var fRowIdx = 2 + Math.floor(fRnd() * Math.max(1, nRows - 4));
+      var fRow = rows[Math.min(rows.length - 1, segRowOffset(rows, segSpans, si) + fRowIdx)];
+      if (!fRow) continue;
+      var cSize = fireCfg.clusterMin + Math.floor(fRnd() * (fireCfg.clusterMax - fireCfg.clusterMin + 1));
+      var bx = fRow.cx + (fRnd() * 2 - 1) * fRow.halfW * (fireCfg.centerPull || 0.55);
+      var by = fRow.y + (fRnd() * 2 - 1) * (rowSpacing / 2);
+      for (var m = 0; m < cSize; m += 1) {
+        var fx = clamp(bx + (fRnd() * 2 - 1) * (fireCfg.clusterSpread || 26),
+          fRow.cx - fRow.halfW + bankPad + 4, fRow.cx + fRow.halfW - bankPad - 4);
+        var fy = by + (fRnd() * 2 - 1) * (fireCfg.clusterSpread || 26);
+        flies.push({
+          id: flies.length, x: fx, y: fy, taken: false, seg: si,
+          phase: fRnd() * TAU, phase2: fRnd() * TAU
+        });
+      }
+    }
+  }
+
+  var totalLength = y - rowSpacing;   /* the last row is the sea gate */
+  var rowsTotal = rows.length;
+
+  /* flock triggers: evenly spaced along the night, sized from the seed */
+  var flockRnd = mulberry32((seed + 7717) >>> 0);
+  var flocks = clamp(Math.round(Number(def.flocks) || 2), 0, 4);
+  var triggers = [];
+  for (var fi = 0; fi < flocks; fi += 1) {
+    var frac = (fi + 1) / (flocks + 1);
+    triggers.push({
+      y: frac * totalLength + (flockRnd() * 2 - 1) * 80,
+      size: flockCfg.sizeMin + Math.floor(flockRnd() * (flockCfg.sizeMax - flockCfg.sizeMin + 1)),
+      done: false
+    });
+  }
+
+  var startRow = rows[1] || rows[0];
+  var nightIdx = Number(def.index);
+  return {
+    night: isFinite(nightIdx) ? nightIdx : 1, def: def, seed: seed >>> 0, rect: r,
+    rows: rows, rowsTotal: rowsTotal, segSpans: segSpans,
+    rowSpacing: rowSpacing, bankPad: bankPad,
+    totalLength: totalLength,
+    hazards: hazards, flies: flies, triggers: triggers,
+    lantern: {
+      x: startRow.cx, y: 0, vx: 0, vy: 0, angle: 0, spinVel: 0,
+      gustX: 0, gustY: 0, gustStrength: 0
+    },
+    endurance: cfgGet('wind.enduranceMax', 3),
+    panting: false,
+    camY: -r.h * 0.3,
+    slowT: 0, bankCool: 0,
+    t: 0, lastInputT: -999,
+    strokes: 0, collideCount: 0, collected: 0,
+    lanternsGuided: 0, flocksSeen: 0,
+    flock: null, flockIdx: 0,
+    progress: 0,
+    status: 'drifting', reason: '',
+    events: []
+  };
+}
+
+/* first row index that belongs to segment si */
+function segRowOffset(rows, segSpans, si) {
+  for (var i = 0; i < rows.length; i += 1) {
+    if (rows[i].seg === si) return i;
+  }
+  return 0;
+}
+
+/* ── sampling the channel ───────────────────────────────────────────────── */
+function centerlineAt(world, y) {
+  var rows = world.rows;
+  if (!rows.length) return { cx: world.rect.cx, halfW: 88, current: 25, type: 'bends', seg: 0 };
+  var f = y / world.rowSpacing + 1;           /* rows start at y = -rowSpacing */
+  var i0 = clamp(Math.floor(f), 0, rows.length - 1);
+  var i1 = clamp(i0 + 1, 0, rows.length - 1);
+  var t = clamp(f - i0, 0, 1);
+  var a = rows[i0], b = rows[i1];
+  return {
+    cx: lerp(a.cx, b.cx, t),
+    halfW: lerp(a.halfW, b.halfW, t),
+    current: lerp(a.current, b.current, t),
+    type: a.type, seg: a.seg
+  };
+}
+
+/* ── the calm map (pure) ────────────────────────────────────────────────── */
+/* Normalised distance to the nearest hazard, 0 = touching, 1 = dangerRange away
+   or farther. The audio module and the ripple renderer both consume this, so a
+   muted player reads the same signal a hearing player hears. */
+function nearestHazardDist(world, x, y) {
+  var best = world.rect.w * 4;
+  var range = cfgGet('river.dangerRange', 150);
+  for (var i = 0; i < world.hazards.length; i += 1) {
+    var h = world.hazards[i];
+    if (Math.abs(h.y - y) > range) continue;
+    var d = dist2(x, y, h.x, h.y);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+function dangerFromDistance(normDist) {
+  return clamp(1 - normDist, 0, 1);
+}
+
+function dangerAt(world, x, y) {
+  var range = cfgGet('river.dangerRange', 150);
+  if (range <= 0) return 0;
+  return dangerFromDistance(nearestHazardDist(world, x, y) / range);
+}
+
+/* ── input mapping (pure) ───────────────────────────────────────────────── */
+/* A drag stroke becomes a gust: direction = stroke direction, strength =
+   stroke length past the dead zone, capped. Used by the scene and by the
+   harness, so the two can never drift apart. */
+function windFromPoints(ax, ay, bx, by) {
+  var w = cfgGet('wind', {});
+  var dead = w.deadZonePx || 14;
+  var maxDrag = w.maxDragPx || 120;
+  var dx = bx - ax, dy = by - ay;
+  var len = Math.sqrt(dx * dx + dy * dy);
+  if (len <= dead) return { dx: 0, dy: 0, strength: 0 };
+  return { dx: dx / len, dy: dy / len, strength: clamp((len - dead) / Math.max(1, maxDrag - dead), 0, 1) };
+}
+
+/* ── one simulation step ────────────────────────────────────────────────── */
+/* `wind` is null or { dx, dy, strength, stroke } with (dx, dy) a unit vector.
+   Returns nothing; mutates world and appends to world.events. */
+function stepRiver(world, wind, dt) {
+  if (!(dt > 0)) return world;
+  if (dt > 0.05) dt = 0.05;               /* a stalled frame must not tunnel the lantern */
+  var w = cfgGet('wind', {});
+  var riverCfg = cfgGet('river', {});
+  var col = riverCfg.collide || {};
+  var flockCfg = cfgGet('flock', {});
+  var fireCfg = cfgGet('fireflies', {});
+  var lantern = world.lantern;
+  var i, k;
+
+  world.t += dt;
+  world.events.length = 0;
+
+  var row = centerlineAt(world, lantern.y);
+
+  /* ── wind & endurance ── */
+  var strength = wind ? clamp(Number(wind.strength) || 0, 0, 1) : 0;
+  var active = !!(wind && strength >= (w.activeMin || 0.12) && (wind.dx !== 0 || wind.dy !== 0));
+  if (world.status !== 'drifting') active = false;
+  if (active) {
+    world.lastInputT = world.t;
+    world.endurance -= (w.drainPerSec || 1) * dt;
+    if (world.endurance <= 0) { world.endurance = 0; world.panting = true; }
+  } else {
+    world.endurance = Math.min(w.enduranceMax || 3, world.endurance + (w.regenPerSec || 0.6) * dt);
+    if (world.panting && world.endurance >= (w.pantRecoverRatio || 0.6) * (w.enduranceMax || 3)) {
+      world.panting = false;
+    }
+  }
+  if (wind && wind.stroke) world.strokes += 1;
+
+  var forceScale = (world.panting ? (w.pantFactor || 0.35) : 1);
+  if (world.flock && world.flock.active) forceScale *= 1 + (flockCfg.windBonus || 0.25);
+
+  /* gust shaping: the applied strength eases toward the live stroke, so a
+     flick blooms and a release trails off instead of snapping */
+  var lerpK = clamp(dt / (w.lerpSec || 0.12), 0, 1);
+  var target = active ? strength : 0;
+  lantern.gustStrength = lerp(lantern.gustStrength, target, active ? lerpK : Math.min(1, lerpK * 3));
+  if (active) {
+    lantern.gustX = wind.dx; lantern.gustY = wind.dy;
+  }
+
+  var force = (w.force || 330) * lantern.gustStrength * forceScale;
+  lantern.vx += lantern.gustX * force * dt;
+  lantern.vy += lantern.gustY * force * dt;
+
+  /* water drag */
+  var damp = Math.max(0, 1 - (w.dragPerSec || 2) * dt);
+  lantern.vx *= damp;
+  lantern.vy *= damp;
+
+  /* the wind can never exceed its cap, so gusts stay steerable */
+  var vTotal = Math.sqrt(lantern.vx * lantern.vx + lantern.vy * lantern.vy);
+  if (vTotal > (w.speedCap || 110)) {
+    lantern.vx = lantern.vx / vTotal * (w.speedCap || 110);
+    lantern.vy = lantern.vy / vTotal * (w.speedCap || 110);
+  }
+
+  /* ── current: the river always carries the lantern ── */
+  var current = row.current;
+  if (world.slowT > 0) {
+    world.slowT -= dt;
+    current *= (col.slowFactor || 0.45);
+  }
+  if (world.t - world.lastInputT > (riverCfg.idle || {}).boostAfterSec) {
+    current *= 1 + ((riverCfg.idle || {}).boostPct || 0.18);
+  }
+  var downSpeed = current + lantern.vy;
+  var floor = current * (riverCfg.currentFloor || 0.55);
+  if (downSpeed < floor) downSpeed = floor;   /* a head-wind can never stall the night */
+
+  lantern.x += lantern.vx * dt;
+  lantern.y += downSpeed * dt;
+
+  /* spin from a bump decays on its own */
+  lantern.spinVel -= lantern.spinVel * (col.spinDecay || 2.2) * dt;
+  if (Math.abs(lantern.spinVel) < 0.02) lantern.spinVel = 0;
+  lantern.angle += lantern.spinVel * dt;
+
+  /* ── banks: a gentle wall, not a punishment ── */
+  world.bankCool -= dt;
+  row = centerlineAt(world, lantern.y);
+  var leftLimit = row.cx - row.halfW + world.bankPad;
+  var rightLimit = row.cx + row.halfW - world.bankPad;
+  var hitBank = 0;
+  if (lantern.x < leftLimit) { lantern.x = leftLimit; lantern.vx = Math.abs(lantern.vx) * (riverCfg.bankRestitution || 0.3); hitBank = -1; }
+  else if (lantern.x > rightLimit) { lantern.x = rightLimit; lantern.vx = -Math.abs(lantern.vx) * (riverCfg.bankRestitution || 0.3); hitBank = 1; }
+  if (hitBank !== 0 && world.bankCool <= 0) {
+    world.bankCool = 0.5;
+    world.events.push({ type: 'bank', x: lantern.x, y: lantern.y, side: hitBank });
+  }
+
+  /* ── hazards: bump, spin, slow, move on ── */
+  for (i = 0; i < world.hazards.length; i += 1) {
+    var hz = world.hazards[i];
+    if (hz.cool > 0) hz.cool -= dt;
+    if (Math.abs(hz.y - lantern.y) > 200) continue;
+    var reach = hz.hitR + (riverCfg.lanternRadius || 6);
+    var dxl = lantern.x - hz.x, dyl = lantern.y - hz.y;
+    var dd = Math.sqrt(dxl * dxl + dyl * dyl);
+    if (dd <= reach && hz.cool <= 0 && dd > 0.001) {
+      hz.cool = col.cooldownSec || 0.9;
+      world.collideCount += 1;
+      world.slowT = col.slowSec || 1.1;
+      lantern.spinVel += signOf(dxl) * (col.spinImpulse || 3.4);
+      lantern.vx += dxl / dd * (col.bumpPush || 26);
+      lantern.vy += dyl / dd * (col.bumpPush || 26) * 0.3;
+      world.events.push({ type: 'bump', x: (lantern.x + hz.x) / 2, y: (lantern.y + hz.y) / 2, hazard: hz.id, htype: hz.type });
+      /* fireflies nearby scatter in a burst of light */
+      world.events.push({ type: 'scatter', x: hz.x, y: hz.y, r: col.scatterRadius || 44 });
+    }
+  }
+
+  /* ── fireflies: brush the shade past them ── */
+  var collectR = fireCfg.collectRadius || 16;
+  for (i = 0; i < world.flies.length; i += 1) {
+    var fl = world.flies[i];
+    if (fl.taken) continue;
+    if (Math.abs(fl.y - lantern.y) > 120) continue;
+    var wob = Math.sin(world.t * (fireCfg.wobbleFreq || 1.7) + fl.phase) * (fireCfg.wobbleAmp || 5);
+    var wob2 = Math.cos(world.t * (fireCfg.wobbleFreq || 1.7) * 0.8 + fl.phase2) * (fireCfg.wobbleAmp || 5);
+    if (dist2(lantern.x, lantern.y, fl.x + wob, fl.y + wob2) <= collectR) {
+      fl.taken = true;
+      world.collected += 1;
+      world.events.push({ type: 'collect', x: fl.x + wob, y: fl.y + wob2, index: world.collected });
+    }
+  }
+
+  /* ── flock events: lanterns join the crossing ── */
+  while (world.flockIdx < world.triggers.length && lantern.y >= world.triggers[world.flockIdx].y) {
+    var trig = world.triggers[world.flockIdx];
+    world.flockIdx += 1;
+    if (trig.done || world.flock) continue;
+    trig.done = true;
+    var members = [];
+    var boidRnd = mulberry32((world.seed + world.flockIdx * 611953) >>> 0);
+    for (k = 0; k < trig.size; k += 1) {
+      members.push({
+        x: lantern.x + (boidRnd() * 2 - 1) * (flockCfg.joinSpread || 60),
+        y: lantern.y - 30 - boidRnd() * (flockCfg.joinSpread || 60),
+        vx: 0, vy: row.current, phase: boidRnd() * TAU
+      });
+    }
+    world.flock = { active: true, t: 0, members: members, leaving: 0 };
+    world.flocksSeen += 1;
+    world.lanternsGuided += members.length;
+    world.events.push({ type: 'flock_join', size: members.length });
+  }
+  if (world.flock) stepFlock(world, dt);
+
+  /* ── progress & arrival ── */
+  world.progress = clamp(lantern.y / world.totalLength, 0, 1);
+  if (world.status === 'drifting' && lantern.y >= world.totalLength) {
+    world.status = 'arrived';
+    world.reason = 'shrine';
+    world.events.push({ type: 'arrive', x: lantern.x, y: lantern.y });
+  }
+  return world;
+}
+
+/* Boids: a soft convoy that roosts around the lantern. Pure and seeded. */
+function stepFlock(world, dt) {
+  var flockCfg = cfgGet('flock', {});
+  var flock = world.flock;
+  var lantern = world.lantern;
+  var i, j;
+
+  if (flock.active) {
+    flock.t += dt;
+    if (flock.t >= (flockCfg.durationSec || 22)) {
+      flock.active = false;
+      flock.leaving = 2.0;
+      world.events.push({ type: 'flock_leave', size: flock.members.length });
+    }
+  } else {
+    flock.leaving -= dt;
+  }
+
+  var roostY = lantern.y + (flockCfg.roostAhead || -52);
+  var spread = flock.active ? 1 : 2.4;      /* when leaving, they scatter */
+  for (i = 0; i < flock.members.length; i += 1) {
+    var m = flock.members[i];
+    var roostX = lantern.x + Math.sin(world.t * 0.7 + m.phase) * 26;
+    m.vx += (roostX - m.x) * 2.2 * dt * spread;
+    m.vy += (roostY - m.y) * 2.2 * dt * spread;
+    /* separation */
+    for (j = 0; j < flock.members.length; j += 1) {
+      if (j === i) continue;
+      var o = flock.members[j];
+      var dx = m.x - o.x, dy = m.y - o.y;
+      var dd2 = dx * dx + dy * dy;
+      var sep = flockCfg.sepRadius || 14;
+      if (dd2 < sep * sep && dd2 > 0.01) {
+        var dd = Math.sqrt(dd2);
+        m.vx += dx / dd * (sep - dd) * 4 * dt;
+        m.vy += dy / dd * (sep - dd) * 4 * dt;
+      }
+    }
+    /* wander */
+    m.vx += Math.sin(world.t * (flockCfg.wanderFreq || 0.6) + m.phase * 3) * (flockCfg.wanderAmp || 9) * dt;
+    var damp = Math.max(0, 1 - 1.4 * dt);
+    m.vx *= damp; m.vy *= damp;
+    var sp = Math.sqrt(m.vx * m.vx + m.vy * m.vy);
+    var cap = (flockCfg.boidMaxSpeed || 46) * (flock.active ? 1 : 2.2);
+    if (sp > cap) { m.vx = m.vx / sp * cap; m.vy = m.vy / sp * cap; }
+    m.x += m.vx * dt;
+    m.y += m.vy * dt;
+  }
+}
+
+/* ── results ────────────────────────────────────────────────────────────── */
+function bellCount(world) {
+  return Math.min(world.collected, cfgGet('bells.maxBells', 12));
+}
+
+/* Gentle-hand score: fewer strokes per distance and fewer bumps make a
+   smoother night. Purely a seal; nothing is lost by being wild. */
+function smoothness(world) {
+  var s = cfgGet('smoothness', {});
+  var per = world.totalLength / 1000;
+  var rate = per > 0 ? world.strokes / per : 0;
+  var penalty = Math.max(0, rate - (s.idealStrokesPer1000 || 7)) * (s.strokePenalty || 4.5) +
+    world.collideCount * (s.collidePenalty || 6);
+  var score = clamp(Math.round(100 - penalty), 0, 100);
+  var grade;
+  if (score >= (s.gradePerfect || 85)) grade = 'perfect';
+  else if (score >= (s.gradeGood || 65)) grade = 'good';
+  else if (score >= (s.gradeFair || 40)) grade = 'fair';
+  else grade = 'wild';
+  return { score: score, grade: grade, strokes: world.strokes, bumps: world.collideCount, rate: Math.round(rate * 10) / 10 };
+}
+
+/* Compact signature of the judged state — the soak test proves that the same
+   seed and the same input sequence always produce the same run. */
+function stateSig(world) {
+  var l = world.lantern;
+  var out = [l.x.toFixed(2) + ',' + l.y.toFixed(2) + ',' + l.vx.toFixed(2) + ',' + l.vy.toFixed(2),
+    'c' + world.collected, 's' + world.strokes, 'b' + world.collideCount,
+    'e' + world.endurance.toFixed(3), 'g' + world.flocksSeen,
+    'st' + world.status];
+  return out.join('|');
+}
+
+/* Geometry signature: the same seed must always carve the same river. */
+function riverSig(world) {
+  var out = [];
+  for (var i = 0; i < world.rows.length; i += 3) {
+    out.push(world.rows[i].cx.toFixed(1) + ':' + world.rows[i].halfW.toFixed(0));
+  }
+  return out.join('|');
+}
+
+/* ── validation ─────────────────────────────────────────────────────────── */
+/* Runs in the browser and in the e2e harness: a river that starts the lantern
+   inside a rock, lets the channel leave the field, or strands a firefly on
+   land is a river the player cannot drift, and must never ship. */
+function validateRivers() {
+  var problems = [];
+  var rect = { x: 0, y: 0, w: 370, h: 473, cx: 185, cy: 236.5 };
+  var levels = cfgGet('levels', []);
+  if (!levels.length) problems.push('no nights defined');
+  var riverCfg = cfgGet('river', {});
+  for (var n = 0; n < levels.length; n += 1) {
+    var def = levels[n];
+    var tag = 'night ' + def.index + ' (' + def.id + ')';
+    if (!def.segments || !def.segments.length) { problems.push(tag + ': no segments'); continue; }
+    for (var s = 0; s < def.segments.length; s += 1) {
+      if (SEGMENT_TYPES.indexOf(def.segments[s].type) < 0) problems.push(tag + ': bad segment type ' + def.segments[s].type);
+      if (!(Number(def.segments[s].current) > 0)) problems.push(tag + ': segment ' + s + ' current must be positive');
+    }
+    var w = buildRiver(def.index, def.seed, rect);
+    var i;
+    for (i = 0; i < w.rows.length; i += 1) {
+      var row = w.rows[i];
+      if (row.cx - row.halfW < rect.x + 1 || row.cx + row.halfW > rect.x + rect.w - 1) {
+        problems.push(tag + ': channel row ' + i + ' leaves the field');
+        break;
+      }
+    }
+    for (i = 0; i < w.hazards.length; i += 1) {
+      var hz = w.hazards[i];
+      var ch = centerlineAt(w, hz.y);
+      if (Math.abs(hz.x - ch.cx) > ch.halfW) problems.push(tag + ': hazard ' + i + ' sits on the bank');
+    }
+    for (i = 0; i < w.flies.length; i += 1) {
+      var fl = w.flies[i];
+      var chf = centerlineAt(w, fl.y);
+      if (Math.abs(fl.x - chf.cx) > chf.halfW - w.bankPad) problems.push(tag + ': firefly ' + i + ' sits on the bank');
+    }
+    /* the lantern must start in open water */
+    for (i = 0; i < w.hazards.length; i += 1) {
+      var h0 = w.hazards[i];
+      var need = h0.hitR + (riverCfg.lanternRadius || 6) + 12;
+      if (dist2(w.lantern.x, 0, h0.x, h0.y) < need) problems.push(tag + ': lantern starts inside hazard ' + i);
+    }
+    /* the seed must actually differ between nights */
+  }
+  var sigs = {};
+  for (n = 0; n < levels.length; n += 1) {
+    var w2 = buildRiver(levels[n].index, levels[n].seed, rect);
+    var sig = riverSig(w2);
+    if (sigs[sig]) problems.push('nights ' + sigs[sig] + ' and ' + levels[n].index + ' share one river');
+    sigs[sig] = levels[n].index;
+  }
+  var bellN = (cfgGet('bells.scale', []) || []).length;
+  if (bellN !== cfgGet('bells.maxBells', 12)) problems.push('bells.scale length ' + bellN + ' != maxBells');
+  return problems;
+}
+
+/* ── simulation driver for the harness ──────────────────────────────────── */
+function simulateRiver(world, seconds, dt, windFn) {
+  var steps = Math.round(seconds / dt);
+  for (var i = 0; i < steps; i += 1) {
+    if (world.status !== 'drifting') break;
+    stepRiver(world, windFn ? windFn(world) : null, dt);
+  }
+  return world;
+}
+
+/* A deliberately minimal steerer: blow toward a point. Its job is not to play
+   well but to prove the channel can be steered at all. */
+function windToward(world, tx, ty) {
+  var l = world.lantern;
+  var wind = windFromPoints(l.x, l.y, tx, ty);
+  return wind;
+}
+
+
+/* ===== 07-lantern.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §8  SPRITES — hand-plotted pixel characters (art bible). Maps use one hex
+        digit per pixel indexing the night palette's 16 colours, so each of the
+        seven nights recolors every sprite with zero extra art. Rendered once
+        into offscreen canvases at integer scales and blitted with smoothing
+        disabled - never resampled.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Legend: '.' transparent; 0-f -> theme palette index
+   0 ink  1 water-deep  2 water-mid  3 water-hi  4 bank  5 rock  6 rock-hi
+   7 reed  8 reed-hi  9 paper  a paper-shade  b flame  c flame-hi
+   d glow  e firefly  f white */
+
+/* The paper lantern, 12x16, three-frame breathing flame. Two layers in one
+   map: the paper shade (9/a) and the inner light (b/c). */
+var LANTERN_A = [
+  '.....99.....',
+  '....9aa9....',
+  '...a9999a...',
+  '..a999999a..',
+  '..a999999a..',
+  '.a99bccb99a.',
+  '.a9bbccbb9a.',
+  '.a9bbccbb9a.',
+  '.a99bccb99a.',
+  '..a999999a..',
+  '..a999999a..',
+  '...a9999a...',
+  '....aaaa....',
+  '.....99.....',
+  '.....aa.....',
+  '.....aa.....'
+];
+
+var LANTERN_B = [
+  '.....99.....',
+  '....9aa9....',
+  '...a9999a...',
+  '..a999999a..',
+  '..a9bccb9a..',
+  '.a9bbccbb9a.',
+  '.a9bccccb9a.',
+  '.a9bccccb9a.',
+  '.a9bbccbb9a.',
+  '..a9bccb9a..',
+  '..a999999a..',
+  '...a9999a...',
+  '....aaaa....',
+  '.....99.....',
+  '.....aa.....',
+  '.....aa.....'
+];
+
+var LANTERN_C = [
+  '.....99.....',
+  '....9aa9....',
+  '...a9999a...',
+  '..a9bccb9a..',
+  '.a9bbccbb9a.',
+  '.a9bccccb9a.',
+  'a99bccccb99a',
+  'a99bccccb99a',
+  '.a9bccccb9a.',
+  '.a9bbccbb9a.',
+  '..a9bccb9a..',
+  '...a9999a...',
+  '....aaaa....',
+  '.....99.....',
+  '.....aa.....',
+  '.....aa.....'
+];
+
+/* A companion lantern for the flock events, 6x8. */
+var FLOCKLANTERN = [
+  '.9999.',
+  'a9999a',
+  'a9bb9a',
+  'a9bc9a',
+  'a9bb9a',
+  '.a99a.',
+  '.a99a.',
+  '..99..'
+];
+
+/* River rocks, two seeded silhouettes, 12x9 each. */
+var ROCK_A = [
+  '...55555....',
+  '.55666555...',
+  '5566665555..',
+  '56666655555.',
+  '55666555555.',
+  '55555555555.',
+  '.555555555..',
+  '..5555555...',
+  '....5555....'
+];
+
+var ROCK_B = [
+  '...555555...',
+  '.556655555..',
+  '55666655555.',
+  '566666555555',
+  '556666555555',
+  '555555555555',
+  '55555555555.',
+  '.555555555..',
+  '..555555....'
+];
+
+/* A shrine bell, 8x8, for the settlement ceremony. */
+var BELL = [
+  '..ffff..',
+  '.a9999a.',
+  '.a9999a.',
+  '.a9999a.',
+  '..9999..',
+  '...99...',
+  '...99...',
+  '..f..f..'
+];
+
+/* The sea-gate torii, 24x18, standing in the water at the end of every night. */
+var TORII = [
+  '.9999999999999999999999.',
+  '.a99999999999999999999a.',
+  '..aaaaaaaaaaaaaaaaaaaa..',
+  '.......9999999999.......',
+  '.......9aaaaaaaa9.......',
+  '....9..............9....',
+  '....9..............9....',
+  '....9999999999999999....',
+  '....9.....99.......9....',
+  '....9.....99.......9....',
+  '....9....9999......9....',
+  '....9....9999......9....',
+  '....9.....99.......9....',
+  '....9......9.......9....',
+  '....9..............9....',
+  '....9..............9....',
+  '...99..............99...',
+  '..a99..............99a..'
+];
+
+var SPRITE_MAPS = {
+  lanternA: LANTERN_A,
+  lanternB: LANTERN_B,
+  lanternC: LANTERN_C,
+  flock: FLOCKLANTERN,
+  rockA: ROCK_A,
+  rockB: ROCK_B,
+  bell: BELL,
+  torii: TORII
+};
+
+var _sprCache = {};
+var _sprStamp = '';
+
+function sprCacheStamp() { return getPaletteId() + ':' + Math.round(LAY.scale * VIEW.dpr * 100); }
+
+function paletteIndex(ch) {
+  var n = parseInt(ch, 16);
+  return isNaN(n) ? -1 : n;
+}
+
+/** Render a pixel map at an integer scale into an offscreen canvas. */
+function spriteCanvas(mapId, scale, flash) {
+  var map = SPRITE_MAPS[mapId] || SPRITE_MAPS.lanternA;
+  var key = mapId + '|' + scale + '|' + (flash ? 'f' : 'n');
+  var stamp = sprCacheStamp();
+  if (stamp !== _sprStamp) { _sprCache = {}; _sprStamp = stamp; }
+  var hit = _sprCache[key];
+  if (hit) return hit;
+  var w = map[0].length * scale;
+  var h = map.length * scale;
+  var c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  var g = c.getContext('2d');
+  for (var r = 0; r < map.length; r += 1) {
+    var row = map[r];
+    for (var col = 0; col < row.length; col += 1) {
+      var ch = row.charAt(col);
+      if (ch === '.' || ch === ' ') continue;
+      var idx = paletteIndex(ch);
+      if (idx < 0) continue;
+      g.fillStyle = flash ? '#FFFFFF' : paletteColor(idx);
+      g.fillRect(col * scale, r * scale, scale, scale);
+    }
+  }
+  _sprCache[key] = c;
+  return c;
+}
+
+function mapSize(mapId, scale) {
+  var map = SPRITE_MAPS[mapId] || SPRITE_MAPS.lanternA;
+  return { w: map[0].length * scale, h: map.length * scale };
+}
+
+/** Blit a pixel sprite. (x, y) is the anchor: 'center' (default) or 'bottom'.
+    opts: scale (integer), alpha, tilt (radians, for the bump spin), flip. */
+function drawPixel(mapId, x, y, o) {
+  var opts = o || {};
+  var scale = Math.max(1, Math.round(opts.scale || 2));
+  var c = spriteCanvas(mapId, scale, opts.flash);
+  var size = mapSize(mapId, scale);
+  CTX.save();
+  CTX.imageSmoothingEnabled = false;
+  if (opts.alpha !== undefined) CTX.globalAlpha = opts.alpha;
+  CTX.translate(Math.round(x), Math.round(y));
+  if (opts.tilt) {
+    CTX.translate(0, opts.anchor === 'bottom' ? -size.h / 2 : 0);
+    CTX.rotate(opts.tilt);
+    CTX.translate(0, opts.anchor === 'bottom' ? size.h / 2 : 0);
+  }
+  var ox = -size.w / 2;
+  var oy = opts.anchor === 'bottom' ? -size.h : -size.h / 2;
+  CTX.drawImage(c, Math.round(ox), Math.round(oy));
+  CTX.restore();
+}
+
+
+/* ===== 08-particles.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §8  PARTICLES — the single decorative particle pool: sparks, gathers and
+        the danger ripples (the muted player's calm-map). Integer-pixel motion,
+        hard-capped so a long night can never grow it without bound.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+function spawnParticles(list, x, y, count, color, speed, life, size, up) {
+  var cap = cfgGet('anim.particleCap', 220);
+  for (var i = 0; i < count; i += 1) {
+    if (list.length >= cap) break;
+    var a = Math.random() * TAU;
+    var sp = speed * (0.35 + Math.random() * 0.9);
+    var lf = life * (0.6 + Math.random() * 0.8);
+    list.push({
+      x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (up || 0),
+      life: lf, max: lf, color: color, size: size * (0.6 + Math.random() * 0.9), drag: 1.6
+    });
+  }
+}
+
+function spawnRipple(list, x, y, maxR) {
+  if (list.length >= cfgGet('anim.particleCap', 220)) return;
+  list.push({ ripple: true, x: x, y: y, r: 2, maxR: maxR || 16, life: 1, max: 1 });
+}
+
+function stepParticles(list, dt) {
+  for (var i = list.length - 1; i >= 0; i -= 1) {
+    var p = list[i];
+    p.life -= dt;
+    if (p.life <= 0) { list.splice(i, 1); continue; }
+    if (p.ripple) { p.r += dt * 26; continue; }
+    var damp = Math.max(0, 1 - p.drag * dt);
+    p.vx *= damp;
+    p.vy *= damp;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+  }
+}
+
+function drawParticles(list) {
+  CTX.save();
+  for (var i = 0; i < list.length; i += 1) {
+    var p = list[i];
+    var a = Math.max(0, p.life / p.max);
+    if (p.ripple) {
+      CTX.globalAlpha = a * 0.5;
+      CTX.strokeStyle = P().waterHi;
+      CTX.lineWidth = 1.2;
+      CTX.beginPath();
+      CTX.ellipse(p.x, p.y, p.r, p.r * 0.45, 0, 0, TAU);
+      CTX.stroke();
+      continue;
+    }
+    CTX.globalAlpha = a;
+    CTX.fillStyle = p.color;
+    CTX.fillRect(Math.round(p.x), Math.round(p.y), Math.max(1, Math.round(p.size)), Math.max(1, Math.round(p.size)));
+  }
+  CTX.restore();
+}
+
+
+/* ===== 09-draw.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §9  DRAW — canvas primitives and the Indigo Current visual vocabulary.
+        Static layers (water gradient, dither, vignette) are baked once into a
+        bitmap; only what moves is drawn live. All light is pre-rendered
+        offscreen radial sprites blitted with 'lighter' - nothing expensive
+        happens per frame.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+var FONT_STACK = '"Arial Rounded MT Bold","Baloo 2","Nunito","Segoe UI",system-ui,-apple-system,' +
+  '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif';
+
+var _grainPattern = null;
+
+function setFont(size, weight) {
+  CTX.font = (weight || '700') + ' ' + Math.round(size * 10) / 10 + 'px ' + FONT_STACK;
+}
+
+function rgba(hex, a) {
+  var h = String(hex).replace('#', '');
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  var n = parseInt(h, 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+
+function roundRectPath(x, y, w, h, r) {
+  var rad = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+  CTX.beginPath();
+  CTX.moveTo(x + rad, y);
+  CTX.lineTo(x + w - rad, y);
+  CTX.quadraticCurveTo(x + w, y, x + w, y + rad);
+  CTX.lineTo(x + w, y + h - rad);
+  CTX.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  CTX.lineTo(x + rad, y + h);
+  CTX.quadraticCurveTo(x, y + h, x, y + h - rad);
+  CTX.lineTo(x, y + rad);
+  CTX.quadraticCurveTo(x, y, x + rad, y);
+  CTX.closePath();
+}
+
+function roundRectOn(g, x, y, w, h, r) {
+  var rad = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+  g.beginPath();
+  g.moveTo(x + rad, y);
+  g.lineTo(x + w - rad, y);
+  g.quadraticCurveTo(x + w, y, x + w, y + rad);
+  g.lineTo(x + w, y + h - rad);
+  g.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  g.lineTo(x + rad, y + h);
+  g.quadraticCurveTo(x, y + h, x, y + h - rad);
+  g.lineTo(x, y + rad);
+  g.quadraticCurveTo(x, y, x + rad, y);
+  g.closePath();
+}
+
+function fillRR(x, y, w, h, r, fill) {
+  roundRectPath(x, y, w, h, r);
+  CTX.fillStyle = fill;
+  CTX.fill();
+}
+
+function strokeRR(x, y, w, h, r, color, width) {
+  roundRectPath(x, y, w, h, r);
+  CTX.strokeStyle = color;
+  CTX.lineWidth = width;
+  CTX.stroke();
+}
+
+function vGrad(x, y, w, h, top, bottom) {
+  var g = CTX.createLinearGradient(x, y, x, y + h);
+  g.addColorStop(0, top);
+  g.addColorStop(1, bottom);
+  return g;
+}
+
+function withShadow(color, blur, ox, oy, fn) {
+  CTX.save();
+  CTX.shadowColor = color;
+  CTX.shadowBlur = blur;
+  CTX.shadowOffsetX = ox || 0;
+  CTX.shadowOffsetY = oy || 0;
+  fn();
+  CTX.restore();
+}
+
+/** Text with optional gradient fill, outline and shadow. Returns the width used. */
+function TXT(str, x, y, o) {
+  var opts = o || {};
+  var size = opts.size || 16;
+  var weight = opts.weight || '700';
+  var maxW = opts.maxW || 0;
+  setFont(size, weight);
+  var text = String(str);
+  if (maxW > 0) {
+    var w = CTX.measureText(text).width;
+    while (w > maxW && size > 7) {
+      size -= 0.5;
+      setFont(size, weight);
+      w = CTX.measureText(text).width;
+    }
+  }
+  CTX.save();
+  CTX.textAlign = opts.align || 'center';
+  CTX.textBaseline = opts.baseline || 'middle';
+  if (opts.letterSpacing && 'letterSpacing' in CTX) CTX.letterSpacing = opts.letterSpacing;
+  if (opts.alpha !== undefined) CTX.globalAlpha = opts.alpha;
+  if (opts.shadow) {
+    CTX.shadowColor = opts.shadow.color;
+    CTX.shadowBlur = opts.shadow.blur || 0;
+    CTX.shadowOffsetX = opts.shadow.ox || 0;
+    CTX.shadowOffsetY = opts.shadow.oy || 0;
+  }
+  if (opts.outline) {
+    CTX.lineJoin = 'round';
+    CTX.lineCap = 'round';
+    CTX.lineWidth = opts.outline.width || 4;
+    CTX.strokeStyle = opts.outline.color;
+    CTX.strokeText(text, x, y);
+    CTX.shadowColor = 'rgba(0,0,0,0)';
+  }
+  if (opts.grad) {
+    var tw = CTX.measureText(text).width;
+    var left = CTX.textAlign === 'center' ? x - tw / 2 : (CTX.textAlign === 'right' ? x - tw : x);
+    var g = CTX.createLinearGradient(0, y - size * 0.62, 0, y + size * 0.58);
+    g.addColorStop(0, opts.grad[0]);
+    g.addColorStop(1, opts.grad[1]);
+    CTX.fillStyle = g;
+    CTX.textAlign = 'left';
+    CTX.fillText(text, left, y);
+  } else {
+    CTX.fillStyle = opts.color || '#000';
+    CTX.fillText(text, x, y);
+  }
+  var used = CTX.measureText(text).width;
+  CTX.restore();
+  return used;
+}
+
+/* ── word wrap and paragraphs ───────────────────────────────────────────── */
+
+var _tokRe = /[\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]|[^\s\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]+|\s+/g;
+
+function wrapText(text, maxW, size, weight) {
+  setFont(size, weight);
+  var tokens = String(text).match(_tokRe) || [];
+  var lines = [];
+  var line = '';
+  for (var i = 0; i < tokens.length; i += 1) {
+    var tok = tokens[i];
+    var candidate = line + tok;
+    if (line !== '' && CTX.measureText(candidate).width > maxW) {
+      lines.push(line.replace(/\s+$/, ''));
+      line = /^\s+$/.test(tok) ? '' : tok;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line.replace(/\s+$/, '') !== '') lines.push(line.replace(/\s+$/, ''));
+  return lines;
+}
+
+function paragraph(text, x, y, maxW, o) {
+  var opts = o || {};
+  var size = opts.size || 13;
+  var lh = size * (opts.lineHeight || 1.5);
+  var lines = wrapText(text, maxW, size, opts.weight);
+  for (var i = 0; i < lines.length; i += 1) {
+    TXT(lines[i], x, y + lh * (i + 0.5), {
+      size: size, weight: opts.weight, align: opts.align || 'left',
+      color: opts.color, baseline: 'middle'
+    });
+  }
+  return lines.length * lh;
+}
+
+function paragraphHeight(text, maxW, size, weight, lineHeight) {
+  return wrapText(text, maxW, size, weight).length * size * (lineHeight || 1.5);
+}
+
+/* ── composite widgets ──────────────────────────────────────────────────── */
+
+function drawCard(x, y, w, h, r, o) {
+  var opts = o || {};
+  var bg = opts.bg || UIT.cardBg;
+  withShadow('rgba(0,0,0,0.34)', opts.shadowBlur === undefined ? 12 : opts.shadowBlur, 0, 5, function () {
+    fillRR(x, y, w, h, r, bg);
+  });
+  roundRectPath(x + 1, y + 1, w - 2, h * 0.5, r * 0.9);
+  CTX.strokeStyle = 'rgba(255,255,255,0.10)';
+  CTX.lineWidth = 1.2;
+  CTX.stroke();
+  strokeRR(x + 0.5, y + 0.5, w - 1, h - 1, r, rgba(UIT.edge, 0.9), 1.2);
+}
+
+function drawChip(x, y, w, h, label, active, o) {
+  var opts = o || {};
+  if (active) {
+    withShadow(rgba(UIT.accent, 0.5), 10, 0, 3, function () {
+      fillRR(x, y, w, h, h / 2, vGrad(x, y, w, h, UIT.btnGrad[0], UIT.btnGrad[1]));
+    });
+    TXT(label, x + w / 2, y + h / 2 + 0.5, {
+      size: opts.size || 14, color: UIT.btnText, maxW: w - 10, weight: '800'
+    });
+  } else {
+    fillRR(x, y, w, h, h / 2, opts.bg || 'rgba(255,255,255,0.08)');
+    strokeRR(x + 0.5, y + 0.5, w - 1, h - 1, h / 2, rgba(UIT.edge, 0.8), 1);
+    TXT(label, x + w / 2, y + h / 2 + 0.5, { size: opts.size || 14, color: UIT.muted, maxW: w - 10 });
+  }
+}
+
+function drawButton(x, y, w, h, label, pressed, o) {
+  var opts = o || {};
+  var dy = pressed ? 1.5 : 0;
+  var top = opts.grad ? opts.grad[0] : UIT.btnGrad[0];
+  var bot = opts.grad ? opts.grad[1] : UIT.btnGrad[1];
+  fillRR(x, y + 3.5, w, h, h / 2, 'rgba(0,0,0,0.35)');
+  withShadow(rgba(UIT.accent, 0.5), 14, 0, 5, function () {
+    fillRR(x, y + dy, w, h, h / 2, vGrad(x, y + dy, w, h, top, bot));
+  });
+  roundRectPath(x + 3, y + dy + 2.5, w - 6, h * 0.42, h * 0.22);
+  CTX.strokeStyle = 'rgba(255,255,255,0.30)';
+  CTX.lineWidth = 1.4;
+  CTX.stroke();
+  TXT(label, x + w / 2, y + dy + h / 2 + 0.5, {
+    size: opts.size || 20, color: opts.color || UIT.btnText, maxW: w - 22,
+    letterSpacing: opts.letterSpacing || '0px', weight: '800'
+  });
+}
+
+/* ── pre-rendered light ─────────────────────────────────────────────────── */
+/* Radial glow sprites: every light in the game (lantern halo, firefly, bell,
+   shrine) is one of these blitted with 'lighter', never a per-frame gradient. */
+var _glowCache = {};
+
+function glowSprite(color, radius) {
+  var key = color + '|' + radius;
+  var hit = _glowCache[key];
+  if (hit) return hit;
+  var size = Math.max(2, Math.ceil(radius * 2));
+  var c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  var g = c.getContext('2d');
+  var grad = g.createRadialGradient(size / 2, size / 2, 1, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, rgba(color, 0.85));
+  grad.addColorStop(0.35, rgba(color, 0.38));
+  grad.addColorStop(0.7, rgba(color, 0.12));
+  grad.addColorStop(1, rgba(color, 0));
+  g.fillStyle = grad;
+  g.fillRect(0, 0, size, size);
+  _glowCache[key] = c;
+  return c;
+}
+
+function drawGlow(color, x, y, radius, alpha) {
+  if (!(radius > 0.5)) return;   /* a popped-in animation can ask for a zero halo */
+  CTX.save();
+  CTX.globalCompositeOperation = 'lighter';
+  if (alpha !== undefined) CTX.globalAlpha = alpha;
+  CTX.drawImage(glowSprite(color, radius), Math.round(x - radius), Math.round(y - radius), radius * 2, radius * 2);
+  CTX.restore();
+}
+
+/* ── the game mark: a lantern over ripples with orbiting fireflies ──────── */
+function drawMark(cx, cy, size, t) {
+  var pal = P();
+  var pulse = t ? 1 + Math.sin(t * 2.4) * 0.05 : 1;
+  CTX.save();
+  CTX.translate(cx, cy);
+  /* ripple rings */
+  for (var i = 0; i < 3; i += 1) {
+    var ph = ((t * 0.35 + i / 3) % 1);
+    CTX.beginPath();
+    CTX.ellipse(0, size * 0.30, size * (0.22 + ph * 0.42), size * (0.07 + ph * 0.13), 0, 0, TAU);
+    CTX.strokeStyle = rgba(pal.waterHi, 0.5 * (1 - ph));
+    CTX.lineWidth = 1.6;
+    CTX.stroke();
+  }
+  drawGlow(pal.glow, 0, -size * 0.05, size * 0.42 * pulse, 0.75);
+  var frame = ['lanternA', 'lanternB', 'lanternC'][Math.floor((t || 0) / cfgGet('anim.flameFrameSec', 0.28)) % 3];
+  drawPixel(frame, 0, -size * 0.05, { scale: Math.max(2, Math.round(size / 26)), tilt: Math.sin((t || 0) * 1.3) * 0.06 });
+  /* three orbiting fireflies */
+  for (var f = 0; f < 3; f += 1) {
+    var a = t * 0.9 + f * TAU / 3;
+    var fx = Math.cos(a) * size * 0.44;
+    var fy = Math.sin(a * 1.3) * size * 0.16 - size * 0.05;
+    var tw = 0.55 + 0.45 * Math.sin(t * 3 + f * 2.1);
+    drawGlow(pal.firefly, fx, fy, 9, 0.6 * tw);
+    CTX.fillStyle = pal.palette[15];
+    CTX.fillRect(Math.round(fx) - 1, Math.round(fy) - 1, 2, 2);
+  }
+  CTX.restore();
+}
+
+/* ── water: baked base bitmap ───────────────────────────────────────────── */
+/* The gradient, the two-tone dither and the corner vignette never change
+   between frames, so they are composed once per (palette, size) into a single
+   viewport bitmap. Only highlights, banks and live details are drawn after. */
+var _waterBase = null;
+var _waterStamp = '';
+
+function waterStamp() {
+  return getPaletteId() + ':' + Math.round(VIEW.vw) + 'x' + Math.round(VIEW.vh);
+}
+
+function waterBaseBitmap() {
+  var stamp = waterStamp();
+  if (_waterBase && _waterStamp === stamp) return _waterBase;
+  var s = Math.max(0.5, Math.min(1.5, LAY.scale * VIEW.dpr));
+  var c = document.createElement('canvas');
+  c.width = Math.max(2, Math.ceil(VIEW.vw * s));
+  c.height = Math.max(2, Math.ceil(VIEW.vh * s));
+  var g = c.getContext('2d');
+  g.setTransform(s, 0, 0, s, 0, 0);
+  var pal = P();
+
+  var base = g.createLinearGradient(0, 0, 0, VIEW.vh);
+  base.addColorStop(0, pal.water[0]);
+  base.addColorStop(0.55, pal.water[1]);
+  base.addColorStop(1, pal.water[2]);
+  g.fillStyle = base;
+  g.fillRect(0, 0, VIEW.vw, VIEW.vh);
+
+  /* ordered dither between the two deepest water tones: the art bible's
+    抖动过渡, drawn as 2px checker rows every 6px */
+  g.globalAlpha = 0.16;
+  g.fillStyle = pal.water[2];
+  for (var y = 0; y < VIEW.vh; y += 6) {
+    var off = (Math.floor(y / 6) % 2) * 2;
+    for (var x = off; x < VIEW.vw; x += 4) {
+      g.fillRect(x, y, 2, 2);
+    }
+  }
+  g.globalAlpha = 1;
+
+  /* two soft vignettes so the frame sits down at the corners */
+  var vg = g.createRadialGradient(VIEW.vw / 2, VIEW.vh / 2, VIEW.vh * 0.28, VIEW.vw / 2, VIEW.vh / 2, VIEW.vh * 0.72);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(0,0,5,0.42)');
+  g.fillStyle = vg;
+  g.fillRect(0, 0, VIEW.vw, VIEW.vh);
+
+  /* a whisper of grain so the big gradient never bands */
+  var gi = assetImage('grain');
+  if (gi) {
+    try {
+      var pat = g.createPattern(gi, 'repeat');
+      if (pat) {
+        g.globalAlpha = 0.05;
+        g.fillStyle = pat;
+        g.fillRect(0, 0, VIEW.vw, VIEW.vh);
+        g.globalAlpha = 1;
+      }
+    } catch (e) { /* pattern unsupported: skip */ }
+  }
+
+  _waterBase = { canvas: c, stamp: stamp };
+  _waterStamp = stamp;
+  return _waterBase;
+}
+
+/* ── mountains: three parallax silhouette layers ────────────────────────── */
+/* Each layer is a vertically tileable strip of jagged ridges, pre-rendered
+   per palette. Strips are clipped to the bank polygons while drawing, so a
+   ridge never spills into open water. */
+var MOUNTAIN_STRIP_H = 240;
+
+var _mStrips = null;
+var _mStamp = '';
+
+function mountainStrips() {
+  var stamp = waterStamp();
+  if (_mStrips && _mStamp === stamp) return _mStrips;
+  var pal = P();
+  var s = Math.max(0.5, Math.min(1.5, LAY.scale * VIEW.dpr));
+  var strips = [];
+  for (var layer = 0; layer < 3; layer += 1) {
+    var c = document.createElement('canvas');
+    c.width = Math.max(2, Math.ceil(VIEW.vw * s));
+    c.height = Math.max(2, Math.ceil(MOUNTAIN_STRIP_H * s));
+    var g = c.getContext('2d');
+    g.setTransform(s, 0, 0, s, 0, 0);
+    var rnd = mulberry32(9101 + layer * 131);
+    var col = pal.mountain[layer];
+    /* left range and right range: jagged ridgelines filling toward the edges */
+    for (var side = 0; side < 2; side += 1) {
+      g.beginPath();
+      var peaks = 7 + Math.floor(rnd() * 4);
+      if (side === 0) { g.moveTo(-4, MOUNTAIN_STRIP_H + 4); } else { g.moveTo(VIEW.vw + 4, MOUNTAIN_STRIP_H + 4); }
+      for (var p = 0; p <= peaks; p += 1) {
+        var t = p / peaks;
+        var yy = MOUNTAIN_STRIP_H * (0.12 + rnd() * 0.62);
+        var xx = side === 0 ? t * VIEW.vw * 0.42 : VIEW.vw - t * VIEW.vw * 0.42;
+        g.lineTo(xx, yy);
+      }
+      if (side === 0) { g.lineTo(-4, MOUNTAIN_STRIP_H + 4); } else { g.lineTo(VIEW.vw + 4, MOUNTAIN_STRIP_H + 4); }
+      g.closePath();
+      g.fillStyle = col;
+      g.fill();
+      /* a faint rim on the ridge so the silhouette reads */
+      g.strokeStyle = rgba(col, 0.9);
+      g.lineWidth = 1.2;
+      g.stroke();
+    }
+    strips.push({ canvas: c, h: MOUNTAIN_STRIP_H });
+  }
+  _mStrips = strips;
+  _mStamp = stamp;
+  return _mStrips;
+}
+
+/* ── river scene painting ───────────────────────────────────────────────── */
+var _highlights = null;
+
+function ensureHighlights() {
+  if (_highlights) return _highlights;
+  var n = cfgGet('anim.highlightCount', 26);
+  var rnd = mulberry32(424242);
+  _highlights = [];
+  for (var i = 0; i < n; i += 1) {
+    _highlights.push({
+      frac: rnd(), xFrac: (rnd() * 2 - 1) * 0.72, phase: rnd() * TAU,
+      speed: 0.6 + rnd() * 1.2, len: 7 + rnd() * 13
+    });
+  }
+  return _highlights;
+}
+
+function worldToScreenY(world, wy) {
+  return world.rect.y + (wy - world.camY);
+}
+
+function drawRiverBase(world, time) {
+  var pal = P();
+  var r = world.rect;
+
+  /* 1. baked water: full viewport, drawn in raw screen pixels */
+  var base = waterBaseBitmap();
+  CTX.drawImage(base.canvas, 0, 0, VIEW.vw, VIEW.vh);
+
+  /* 2. banks: dark land polygons locked to the wandering channel.
+     All coordinates are converted design -> CSS px, because this runs
+     outside the stage transform so the water can fill the letterbox. */
+  var step = world.rowSpacing / 2;
+  var yTop = world.camY - 8;
+  var yBot = world.camY + r.h + 8;
+  var leftPts = [];
+  var rightPts = [];
+  for (var y = yTop; y <= yBot; y += step) {
+    var row = centerlineAt(world, y);
+    leftPts.push([sx(r.x), sy(y), sx(row.cx - row.halfW), sy(y)]);
+    rightPts.push([sx(row.cx + row.halfW), sy(y), sx(r.x + r.w), sy(y)]);
+  }
+  function bankPath(pts, isLeft) {
+    CTX.beginPath();
+    CTX.moveTo(isLeft ? pts[0][0] : pts[0][2], pts[0][1]);
+    for (var i = 0; i < pts.length; i += 1) {
+      CTX.lineTo(isLeft ? pts[i][2] : pts[i][0], pts[i][1]);
+    }
+    CTX.lineTo(isLeft ? pts[pts.length - 1][0] : pts[pts.length - 1][2], pts[pts.length - 1][1]);
+    CTX.lineTo(isLeft ? pts[0][0] : pts[0][2], pts[0][1]);
+    CTX.closePath();
+  }
+
+  CTX.save();
+  CTX.fillStyle = pal.bank;
+  bankPath(leftPts, true);
+  CTX.fill();
+  bankPath(rightPts, false);
+  CTX.fill();
+
+  /* 3. mountains: three parallax layers clipped inside the banks.
+     The strips are viewport-sized bitmaps; they tile vertically over the
+     stage and scroll at a fraction of the camera speed. */
+  var strips = mountainStrips();
+  var stripPx = MOUNTAIN_STRIP_H * LAY.scale;
+  for (var l = 0; l < strips.length; l += 1) {
+    var parallax = 0.18 + l * 0.16;
+    var offPx = ((world.camY * parallax) % MOUNTAIN_STRIP_H + MOUNTAIN_STRIP_H) % MOUNTAIN_STRIP_H * LAY.scale;
+    for (var side = 0; side < 2; side += 1) {
+      CTX.save();
+      bankPath(side === 0 ? leftPts : rightPts, side === 0);
+      CTX.clip();
+      CTX.globalAlpha = 0.92;
+      var yy1 = LAY.stageY - offPx;
+      CTX.drawImage(strips[l].canvas, 0, yy1, VIEW.vw, stripPx);
+      CTX.drawImage(strips[l].canvas, 0, yy1 + stripPx, VIEW.vw, stripPx);
+      CTX.drawImage(strips[l].canvas, 0, yy1 - stripPx, VIEW.vw, stripPx);
+      CTX.restore();
+    }
+  }
+
+  /* 4. bank rim: a lighter waterline along each edge */
+  CTX.strokeStyle = rgba(pal.waterHi, 0.5);
+  CTX.lineWidth = 2;
+  CTX.beginPath();
+  for (var i = 0; i < leftPts.length; i += 1) {
+    if (i === 0) CTX.moveTo(leftPts[i][2], leftPts[i][1]);
+    else CTX.lineTo(leftPts[i][2], leftPts[i][1]);
+  }
+  CTX.stroke();
+  CTX.beginPath();
+  for (var j = 0; j < rightPts.length; j += 1) {
+    if (j === 0) CTX.moveTo(rightPts[j][0], rightPts[j][1]);
+    else CTX.lineTo(rightPts[j][0], rightPts[j][1]);
+  }
+  CTX.stroke();
+  CTX.restore();
+
+  /* 5. moving highlights: sine row offsets over the water */
+  var hls = ensureHighlights();
+  CTX.save();
+  for (var h = 0; h < hls.length; h += 1) {
+    var hl = hls[h];
+    var wy = world.camY + hl.frac * r.h;
+    var wrow = centerlineAt(world, wy);
+    var sxx = wrow.cx + hl.xFrac * wrow.halfW * 0.8 + Math.sin(time * hl.speed + hl.phase) * 7;
+    var syy = worldToScreenY(world, wy);
+    var wob = 0.5 + 0.5 * Math.sin(time * hl.speed * 1.7 + hl.phase * 2);
+    CTX.globalAlpha = 0.10 + 0.16 * wob;
+    CTX.fillStyle = pal.waterHi;
+    var pxW = Math.round(hl.len * (0.7 + wob * 0.6) * LAY.scale);
+    CTX.fillRect(Math.round(sx(sxx)), Math.round(sy(syy)), Math.max(2, pxW), 2);
+  }
+  CTX.restore();
+}
+
+/* Reeds: procedural swaying stalk clusters (thin lines with seed heads). */
+function drawReeds(x, y, seed, time, scale) {
+  var pal = P();
+  var rnd = mulberry32(seed);
+  var stalks = 3 + Math.floor(rnd() * 3);
+  CTX.save();
+  for (var i = 0; i < stalks; i += 1) {
+    var ox = (rnd() * 2 - 1) * 9 * scale;
+    var hgt = (14 + rnd() * 12) * scale;
+    var sway = Math.sin(time * 1.4 + rnd() * TAU) * 2.4 * scale;
+    var bx = x + ox;
+    CTX.strokeStyle = pal.palette[7];
+    CTX.lineWidth = Math.max(1, scale);
+    CTX.beginPath();
+    CTX.moveTo(Math.round(bx), Math.round(y));
+    CTX.quadraticCurveTo(Math.round(bx + sway * 0.5), Math.round(y - hgt * 0.55),
+      Math.round(bx + sway), Math.round(y - hgt));
+    CTX.stroke();
+    CTX.fillStyle = pal.palette[8];
+    CTX.fillRect(Math.round(bx + sway) - 1, Math.round(y - hgt) - 4 * scale, 2 * scale, 4 * scale);
+  }
+  CTX.restore();
+}
+
+function flameFrameOf(time) {
+  var per = cfgGet('anim.flameFrameSec', 0.28);
+  return ['lanternA', 'lanternB', 'lanternC'][Math.floor(time / per) % 3];
+}
+
+/** The whole live layer of the river scene, in world space. */
+function drawRiverWorld(world, time, dt) {
+  var pal = P();
+  var r = world.rect;
+  var lant = world.lantern;
+  var screenLanternY = worldToScreenY(world, lant.y);
+
+  /* fireflies (glow + 2px core), wobbling exactly as the simulation does */
+  var fireCfg = cfgGet('fireflies', {});
+  for (var i = 0; i < world.flies.length; i += 1) {
+    var fl = world.flies[i];
+    if (fl.taken) continue;
+    if (Math.abs(fl.y - lant.y) > r.h) continue;
+    var wob = Math.sin(world.t * (fireCfg.wobbleFreq || 1.7) + fl.phase) * (fireCfg.wobbleAmp || 5);
+    var wob2 = Math.cos(world.t * (fireCfg.wobbleFreq || 1.7) * 0.8 + fl.phase2) * (fireCfg.wobbleAmp || 5);
+    var fy = worldToScreenY(world, fl.y + wob2);
+    if (fy < r.y - 12 || fy > r.y + r.h + 12) continue;
+    var tw = 0.55 + 0.45 * Math.sin(time * 2.6 + fl.phase * 3);
+    drawGlow(pal.firefly, fl.x + wob, fy, (fireCfg.glowRadius || 15) * (0.7 + tw * 0.5), 0.55 + 0.3 * tw);
+    CTX.fillStyle = pal.palette[15];
+    CTX.fillRect(Math.round(fl.x + wob) - 1, Math.round(fy) - 1, 2, 2);
+  }
+
+  /* hazards */
+  for (var h = 0; h < world.hazards.length; h += 1) {
+    var hz = world.hazards[h];
+    if (Math.abs(hz.y - lant.y) > r.h) continue;
+    var hy = worldToScreenY(world, hz.y);
+    if (hy < r.y - 30 || hy > r.y + r.h + 30) continue;
+    if (hz.type === 'reed') {
+      drawReeds(hz.x, hy, hz.seed, time, 1.4);
+    } else {
+      var scale = clamp(Math.round(hz.hitR / 6), 1, 3);
+      drawGlow(pal.mountain[2], hz.x, hy, hz.hitR * 2.4, 0.22);
+      drawPixel(hz.seed % 2 === 0 ? 'rockA' : 'rockB', hz.x, hy, { scale: scale });
+    }
+  }
+
+  /* the sea-gate torii, waiting at the end of the night */
+  var shrineY = worldToScreenY(world, world.totalLength + cfgGet('river.shrineOffset', 40));
+  if (shrineY > r.y - 60 && shrineY < r.y + r.h + 60) {
+    drawGlow(pal.glow, centerlineAt(world, world.totalLength).cx, shrineY - 10, 60, 0.35);
+    drawPixel('torii', centerlineAt(world, world.totalLength).cx, shrineY, { scale: 2, anchor: 'bottom' });
+  }
+
+  /* the flock convoy */
+  if (world.flock) {
+    for (var m = 0; m < world.flock.members.length; m += 1) {
+      var mem = world.flock.members[m];
+      var my = worldToScreenY(world, mem.y);
+      if (my < r.y - 20 || my > r.y + r.h + 20) continue;
+      var flick = 0.6 + 0.4 * Math.sin(time * 3 + mem.phase);
+      drawGlow(pal.glow, mem.x, my, 16, 0.4 * flick);
+      drawPixel('flock', mem.x, my, { scale: 2, tilt: clamp(mem.vx / 240, -0.3, 0.3) });
+    }
+  }
+
+  /* wind streaks: the gust made visible */
+  if (lant.gustStrength > 0.06) {
+    CTX.save();
+    CTX.strokeStyle = rgba(pal.palette[15], 0.30 * lant.gustStrength);
+    CTX.lineWidth = 1.6;
+    for (var wv = 0; wv < 3; wv += 1) {
+      var off = (wv - 1) * 7;
+      var sx0 = lant.x - lant.gustX * (16 + wv * 9) - lant.gustY * off;
+      var sy0 = screenLanternY - lant.gustY * (16 + wv * 9) + lant.gustX * off;
+      CTX.beginPath();
+      CTX.moveTo(sx0, sy0);
+      CTX.lineTo(sx0 - lant.gustX * 13, sy0 - lant.gustY * 13);
+      CTX.stroke();
+    }
+    CTX.restore();
+  }
+
+  /* the lantern itself: halo first, then the paper body, tilted by the spin */
+  var breathe = 0.9 + 0.1 * Math.sin(time * 2.2);
+  drawGlow(pal.glow, lant.x, screenLanternY, 34 * breathe, 0.8);
+  drawGlow(pal.palette[12], lant.x, screenLanternY, 14, 0.5);
+  var tilt = clamp(Math.sin(lant.angle) * 0.5, -0.45, 0.45);
+  drawPixel(flameFrameOf(time), lant.x, screenLanternY, { scale: 2, tilt: tilt });
+
+  drawParticles(world.particles);
+}
+
+/* ── paper grain, tiled from assets/grain.png ───────────────────────────── */
+function drawGrain(x, y, w, h, alpha) {
+  var img = assetImage('grain');
+  if (!img) return;
+  if (!_grainPattern) {
+    try { _grainPattern = CTX.createPattern(img, 'repeat'); } catch (e) { _grainPattern = null; }
+  }
+  if (!_grainPattern) return;
+  CTX.save();
+  CTX.beginPath();
+  CTX.rect(x, y, w, h);
+  CTX.clip();
+  CTX.globalAlpha = alpha === undefined ? 0.08 : alpha;
+  CTX.fillStyle = _grainPattern;
+  CTX.fillRect(x, y, w, h);
+  CTX.restore();
+}
+
+/* ── background for non-river scenes ────────────────────────────────────── */
+var _deco = null;
+
+function resetDeco() {
+  _deco = null;
+  _highlights = null;
+  _waterBase = null;
+  _waterStamp = '';
+  _mStrips = null;
+  _mStamp = '';
+  _sprCache = {};
+  _sprStamp = '';
+  _pxCache = {};
+  _pxStamp = '';
+  _glowCache = {};
+  _grainPattern = null;
+}
+
+function ensureDeco() {
+  if (_deco) return _deco;
+  var rnd = mulberry32(20260913);
+  _deco = [];
+  for (var i = 0; i < 46; i += 1) {
+    _deco.push({
+      x: rnd() * LAY.DW, y: rnd() * LAY.DH,
+      r: 0.7 + rnd() * 1.4, ph: rnd() * TAU,
+      sp: 0.5 + rnd() * 1.4, firefly: rnd() < 0.30
+    });
+  }
+  return _deco;
+}
+
+/** Title / legal screens: still water, drifting motes, the mark. */
+function drawStillBackground(time) {
+  var base = waterBaseBitmap();
+  CTX.drawImage(base.canvas, 0, 0, VIEW.vw, VIEW.vh);
+  var pal = P();
+  var deco = ensureDeco();
+  CTX.save();
+  CTX.translate(LAY.stageX, LAY.stageY);
+  CTX.scale(LAY.scale, LAY.scale);
+  for (var i = 0; i < deco.length; i += 1) {
+    var d = deco[i];
+    var tw = 0.35 + 0.65 * (Math.sin(time * d.sp + d.ph) * 0.5 + 0.5);
+    var oy = Math.sin(time * 0.14 + d.ph) * 4;
+    if (d.firefly) {
+      drawGlow(pal.firefly, d.x, d.y + oy, 8, 0.35 * tw);
+      CTX.fillStyle = pal.palette[15];
+      CTX.globalAlpha = tw;
+      CTX.fillRect(Math.round(d.x) - 1, Math.round(d.y + oy) - 1, 2, 2);
+      CTX.globalAlpha = 1;
+    } else {
+      CTX.globalAlpha = tw * 0.5;
+      CTX.fillStyle = pal.waterHi;
+      CTX.beginPath();
+      CTX.arc(d.x, d.y + oy, d.r, 0, TAU);
+      CTX.fill();
+      CTX.globalAlpha = 1;
+    }
+  }
+  CTX.restore();
+}
+
+
+/* ===== 10-ui.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §10  UI — immediate-mode hit regions, press feedback, toast, modal
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Regions are registered while drawing (design units), then hit-tested on input.
+   Later registrations sit on top, so the lookup walks backwards. */
+var HITS = [];
+var PRESS = { id: null, x: 0, y: 0, t: 0, moved: false };
+var TOAST = { text: '', t: 0, life: 0 };
+
+function resetHits() { HITS.length = 0; }
+
+function HIT(id, x, y, w, h) {
+  HITS.push({ id: id, x: x, y: y, w: w, h: h });
+  return { id: id, x: x, y: y, w: w, h: h };
+}
+
+function pickHit(x, y) {
+  for (var i = HITS.length - 1; i >= 0; i -= 1) {
+    var r = HITS[i];
+    if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r.id;
+  }
+  return null;
+}
+
+function isPressed(id) { return PRESS.id === id; }
+
+function toast(text) {
+  TOAST.text = text;
+  TOAST.t = 0;
+  TOAST.life = 1.8;
+}
+
+function drawToast(dt) {
+  if (TOAST.life <= 0) return;
+  TOAST.life -= dt;
+  TOAST.t += dt;
+  var p = clamp(TOAST.t / 0.22, 0, 1);
+  var out = clamp(TOAST.life / 0.4, 0, 1);
+  var a = Math.min(p, out);
+  var y = LAY.contentBottom - 46 - (1 - easeOutCubic(p)) * 16;
+  CTX.save();
+  CTX.globalAlpha = a;
+  setFont(14, '700');
+  var w = Math.min(LAY.contentRight - LAY.contentLeft - 20, CTX.measureText(TOAST.text).width + 34);
+  var x = (LAY.contentLeft + LAY.contentRight) / 2 - w / 2;
+  withShadow('rgba(0,0,10,0.30)', 14, 0, 5, function () {
+    fillRR(x, y, w, 34, 17, rgba(UIT.edge, 0.95));
+  });
+  TXT(TOAST.text, x + w / 2, y + 17.5, { size: 14, color: '#F5EFDF', maxW: w - 20 });
+  CTX.restore();
+}
+
+/** Small round icon button (language switch, close, etc). */
+function drawRoundButton(id, cx, cy, r, label, o) {
+  var opts = o || {};
+  var pressed = isPressed(id);
+  var scale = pressed ? 0.93 : 1;
+  CTX.save();
+  CTX.translate(cx, cy);
+  CTX.scale(scale, scale);
+  withShadow('rgba(0,0,8,0.28)', 9, 0, 3, function () {
+    CTX.beginPath();
+    CTX.arc(0, 0, r, 0, TAU);
+    CTX.fillStyle = opts.bg || 'rgba(240,232,214,0.16)';
+    CTX.fill();
+  });
+  CTX.beginPath();
+  CTX.arc(0, 0, r * 0.94, 0, TAU);
+  CTX.strokeStyle = 'rgba(245,239,223,0.4)';
+  CTX.lineWidth = 1.1;
+  CTX.stroke();
+  TXT(label, 0, 1, { size: opts.size || r * 0.86, color: opts.color || UIT.text, weight: '800' });
+  CTX.restore();
+  HIT(id, cx - r, cy - r, r * 2, r * 2);
+}
+
+/** Screen header: back affordance on the left, centred title. */
+function drawHeader(title, backId, time) {
+  var cy = LAY.contentTop + 18;
+  if (backId) {
+    var r = 16;
+    var cx = LAY.contentLeft + r;
+    var pressed = isPressed(backId);
+    CTX.save();
+    CTX.translate(cx, cy);
+    CTX.scale(pressed ? 0.93 : 1, pressed ? 0.93 : 1);
+    withShadow('rgba(0,0,8,0.26)', 8, 0, 3, function () {
+      CTX.beginPath();
+      CTX.arc(0, 0, r, 0, TAU);
+      CTX.fillStyle = 'rgba(240,232,214,0.16)';
+      CTX.fill();
+    });
+    CTX.beginPath();
+    CTX.moveTo(4, -6); CTX.lineTo(-3, 0); CTX.lineTo(4, 6);
+    CTX.strokeStyle = UIT.text; CTX.lineWidth = 2.4; CTX.lineCap = 'round'; CTX.lineJoin = 'round';
+    CTX.stroke();
+    CTX.restore();
+    HIT(backId, cx - r, cy - r, r * 2, r * 2);
+  }
+  TXT(title, (LAY.contentLeft + LAY.contentRight) / 2, cy, {
+    size: 19, color: UIT.text, maxW: LAY.contentRight - LAY.contentLeft - 80,
+    shadow: { color: 'rgba(0,0,0,0.5)', blur: 3, oy: 1 }
+  });
+  return cy;
+}
+
+/** Modal card, centred. Returns the content rect. */
+function drawModalCard(w, h, time) {
+  var x = (LAY.contentLeft + LAY.contentRight) / 2 - w / 2;
+  var y = (LAY.contentTop + LAY.contentBottom) / 2 - h / 2;
+  CTX.fillStyle = 'rgba(3,5,14,0.52)';
+  CTX.fillRect(-LAY.stageX / LAY.scale, -LAY.stageY / LAY.scale,
+    VIEW.vw / LAY.scale, VIEW.vh / LAY.scale);
+  var pop = time === undefined ? 1 : clamp(time / 0.22, 0, 1);
+  CTX.save();
+  CTX.translate(x + w / 2, y + h / 2);
+  var s = 0.94 + 0.06 * easeOutBack(pop);
+  CTX.scale(s, s);
+  CTX.translate(-(x + w / 2), -(y + h / 2));
+  drawCard(x, y, w, h, 20, { shadowBlur: 22 });
+  CTX.restore();
+  return { x: x, y: y, w: w, h: h };
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   §10 (cont.)  PIXFONT — a hand-drawn 5x7 dot-matrix font renderer, part of
+   the UI layer (pixel wordmarks without shipping a font file). Strings with
+   glyphs outside the table (e.g. Chinese) fall back to the system TXT
+   renderer, so bilingual parity never breaks the look.
+   ═══════════════════════════════════════════════════════════════════════════ */
+/* Each glyph is 7 rows of 5-bit masks; bit 4 is the leftmost column. */
+var PIXGLYPHS = {
+  'A': [14, 17, 17, 31, 17, 17, 17],
+  'B': [30, 17, 17, 30, 17, 17, 30],
+  'C': [14, 17, 16, 16, 16, 17, 14],
+  'D': [30, 17, 17, 17, 17, 17, 30],
+  'E': [31, 16, 16, 30, 16, 16, 31],
+  'F': [31, 16, 16, 30, 16, 16, 16],
+  'G': [14, 17, 16, 23, 17, 17, 15],
+  'H': [17, 17, 17, 31, 17, 17, 17],
+  'I': [14, 4, 4, 4, 4, 4, 14],
+  'J': [7, 2, 2, 2, 2, 18, 12],
+  'K': [17, 18, 20, 24, 20, 18, 17],
+  'L': [16, 16, 16, 16, 16, 16, 31],
+  'M': [17, 27, 21, 21, 17, 17, 17],
+  'N': [17, 25, 21, 19, 17, 17, 17],
+  'O': [14, 17, 17, 17, 17, 17, 14],
+  'P': [30, 17, 17, 30, 16, 16, 16],
+  'Q': [14, 17, 17, 17, 21, 18, 13],
+  'R': [30, 17, 17, 30, 20, 18, 17],
+  'S': [15, 16, 16, 14, 1, 1, 30],
+  'T': [31, 4, 4, 4, 4, 4, 4],
+  'U': [17, 17, 17, 17, 17, 17, 14],
+  'V': [17, 17, 17, 17, 17, 10, 4],
+  'W': [17, 17, 17, 21, 21, 21, 10],
+  'X': [17, 17, 10, 4, 10, 17, 17],
+  'Y': [17, 17, 10, 4, 4, 4, 4],
+  'Z': [31, 1, 2, 4, 8, 16, 31],
+  '0': [14, 17, 19, 21, 25, 17, 14],
+  '1': [4, 12, 4, 4, 4, 4, 14],
+  '2': [14, 17, 1, 2, 4, 8, 31],
+  '3': [30, 1, 1, 14, 1, 1, 30],
+  '4': [2, 6, 10, 18, 31, 2, 2],
+  '5': [31, 16, 30, 1, 1, 17, 14],
+  '6': [6, 8, 16, 30, 17, 17, 14],
+  '7': [31, 1, 2, 4, 8, 8, 8],
+  '8': [14, 17, 17, 14, 17, 17, 14],
+  '9': [14, 17, 17, 15, 1, 2, 12],
+  ' ': [0, 0, 0, 0, 0, 0, 0],
+  '.': [0, 0, 0, 0, 0, 12, 12],
+  ',': [0, 0, 0, 0, 12, 4, 8],
+  '!': [4, 4, 4, 4, 4, 0, 4],
+  '?': [14, 17, 1, 2, 4, 0, 4],
+  ':': [0, 12, 12, 0, 12, 12, 0],
+  '%': [25, 26, 2, 4, 8, 11, 19],
+  '+': [0, 4, 4, 31, 4, 4, 0],
+  '-': [0, 0, 0, 31, 0, 0, 0],
+  '/': [1, 1, 2, 4, 8, 16, 16],
+  '(': [2, 4, 8, 8, 8, 4, 2],
+  ')': [8, 4, 2, 2, 2, 4, 8],
+  '#': [10, 31, 10, 10, 10, 31, 10],
+  '>': [16, 8, 4, 2, 4, 8, 16],
+  '<': [1, 2, 4, 8, 4, 2, 1],
+  '=': [0, 0, 31, 0, 31, 0, 0],
+  'x': [0, 17, 10, 4, 10, 17, 0],
+  '*': [0, 10, 4, 31, 4, 10, 0]
+};
+
+var _pxCache = {};
+var _pxStamp = '';
+
+function pxCacheStamp() { return getPaletteId() + ':' + Math.round(LAY.scale * VIEW.dpr * 100); }
+
+/** Every character must have a glyph, or the whole string falls back. */
+function canPixelRender(str) {
+  var s = String(str);
+  for (var i = 0; i < s.length; i += 1) {
+    if (!PIXGLYPHS[s.charAt(i)] && s.charAt(i) !== ' ') return false;
+  }
+  return true;
+}
+
+function pxTextWidth(str, scale, spacing) {
+  return String(str).length * (5 * scale + (spacing || 0)) - (spacing || 0);
+}
+
+function glyphSprite(ch, color, scale) {
+  var key = ch + '|' + color + '|' + scale;
+  var stamp = pxCacheStamp();
+  if (stamp !== _pxStamp) { _pxCache = {}; _pxStamp = stamp; }
+  var hit = _pxCache[key];
+  if (hit) return hit;
+  var rows = PIXGLYPHS[ch];
+  var c = document.createElement('canvas');
+  c.width = 5 * scale;
+  c.height = 7 * scale;
+  var g = c.getContext('2d');
+  g.fillStyle = color;
+  for (var r = 0; r < 7; r += 1) {
+    var mask = rows[r];
+    for (var col = 0; col < 5; col += 1) {
+      if (mask & (16 >> col)) g.fillRect(col * scale, r * scale, scale, scale);
+    }
+  }
+  _pxCache[key] = c;
+  return c;
+}
+
+/** Pixel text. opts: scale (integer dot size), color, align, spacing, alpha, shadow. */
+function PXT(str, x, y, o) {
+  var opts = o || {};
+  var s = String(str);
+  if (!canPixelRender(s)) {
+    /* bilingual fallback: the system renderer keeps the same anchor point */
+    return TXT(s, x, y, {
+      size: 7 * (opts.scale || 2) * 1.05,
+      color: opts.color,
+      align: opts.align || 'center',
+      weight: '800',
+      alpha: opts.alpha
+    });
+  }
+  var scale = Math.max(1, Math.round(opts.scale || 2));
+  var spacing = opts.spacing === undefined ? scale : opts.spacing;
+  var w = pxTextWidth(s, scale, spacing);
+  var cx = x;
+  if ((opts.align || 'center') === 'center') cx = x - w / 2;
+  else if (opts.align === 'right') cx = x - w;
+  CTX.save();
+  if (opts.alpha !== undefined) CTX.globalAlpha = opts.alpha;
+  if (opts.shadow) {
+    CTX.fillStyle = opts.shadow;
+    for (var i = 0; i < s.length; i += 1) {
+      CTX.drawImage(glyphSprite(s.charAt(i), opts.shadow, scale),
+        Math.round(cx + i * (5 * scale + spacing) + scale * 0.5), Math.round(y + scale * 0.5));
+    }
+  }
+  CTX.fillStyle = opts.color || '#FFF';
+  for (var k = 0; k < s.length; k += 1) {
+    CTX.drawImage(glyphSprite(s.charAt(k), opts.color || '#FFF', scale),
+      Math.round(cx + k * (5 * scale + spacing)), Math.round(y));
+  }
+  CTX.restore();
+  return w;
+}
+
+
+/* ===== 11-scene-home.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §11  SCENE · HOME — the title, the week's passage, and the launch
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+var HOME = {
+  time: 0,
+
+  draw: function (dt, time) {
+    this.time += dt;
+    var L = LAY.contentLeft;
+    var R = LAY.contentRight;
+    var W = R - L;
+    var cx = (L + R) / 2;
+
+    /* ── top bar: rules / about on the left, language and sound on the right ── */
+    var barY = LAY.contentTop + 4;
+    var barH = 28;
+    var bw = 60;
+    drawChip(L, barY, bw, barH, tr('home.rules'), isPressed('rules'), { size: 13 });
+    HIT('rules', L, barY, bw, barH);
+    drawChip(L + bw + 8, barY, bw, barH, tr('home.about'), isPressed('about'), { size: 13 });
+    HIT('about', L + bw + 8, barY, bw, barH);
+
+    drawRoundButton('lang', R - 15, barY + barH / 2, 15, tr('home.lang'), { size: 15 });
+    drawRoundButton('sound', R - 15 - 38, barY + barH / 2, 15, SFX.isEnabled() ? '\u266A' : '\u2715', { size: 14 });
+
+    /* ── title block ── */
+    var markCY = barY + barH + 54;
+    drawMark(cx, markCY, 116, this.time);
+    if (getLang() === 'en') {
+      PXT('LANTERN', cx, markCY + 44, {
+        scale: 5, color: UIT.titleGrad[0], shadow: rgba(UIT.titleEdge, 0.9), spacing: 5
+      });
+      PXT('DRIFT', cx, markCY + 44 + 7 * 5 + 6, {
+        scale: 5, color: UIT.titleGrad[1], shadow: rgba(UIT.titleEdge, 0.9), spacing: 6
+      });
+    } else {
+      TXT(tr('game.title'), cx, markCY + 58, {
+        size: 38, grad: UIT.titleGrad, maxW: W - 12,
+        outline: { color: UIT.titleEdge, width: 6 },
+        shadow: { color: 'rgba(0,0,0,0.5)', blur: 8, oy: 3 },
+        letterSpacing: '3px'
+      });
+    }
+    TXT(tr('game.subtitle'), cx, markCY + 126, {
+      size: 12.5, color: UIT.subtitle, maxW: W - 24, letterSpacing: '1px'
+    });
+    TXT(tr('home.tagline'), cx, markCY + 144, {
+      size: 11, color: UIT.muted, maxW: W - 24, letterSpacing: '1px'
+    });
+
+    /* ── the week's passage: seven night lamps ── */
+    var y = markCY + 166;
+    var stats = readStats();
+    TXT(tr('home.progress'), L + 2, y, { size: 12, align: 'left', color: UIT.muted });
+    TXT(tr('home.week', { w: weekOf(stats.night) }), R - 2, y, { size: 12, align: 'right', color: UIT.muted });
+    y += 16;
+    var total = nightCount();
+    var gap = 6;
+    var dw = (W - gap * (total - 1)) / total;
+    for (var i = 1; i <= total; i += 1) {
+      this.nightLamp(L + (i - 1) * (dw + gap), y, dw, 40, i, stats);
+    }
+    y += 48;
+
+    /* ── record line ── */
+    var line = stats.runs > 0
+      ? tr('home.best', { n: stats.best }) + '   \u00b7   ' + tr('home.stats.runs', { n: stats.runs })
+      : tr('home.stats.none');
+    TXT(line, cx, y + 4, { size: 11.5, color: UIT.muted, maxW: W });
+
+    /* ── launch: pinned to the bottom ── */
+    var playY = LAY.contentBottom - 60 - 30;
+    var label = stats.night > 1 ? tr('home.continue', { n: stats.night }) : tr('home.sail');
+    drawButton(L, playY, W, 58, label, isPressed('sail'), { size: 21, letterSpacing: '4px' });
+    HIT('sail', L, playY, W, 58);
+  },
+
+  /* One night lamp: its number, its name when it is the current night. */
+  nightLamp: function (x, y, w, h, index, stats) {
+    var crossed = index < stats.night;
+    var current = index === stats.night;
+    var cx = x + w / 2;
+    var cy = y + h / 2;
+    var pal = paletteFor('n' + index);
+    CTX.save();
+    if (current) {
+      drawGlow(UIT.accent, cx, cy, 26, 0.55);
+      CTX.beginPath();
+      CTX.arc(cx, cy, 15, 0, TAU);
+      CTX.strokeStyle = rgba(UIT.accent, 0.9);
+      CTX.lineWidth = 2;
+      CTX.stroke();
+    }
+    if (crossed) {
+      CTX.beginPath();
+      CTX.arc(cx, cy, 11, 0, TAU);
+      CTX.fillStyle = rgba(pal.glow, 0.85);
+      CTX.fill();
+      CTX.fillStyle = '#1A0F04';
+      TXT(String(index), cx, cy + 0.5, { size: 12, color: '#1A0F04', weight: '800' });
+    } else {
+      CTX.beginPath();
+      CTX.arc(cx, cy, 11, 0, TAU);
+      CTX.fillStyle = current ? rgba(pal.waterHi, 0.9) : 'rgba(255,255,255,0.10)';
+      CTX.fill();
+      CTX.strokeStyle = rgba(UIT.edge, 0.9);
+      CTX.lineWidth = 1.2;
+      CTX.stroke();
+      TXT(String(index), cx, cy + 0.5, { size: 12, color: current ? '#F5EFDF' : UIT.muted, weight: '800' });
+    }
+    CTX.restore();
+  },
+
+  actions: {
+    'lang': function () { setLang(getLang() === 'zh' ? 'en' : 'zh'); },
+    'sound': function () {
+      SFX.setEnabled(!SFX.isEnabled());
+      writeSound(SFX.isEnabled());
+      SFX.click();
+    },
+    'rules': function () { APP.go('rules'); },
+    'about': function () { APP.go('about'); },
+    'sail': function () { APP.startNight(APP.progress.night); }
+  }
+};
+
+/* Week = which pass through the seven nights the player is on. */
+function weekOf(night) {
+  return Number(APP.progress.week) || 1;
+}
+
+
+/* ===== 12-scene-river.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §12  SCENE · RIVER — the drift itself: pointers become wind, events become
+         sound and light, the camera follows the lantern, and the calm map
+         (music + ripples) is fed from the same danger function.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+var RIVER = {
+  world: null,
+  pointers: [],
+  pendingStroke: 0,
+  briefT: 0,
+  paused: false,
+  over: false,
+  shake: 0,
+  shakeT: 0,
+  wickT: 0,
+  rippleClock: 0,
+  maxCurrent: 30,
+
+  enter: function (opts) {
+    RIVER.world = buildRiver(opts.night, opts.seed, riverRect());
+    RIVER.world.particles = [];
+    RIVER.world.freeNight = !!opts.free;
+    RIVER.pointers = [];
+    RIVER.pendingStroke = 0;
+    RIVER.briefT = cfgGet('anim.briefSec', 1.4);
+    RIVER.paused = false;
+    RIVER.over = false;
+    RIVER.shake = 0;
+    RIVER.wickT = 0;
+    RIVER.rippleClock = 0;
+    var mc = 0;
+    for (var i = 0; i < RIVER.world.rows.length; i += 1) {
+      if (RIVER.world.rows[i].current > mc) mc = RIVER.world.rows[i].current;
+    }
+    RIVER.maxCurrent = mc || 30;
+    SFX.setWindLevel(0);
+    SFX.setFlock(false);
+  },
+
+  exit: function () {
+    SFX.setWindLevel(0);
+    SFX.setFlock(false);
+    SFX.setDanger(0);
+    RIVER.pointers = [];
+  },
+
+  setPaused: function (on) {
+    if (RIVER.over) return false;
+    RIVER.paused = !!on;
+    RIVER.pointers = [];
+    if (RIVER.paused) {
+      SFX.setWindLevel(0);
+      SFX.setFlock(false);
+      SFX.setDanger(0);
+    }
+    return RIVER.paused;
+  },
+
+  /* ── input → wind ─────────────────────────────────────────────────────── */
+  windInput: function () {
+    var best = null;
+    for (var i = 0; i < RIVER.pointers.length; i += 1) {
+      var p = RIVER.pointers[i];
+      var w = windFromPoints(p.ax, p.ay, p.x, p.y);
+      if (!best || w.strength > best.strength) best = w;
+    }
+    return best;
+  },
+
+  /* ── simulation ───────────────────────────────────────────────────────── */
+  update: function (dt) {
+    var w = RIVER.world;
+    if (!w) return;
+
+    if (RIVER.shake > 0) RIVER.shake = Math.max(0, RIVER.shake - dt * 30);
+    RIVER.shakeT += dt;
+    RIVER.wickT = Math.max(0, RIVER.wickT - dt);
+
+    if (RIVER.paused) {
+      SFX.setWindLevel(0);
+      stepParticles(w.particles, dt);
+      return;
+    }
+
+    if (RIVER.briefT > 0) {
+      RIVER.briefT -= dt;
+      SFX.setWindLevel(0);
+      stepParticles(w.particles, dt);
+      return;
+    }
+
+    if (w.status === 'drifting') {
+      var wind = RIVER.windInput();
+      if (RIVER.pendingStroke > 0) {
+        if (!wind) wind = { dx: 0, dy: 0, strength: 0 };
+        wind.stroke = true;
+        RIVER.pendingStroke -= 1;
+      }
+      var live = wind ? wind.strength : 0;
+      SFX.setWindLevel(live);
+      stepRiver(w, wind, dt);
+      RIVER.consume(w);
+
+      /* the calm map: one function feeds the music AND the ripple density */
+      var danger = dangerAt(w, w.lantern.x, w.lantern.y);
+      SFX.setDanger(danger);
+      SFX.setFlow(clamp(centerlineAt(w, w.lantern.y).current / RIVER.maxCurrent, 0, 1));
+      SFX.setFlock(!!(w.flock && w.flock.active));
+      SFX.tick(w.t);
+
+      /* ripples: the muted player's map - density follows danger */
+      RIVER.rippleClock += dt * (cfgGet('anim.rippleBase', 2.2) + danger * cfgGet('anim.rippleDangerBonus', 5));
+      while (RIVER.rippleClock >= 1) {
+        RIVER.rippleClock -= 1;
+        var ang = Math.random() * TAU;
+        var rad = 24 + Math.random() * 96;
+        spawnRipple(w.particles,
+          w.lantern.x + Math.cos(ang) * rad,
+          w.lantern.y + 30 + Math.sin(ang) * rad * 0.6,
+          8 + Math.random() * 12);
+      }
+
+      /* camera follows the lantern */
+      var camTarget = w.lantern.y - w.rect.h * cfgGet('river.cameraLead', 0.62);
+      w.camY += (camTarget - w.camY) * Math.min(1, dt * cfgGet('river.camLerp', 5));
+    } else {
+      SFX.setWindLevel(0);
+      SFX.setFlock(false);
+      if (!RIVER.over) RIVER.over = true;
+    }
+    stepParticles(w.particles, dt);
+  },
+
+  /* Physics reports what happened; the scene is the only layer allowed to make
+     noise or throw light, which keeps the rules replayable in a bare harness. */
+  consume: function (w) {
+    var pal = P();
+    for (var i = 0; i < w.events.length; i += 1) {
+      var e = w.events[i];
+      if (e.type === 'collect') {
+        SFX.collect(e.index);
+        spawnParticles(w.particles, e.x, e.y, 10, pal.firefly, 60, 0.55, 2);
+        spawnParticles(w.particles, e.x, e.y, 4, '#FFFFFF', 40, 0.35, 1.6);
+      } else if (e.type === 'bump') {
+        SFX.bump();
+        RIVER.shake = 6;
+        spawnParticles(w.particles, e.x, e.y, 8, pal.waterHi, 70, 0.4, 2);
+      } else if (e.type === 'scatter') {
+        spawnParticles(w.particles, e.x, e.y, cfgGet('fireflies.scatterBurst', 7), pal.firefly, 85, 0.7, 2);
+      } else if (e.type === 'flock_join') {
+        toast(tr('river.hint.flock'));
+      } else if (e.type === 'bank') {
+        spawnParticles(w.particles, e.x, e.y, 4, pal.bankHi, 40, 0.3, 1.6);
+      } else if (e.type === 'arrive') {
+        SFX.arrive();
+      }
+    }
+    w.events.length = 0;
+  },
+
+  /* ── drawing ──────────────────────────────────────────────────────────── */
+  draw: function (dt, time) {
+    var w = RIVER.world;
+    if (!w) return;
+
+    /* The water and banks were already blitted by the frame (screen space) so
+       the water can fill the letterbox; here only what lives in design space. */
+    CTX.save();
+    if (RIVER.shake > 0.2) {
+      CTX.translate(Math.sin(RIVER.shakeT * 61) * RIVER.shake, Math.cos(RIVER.shakeT * 53) * RIVER.shake);
+    }
+    drawRiverWorld(w, time, dt);
+    CTX.restore();
+
+    RIVER.drawHud(w, time);
+    RIVER.drawHint(w, time);
+    if (RIVER.briefT > 0) RIVER.drawBrief(w);
+    if (RIVER.paused) RIVER.drawPause(w);
+  },
+
+  drawHud: function (w, time) {
+    var L = LAY.contentLeft;
+    var R = LAY.contentRight;
+    var W = R - L;
+    var top = LAY.contentTop + 4;
+
+    /* row 1: night identity + firefly tally, pause pinned right */
+    var title = w.freeNight ? tr('hud.free') : tr('hud.night', { n: w.night });
+    TXT(title, L + 1, top + 10, { size: 12, align: 'left', color: UIT.muted, maxW: W * 0.5 });
+    TXT(w.def ? pickLocale(w.def.name, w.def.id) : '', L + 52, top + 10, {
+      size: 12.5, align: 'left', color: UIT.text, maxW: W - 116
+    });
+    /* firefly tally */
+    var fx = R - 34;
+    var pal = P();
+    drawGlow(pal.firefly, fx - 14, top + 10, 9, 0.7);
+    CTX.fillStyle = pal.palette[15];
+    CTX.fillRect(Math.round(fx - 15), Math.round(top + 9), 2, 2);
+    PXT(String(w.collected), fx, top + 6, { scale: 2, color: UIT.text, align: 'right', spacing: 2 });
+    drawRoundButton('pause', R - 15, top + 10, 13, 'II', { size: 11 });
+
+    /* row 2: the wind gauge - full width, same place, always honest */
+    var barX = L;
+    var barW = W;
+    var barY = top + 24;
+    var barH = 10;
+    var wcfg = cfgGet('wind', {});
+    var ratio = clamp(w.endurance / (wcfg.enduranceMax || 3), 0, 1);
+    var pulse = w.panting ? (0.5 + 0.5 * Math.sin(time * 8)) : 1;
+    fillRR(barX, barY, barW, barH, barH / 2, 'rgba(255,255,255,0.10)');
+    if (ratio > 0) {
+      CTX.save();
+      roundRectPath(barX, barY, Math.max(barH, barW * ratio), barH, barH / 2);
+      CTX.clip();
+      CTX.globalAlpha = pulse;
+      fillRR(barX, barY, Math.max(barH, barW * ratio), barH, barH / 2,
+        vGrad(barX, barY, barW * ratio, barH, UIT.btnGrad[0], UIT.btnGrad[1]));
+      CTX.restore();
+    }
+    strokeRR(barX + 0.5, barY + 0.5, barW - 1, barH - 1, barH / 2, rgba(UIT.edge, 0.95), 1.1);
+    PXT('WIND', barX + 8, barY + 1, { scale: 1, color: 'rgba(245,239,223,0.85)' });
+    if (w.panting) {
+      TXT(tr('hud.pant'), barX + barW / 2 + 14, barY + barH / 2 + 0.5, {
+        size: 9.5, color: '#FFFFFF', alpha: pulse, maxW: barW - 90
+      });
+    }
+    /* progress down the night: a thin silver line under the wind gauge */
+    var prY = barY + barH + 3;
+    fillRR(barX, prY, barW, 2, 1, 'rgba(255,255,255,0.07)');
+    fillRR(barX, prY, Math.max(2, barW * w.progress), 2, 1, rgba(P().waterHi, 0.9));
+  },
+
+  hintText: function (w) {
+    if (w.status !== 'drifting') return '';
+    if (w.t - w.lastInputT > 9) return tr('river.hint.idle');
+    if (w.totalLength - w.lantern.y < 260) return tr('river.hint.shrine');
+    if (w.flock && w.flock.active) return tr('river.hint.flock');
+    if (w.t < 8) return tr('river.hint.drag');
+    if (w.t < 15) return tr('river.hint.firefly');
+    if (w.t < 22) return tr('river.hint.hazard');
+    return tr('river.hint.music');
+  },
+
+  drawHint: function (w, time) {
+    if (RIVER.briefT > 0) return;
+    var y = LAY.contentBottom - cfgGet('arena.hintHeight', 26) / 2;
+    TXT(RIVER.hintText(w), (LAY.contentLeft + LAY.contentRight) / 2, y, {
+      size: 10.5, color: rgba(UIT.muted, 0.95), maxW: LAY.contentRight - LAY.contentLeft - 8
+    });
+  },
+
+  drawBrief: function (w) {
+    var L = LAY.contentLeft, R = LAY.contentRight;
+    var W = R - L;
+    var p = clamp(1 - RIVER.briefT / cfgGet('anim.briefSec', 1.4), 0, 1);
+    var alpha = Math.min(1, p * 3.2) * Math.min(1, RIVER.briefT / 0.25);
+    var h = 158;
+    var y = (LAY.contentTop + LAY.contentBottom) / 2 - h / 2;
+    CTX.save();
+    CTX.globalAlpha = alpha;
+    CTX.fillStyle = 'rgba(2,4,12,0.55)';
+    CTX.fillRect(-LAY.stageX / LAY.scale, -LAY.stageY / LAY.scale,
+      VIEW.vw / LAY.scale, VIEW.vh / LAY.scale);
+    var pop = easeOutBack(p);
+    CTX.translate((L + R) / 2, y + h / 2);
+    CTX.scale(0.92 + 0.08 * pop, 0.92 + 0.08 * pop);
+    CTX.translate(-(L + R) / 2, -(y + h / 2));
+    drawCard(L, y, W, h, 18, { shadowBlur: 20 });
+    PXT(w.freeNight ? 'FREE NIGHT' : 'NIGHT ' + w.night, (L + R) / 2, y + 18, {
+      scale: 2, color: UIT.muted, spacing: 3
+    });
+    TXT(w.def ? pickLocale(w.def.name, w.def.id) : '', (L + R) / 2, y + 48, {
+      size: 24, grad: UIT.titleGrad, maxW: W - 40,
+      outline: { color: UIT.titleEdge, width: 5 }
+    });
+    paragraph(w.def ? pickLocale(w.def.teach, '') : '', (L + R) / 2, y + 66, W - 44, {
+      size: 11.5, color: UIT.text, align: 'center', lineHeight: 1.5
+    });
+    var pulse = 0.6 + 0.4 * Math.sin(RIVER.shakeT * 6);
+    PXT('TAP TO START', (L + R) / 2, y + h - 26, {
+      scale: 2, color: UIT.accent, alpha: pulse, spacing: 3
+    });
+    CTX.restore();
+  },
+
+  drawPause: function (w) {
+    var L = LAY.contentLeft, R = LAY.contentRight;
+    var W = R - L;
+    var h = 236;
+    var card = drawModalCard(W, h, 0.2);
+    var x = card.x, y = card.y;
+    TXT(tr('river.paused'), x + W / 2, y + 34, {
+      size: 24, grad: UIT.titleGrad, maxW: W - 40,
+      outline: { color: UIT.titleEdge, width: 5 }
+    });
+    TXT(tr('river.quit.hint'), x + W / 2, y + 60, { size: 11, color: UIT.muted, maxW: W - 40 });
+    var bw = W - 44;
+    drawButton(x + 22, y + 78, bw, 48, tr('river.resume'), isPressed('resume'), { size: 18 });
+    HIT('resume', x + 22, y + 78, bw, 48);
+    drawChip(x + 22, y + 134, bw, 40, tr('river.again'), isPressed('restart'), { size: 15 });
+    HIT('restart', x + 22, y + 134, bw, 40);
+    drawChip(x + 22, y + 180, bw, 40, tr('river.quit'), isPressed('quit'), { size: 15 });
+    HIT('quit', x + 22, y + 180, bw, 40);
+  },
+
+  /* ── input ────────────────────────────────────────────────────────────── */
+  inField: function (x, y) {
+    var w = RIVER.world;
+    if (!w) return false;
+    return x >= w.rect.x - 12 && x <= w.rect.x + w.rect.w + 12 &&
+      y >= w.rect.y - 12 && y <= w.rect.y + w.rect.h + 12;
+  },
+
+  down: function (x, y, pid) {
+    if (RIVER.paused || RIVER.briefT > 0 || RIVER.over) return;
+    if (!RIVER.inField(x, y)) return;
+    var id = pid === undefined ? 'mouse' : pid;
+    for (var i = 0; i < RIVER.pointers.length; i += 1) {
+      if (RIVER.pointers[i].id === id) { RIVER.pointers[i].x = x; RIVER.pointers[i].y = y; return; }
+    }
+    RIVER.pointers.push({ id: id, ax: x, ay: y, x: x, y: y, peak: 0, moved: false });
+  },
+
+  move: function (x, y, pid) {
+    var id = pid === undefined ? 'mouse' : pid;
+    for (var i = 0; i < RIVER.pointers.length; i += 1) {
+      var p = RIVER.pointers[i];
+      if (p.id === id) {
+        p.x = x; p.y = y;
+        if (dist2(x, y, p.ax, p.ay) > 6) p.moved = true;
+        var wk = windFromPoints(p.ax, p.ay, p.x, p.y);
+        if (wk.strength > p.peak) p.peak = wk.strength;
+        return;
+      }
+    }
+  },
+
+  /* Returns true when the tap was consumed (the brief is modal). */
+  up: function (x, y, pid) {
+    if (RIVER.briefT > 0) { RIVER.briefT = 0; return true; }
+    var id = pid === undefined ? 'mouse' : pid;
+    for (var i = RIVER.pointers.length - 1; i >= 0; i -= 1) {
+      var p = RIVER.pointers[i];
+      if (p.id === id) {
+        /* a completed stroke becomes a gust; a still tap on the shade is a wick */
+        if (p.moved && p.peak >= cfgGet('wind.strokeMinStrength', 0.2)) {
+          RIVER.pendingStroke += 1;
+          SFX.gust(p.peak);
+        } else if (!p.moved) {
+          var w = RIVER.world;
+          if (w && dist2(x, y, w.lantern.x, LAY_.wickY(w)) < 22) RIVER.flickWick(w);
+        }
+        RIVER.pointers.splice(i, 1);
+      }
+    }
+    return false;
+  },
+
+  flickWick: function (w) {
+    RIVER.wickT = 0.5;
+    SFX.wick();
+    var pal = P();
+    spawnParticles(w.particles, w.lantern.x, w.lantern.y - 8, 6, pal.palette[12], 42, 0.5, 1.6, 30);
+  },
+
+  actions: {
+    'pause': function () { RIVER.setPaused(true); },
+    'resume': function () { RIVER.setPaused(false); },
+    'restart': function () { APP.restartNight(); },
+    'quit': function () { APP.go('home'); }
+  }
+};
+
+/* wick hit-testing needs the lantern's on-screen position */
+var LAY_ = {
+  wickY: function (w) {
+    return w.rect.y + (w.lantern.y - w.camY);
+  }
+};
+
+
+/* ===== 13-scene-shrine.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §13  SCENE · SHRINE / FULL TIDE — the two ending states.
+         The shrine rings one FM bell per gathered firefly, then shows the
+         night summary and the seal of passage. After the seventh night the
+         full-tide screen closes the week. Both are explicit end states with
+         restart entries, per the A-10 red line.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+var SHINE = {
+  data: null,
+  t: 0,
+  rung: 0,
+  flashes: [],
+
+  enter: function (opts) {
+    SHINE.data = opts;
+    SHINE.t = 0;
+    SHINE.rung = 0;
+    SHINE.flashes = [];
+    var bells = opts.bells || 0;
+    for (var i = 0; i < cfgGet('bells.maxBells', 12); i += 1) SHINE.flashes.push(0);
+    SHINE.bellsToRing = Math.min(bells, cfgGet('bells.maxBells', 12));
+  },
+
+  exit: function () {},
+
+  update: function (dt) {
+    SHINE.t += dt;
+    var delay = cfgGet('bells.ceremonyDelaySec', 0.9);
+    var interval = cfgGet('bells.intervalSec', 0.55);
+    var idx = Math.floor((SHINE.t - delay) / interval);
+    while (SHINE.rung < SHINE.bellsToRing && SHINE.rung <= idx) {
+      var scale = cfgGet('bells.scale', [261.6]);
+      SFX.bell(scale[SHINE.rung % scale.length], 0);
+      SHINE.flashes[SHINE.rung] = 1;
+      SHINE.rung += 1;
+    }
+    for (var f = 0; f < SHINE.flashes.length; f += 1) {
+      if (SHINE.flashes[f] > 0) SHINE.flashes[f] = Math.max(0, SHINE.flashes[f] - dt * 1.6);
+    }
+  },
+
+  headline: function () {
+    return SHINE.data.free ? tr('shrine.free.title') : tr('shrine.title');
+  },
+
+  draw: function (dt, time) {
+    var d = SHINE.data;
+    var L = LAY.contentLeft;
+    var R = LAY.contentRight;
+    var W = R - L;
+    var cx = (L + R) / 2;
+    var maxBells = cfgGet('bells.maxBells', 12);
+    var pop = clamp(SHINE.t / 0.3, 0, 1);
+
+    /* ── the shrine ribbon ── */
+    var ribY = LAY.contentTop + 4;
+    CTX.save();
+    CTX.translate(cx, ribY + 30);
+    var s = 0.92 + 0.08 * easeOutBack(pop);
+    CTX.scale(s, s);
+    CTX.translate(-cx, -(ribY + 30));
+    drawGlow(P().glow, cx, ribY + 28, 70 * pop, 0.4);
+    drawPixel('torii', cx, ribY + 40, { scale: 1.5, anchor: 'bottom', alpha: 0.95 });
+    TXT(SHINE.headline(), cx, ribY + 52, {
+      size: 22, grad: UIT.titleGrad, maxW: W - 30,
+      outline: { color: UIT.titleEdge, width: 5 }
+    });
+    TXT(tr('shrine.sub'), cx, ribY + 70, { size: 11, color: UIT.subtitle, maxW: W - 30 });
+    CTX.restore();
+
+    /* ── the bell row: one per firefly, lit in sequence ── */
+    var y = ribY + 92;
+    var perRow = 6;
+    var gap = 8;
+    var bw = (W - gap * (perRow - 1)) / perRow;
+    for (var b = 0; b < maxBells; b += 1) {
+      var row = Math.floor(b / perRow);
+      var col = b % perRow;
+      var bx = L + col * (bw + gap) + bw / 2;
+      var by = y + row * 34 + 12;
+      var lit = b < SHINE.bellsToRing;
+      var flash = SHINE.flashes[b];
+      if (lit) drawGlow(P().glow, bx, by, 16 + flash * 14, 0.35 + flash * 0.5);
+      drawPixel('bell', bx, by, {
+        scale: 2, alpha: lit ? 1 : 0.28,
+        flash: flash > 0.55
+      });
+      if (flash > 0) {
+        CTX.save();
+        CTX.globalAlpha = flash * 0.7;
+        CTX.strokeStyle = P().palette[15];
+        CTX.lineWidth = 1.4;
+        CTX.beginPath();
+        CTX.arc(bx, by, 12 + (1 - flash) * 16, 0, TAU);
+        CTX.stroke();
+        CTX.restore();
+      }
+    }
+    y += 34 * Math.ceil(maxBells / perRow) + 6;
+    TXT(tr('shrine.bells', { n: SHINE.bellsToRing }), cx, y, {
+      size: 13, color: UIT.text, maxW: W - 30
+    });
+    y += 20;
+
+    /* ── night summary card ── */
+    /* 132 would clip the seal (rows end y+76, seal needs to y+142) — 156 fits it. */
+    var cardH = d.free ? 108 : 156;
+    drawCard(L, y, W, cardH, 16, { shadowBlur: 10 });
+    var rows = [
+      [tr('shrine.fireflies'), String(d.collected)],
+      [tr('shrine.guided'), String(d.guided)]
+    ];
+    if (!d.free) rows.push([tr('shrine.smooth'), d.smooth.score + ' / 100 \u00b7 ' + tr('shrine.grade.' + d.smooth.grade)]);
+    var rowTop = y + 16;
+    for (var r2 = 0; r2 < rows.length; r2 += 1) {
+      var ry = rowTop + r2 * 20;
+      TXT(rows[r2][0], L + 16, ry, { size: 12, align: 'left', color: UIT.muted, maxW: W * 0.55 });
+      TXT(rows[r2][1], R - 16, ry, { size: 13, align: 'right', color: UIT.text, maxW: W * 0.4 });
+    }
+
+    /* the seal of passage, stamped like a hanko */
+    if (!d.free) {
+      var sealS = 58;
+      var sealX = cx - sealS / 2;
+      var sealY = rowTop + rows.length * 20 + 8;
+      CTX.save();
+      CTX.translate(cx, sealY + sealS / 2);
+      CTX.rotate(-0.06);
+      var stampIn = clamp((SHINE.t - 0.6) * 3.4, 0, 1);
+      var ss = 1.6 - 0.6 * easeOutCubic(stampIn);
+      CTX.scale(ss, ss);
+      CTX.globalAlpha = stampIn;
+      strokeRR(-sealS / 2, -sealS / 2, sealS, sealS, 10, rgba(UIT.warn, 0.9), 2.4);
+      strokeRR(-sealS / 2 + 3, -sealS / 2 + 3, sealS - 6, sealS - 6, 8, rgba(UIT.warn, 0.55), 1);
+      TXT(tr('shrine.grade.' + d.smooth.grade), 0, 0, {
+        size: 14, color: rgba(UIT.warn, 0.95), maxW: sealS - 10, weight: '800'
+      });
+      CTX.restore();
+      TXT(tr('shrine.seal'), cx + sealS / 2 + 8, sealY + sealS - 8, {
+        size: 9.5, align: 'left', color: UIT.muted, maxW: 60
+      });
+    }
+    y += cardH + 8;
+
+    /* ── record line ── */
+    var line;
+    if (d.newBest) {
+      line = tr('shrine.newbest');
+    } else if (!d.free) {
+      line = tr('shrine.best', { n: readStats().best });
+    } else {
+      line = '';
+    }
+    if (line) {
+      TXT(line, cx, y + 8, { size: 12, color: d.newBest ? UIT.accent : UIT.muted, maxW: W });
+    }
+    y += 26;
+
+    /* ── actions: the explicit restart entries ── */
+    var btnH = 50;
+    var chipH = 36;
+    var gapB = 8;
+    var needed = btnH + gapB + chipH + gapB + chipH;
+    var top = Math.min(y, LAY.contentBottom - needed);
+
+    if (d.isWeekEnd) {
+      drawButton(L, top, W, btnH, tr('shrine.fulltide'), isPressed('fulltide'), { size: 18, letterSpacing: '1.5px' });
+      HIT('fulltide', L, top, W, btnH);
+    } else {
+      drawButton(L, top, W, btnH, tr('shrine.next'), isPressed('next'), { size: 19, letterSpacing: '2px' });
+      HIT('next', L, top, W, btnH);
+    }
+    drawChip(L, top + btnH + gapB, W, chipH, tr('shrine.again'), isPressed('again'), { size: 14 });
+    HIT('again', L, top + btnH + gapB, W, chipH);
+    drawChip(L, top + btnH + gapB + chipH + gapB, W, chipH, tr('shrine.home'), isPressed('home'), { size: 14 });
+    HIT('home', L, top + btnH + gapB + chipH + gapB, W, chipH);
+  },
+
+  actions: {
+    'next': function () { APP.afterShrine(); },
+    'fulltide': function () { APP.go('fulltide', { weekTally: APP.weekTally }); },
+    'again': function () { APP.restartNight(); },
+    'home': function () { APP.go('home'); }
+  }
+};
+
+/* ── the week ending: night seven is crossed ────────────────────────────── */
+var FULLTIDE = {
+  data: null,
+  t: 0,
+
+  enter: function (opts) {
+    FULLTIDE.data = opts || {};
+    FULLTIDE.t = 0;
+  },
+
+  exit: function () {},
+
+  draw: function (dt, time) {
+    FULLTIDE.t += dt;
+    var d = FULLTIDE.data;
+    var L = LAY.contentLeft;
+    var R = LAY.contentRight;
+    var W = R - L;
+    var cx = (L + R) / 2;
+    var pop = clamp(FULLTIDE.t / 0.4, 0, 1);
+    var pal = P();
+
+    /* the full moon rising over the tide */
+    var moonY = LAY.contentTop + 66 - (1 - easeOutCubic(pop)) * 40;
+    drawGlow('#F4F8FF', cx, moonY, 64 * pop + 10, 0.8);
+    CTX.save();
+    CTX.beginPath();
+    CTX.arc(cx, moonY, 30, 0, TAU);
+    CTX.fillStyle = '#F4F8FF';
+    CTX.fill();
+    CTX.globalAlpha = 0.25;
+    CTX.fillStyle = pal.waterHi;
+    CTX.beginPath();
+    CTX.arc(cx - 9, moonY - 7, 6, 0, TAU);
+    CTX.arc(cx + 10, moonY + 6, 8, 0, TAU);
+    CTX.fill();
+    CTX.restore();
+
+    /* moon glitter path on the water */
+    CTX.save();
+    for (var g = 0; g < 10; g += 1) {
+      var gy = moonY + 42 + g * 13;
+      var gw = 8 + g * 7 + Math.sin(time * 1.6 + g) * 5;
+      CTX.globalAlpha = 0.30 - g * 0.025;
+      CTX.fillStyle = '#E8F0FF';
+      CTX.fillRect(Math.round(cx - gw / 2 + Math.sin(time + g * 2) * 4), Math.round(gy), Math.round(gw), 2);
+    }
+    CTX.restore();
+
+    TXT(tr('fulltide.title'), cx, moonY + 92, {
+      size: 27, grad: UIT.titleGrad, maxW: W - 26,
+      outline: { color: UIT.titleEdge, width: 6 },
+      shadow: { color: 'rgba(0,0,0,0.5)', blur: 8, oy: 3 }
+    });
+    TXT(tr('fulltide.sub'), cx, moonY + 116, {
+      size: 12, color: UIT.subtitle, maxW: W - 30
+    });
+
+    /* the week's tally */
+    var y = moonY + 140;
+    var cardH = 108;
+    drawCard(L, y, W, cardH, 16, { shadowBlur: 10 });
+    var tally = d.weekTally || { fireflies: 0, guided: 0, crossings: 7, best: 0 };
+    var rows = [
+      [tr('fulltide.crossed', { n: tally.crossings }), ''],
+      [tr('fulltide.total', { n: tally.fireflies }), ''],
+      [tr('fulltide.best', { n: tally.best }), '']
+    ];
+    for (var r2 = 0; r2 < rows.length; r2 += 1) {
+      var ry = y + 20 + r2 * 26;
+      TXT(rows[r2][0], L + 16, ry, { size: 12.5, align: 'left', color: UIT.muted, maxW: W - 32 });
+    }
+    PXT(String(tally.crossings) + '/7', R - 16, y + 12, { scale: 2, color: UIT.text, align: 'right', spacing: 2 });
+    PXT(String(tally.fireflies), R - 16, y + 12 + 26, { scale: 2, color: pal.firefly, align: 'right', spacing: 2 });
+    PXT(String(tally.best), R - 16, y + 12 + 52, { scale: 2, color: UIT.accent, align: 'right', spacing: 2 });
+    y += cardH + 14;
+
+    /* ── actions: new week (seed reset) or a free night ── */
+    var btnH = 50;
+    var chipH = 38;
+    var gapB = 8;
+    var top = Math.min(y, LAY.contentBottom - (btnH + gapB + chipH + gapB + chipH));
+    drawButton(L, top, W, btnH, tr('fulltide.newweek'), isPressed('newweek'), { size: 18, letterSpacing: '1.5px' });
+    HIT('newweek', L, top, W, btnH);
+    drawChip(L, top + btnH + gapB, W, chipH, tr('fulltide.free'), isPressed('free'), { size: 15 });
+    HIT('free', L, top + btnH + gapB, W, chipH);
+    drawChip(L, top + btnH + gapB + chipH + gapB, W, chipH, tr('fulltide.home'), isPressed('home'), { size: 14 });
+    HIT('home', L, top + btnH + gapB + chipH + gapB, W, chipH);
+  },
+
+  actions: {
+    'newweek': function () { APP.startNewWeek(); },
+    'free': function () { APP.startFreeNight(); },
+    'home': function () { APP.go('home'); }
+  }
+};
+
+
+/* ===== 14-scene-legal.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §14  SCENE · RULES / ABOUT + the first-launch agreement
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* A miniature of the real thing: a drifting lantern, a firefly cluster, a
+   rock, reeds and a wind streak. Drawn with the same functions the river
+   uses, so the diagram can never drift away from how the game actually looks. */
+function drawRulesDiagram(x, y, w, h, time) {
+  var pal = P();
+  drawCard(x, y, w, h, 16, { shadowBlur: 8 });
+  CTX.save();
+  roundRectPath(x, y, w, h, 16);
+  CTX.clip();
+
+  /* water base */
+  var grad = CTX.createLinearGradient(0, y, 0, y + h);
+  grad.addColorStop(0, pal.water[1]);
+  grad.addColorStop(1, pal.water[2]);
+  CTX.fillStyle = grad;
+  CTX.fillRect(x, y, w, h);
+
+  /* banks left and right */
+  CTX.fillStyle = pal.bank;
+  CTX.fillRect(x, y, 14, h);
+  CTX.fillRect(x + w - 14, y, 14, h);
+
+  /* wind streak: the gust made visible */
+  CTX.save();
+  CTX.strokeStyle = rgba(pal.palette[15], 0.5);
+  CTX.lineWidth = 1.6;
+  var wx = x + w * 0.16 + Math.sin(time * 2.2) * 5;
+  var wy = y + h * 0.30;
+  for (var s = 0; s < 3; s += 1) {
+    CTX.beginPath();
+    CTX.moveTo(wx + s * 13, wy + s * 4);
+    CTX.lineTo(wx + s * 13 + 11, wy + s * 4 - 2.5);
+    CTX.stroke();
+  }
+  CTX.restore();
+
+  /* a rock with its hover ring */
+  drawGlow(pal.mountain[2], x + w * 0.30, y + h * 0.66, 18, 0.25);
+  drawPixel('rockA', x + w * 0.30, y + h * 0.66, { scale: 2 });
+
+  /* reeds near the bank */
+  drawReeds(x + w - 24, y + h * 0.42, 77031, time, 1.3);
+
+  /* fireflies ahead of the lantern */
+  for (var f = 0; f < 3; f += 1) {
+    var fx = x + w * 0.60 + f * 11;
+    var fy = y + h * 0.38 + Math.sin(time * 2 + f * 2.1) * 4;
+    drawGlow(pal.firefly, fx, fy, 10, 0.55);
+    CTX.fillStyle = pal.palette[15];
+    CTX.fillRect(Math.round(fx) - 1, Math.round(fy) - 1, 2, 2);
+  }
+
+  /* the lantern, breathing */
+  var lx = x + w * 0.44 + Math.sin(time * 0.9) * 6;
+  var ly = y + h * 0.62;
+  drawGlow(pal.glow, lx, ly, 26, 0.8);
+  drawPixel(flameFrameOf(time), lx, ly, { scale: 2, tilt: Math.sin(time * 1.2) * 0.07 });
+
+  /* ripples */
+  for (var rp = 0; rp < 2; rp += 1) {
+    var ph = ((time * 0.5 + rp / 2) % 1);
+    CTX.beginPath();
+    CTX.ellipse(x + w * 0.44, y + h * 0.80, 6 + ph * 20, 3 + ph * 8, 0, 0, TAU);
+    CTX.strokeStyle = rgba(pal.waterHi, 0.5 * (1 - ph));
+    CTX.lineWidth = 1.2;
+    CTX.stroke();
+  }
+  CTX.restore();
+}
+
+var RULES = {
+  draw: function (dt, time) {
+    var L = LAY.contentLeft;
+    var R = LAY.contentRight;
+    var W = R - L;
+    var y = drawHeader(tr('rules.title'), 'back', time) + 24;
+
+    var dh = 84;
+    drawRulesDiagram(L, y, W, dh, time);
+    y += dh + 12;
+
+    var sections = [
+      [tr('rules.goal.h'), [tr('rules.goal.b')]],
+      [tr('rules.wind.h'), [tr('rules.wind.b')]],
+      [tr('rules.firefly.h'), [tr('rules.firefly.b')]],
+      [tr('rules.hazard.h'), [tr('rules.hazard.b')]],
+      [tr('rules.music.h'), [tr('rules.music.b')]],
+      [tr('rules.flock.h'), [tr('rules.flock.b')]]
+    ];
+    var bodySize = 11.5;
+    var headStep = 20;
+    var maxW = W - 30;
+    var avail = LAY.contentBottom - 62 - y;
+    var total = 0;
+    var i, pi;
+    for (i = 0; i < sections.length; i += 1) {
+      var bodyH = 0;
+      for (pi = 0; pi < sections[i][1].length; pi += 1) {
+        bodyH += paragraphHeight(sections[i][1][pi], maxW, bodySize, '500', 1.45);
+      }
+      total += headStep + bodyH + 7;
+    }
+    total += paragraphHeight(tr('rules.tip'), maxW, 11, '700', 1.45) + 14;
+    /* Shrink rather than clip if the copy runs long in either language. */
+    var scale = total > avail ? Math.max(0.62, avail / total) : 1;
+
+    var cardH = total * scale + 18;
+    drawCard(L, y, W, cardH, 16, { shadowBlur: 8 });
+    var cursor = y + 6;
+    for (i = 0; i < sections.length; i += 1) {
+      CTX.save();
+      CTX.fillStyle = UIT.accent;
+      CTX.fillRect(Math.round(L + 12), Math.round(cursor + 7), 5, 5);
+      CTX.restore();
+      TXT(sections[i][0], L + 26, cursor + 10, {
+        size: 12.5 * scale, align: 'left', color: UIT.text, maxW: maxW
+      });
+      cursor += headStep * scale;
+      for (pi = 0; pi < sections[i][1].length; pi += 1) {
+        cursor += paragraph(sections[i][1][pi], L + 14, cursor, maxW, {
+          size: bodySize * scale, color: UIT.muted, lineHeight: 1.45
+        });
+      }
+      cursor += 7 * scale;
+    }
+    cursor += paragraph(tr('rules.tip'), L + 14, cursor, maxW, {
+      size: 11 * scale, weight: '700', color: UIT.accent, lineHeight: 1.45
+    });
+    y += cardH + 10;
+
+    var by = Math.min(y, LAY.contentBottom - 46);
+    drawButton(L, by, W, 46, tr('rules.back'), isPressed('back'), { size: 17 });
+    HIT('back', L, by, W, 46);
+  },
+  actions: { 'back': function () { APP.go('home'); } }
+};
+
+var ABOUT = {
+  draw: function (dt, time) {
+    var L = LAY.contentLeft;
+    var R = LAY.contentRight;
+    var W = R - L;
+    var cx = (L + R) / 2;
+    var y = drawHeader(tr('about.title'), 'back', time) + 22;
+
+    /* app icon + store cover, both loaded through window.lib.getAsset */
+    var ih = 66;
+    var icon = assetImage('icon');
+    var poster = assetImage('poster');
+    var pw = poster ? ih * (9 / 16) : 0;
+    var totalW = ih + (poster ? pw + 10 : 0);
+    var ix = cx - totalW / 2;
+    CTX.save();
+    roundRectPath(ix, y, ih, ih, 15);
+    CTX.clip();
+    if (icon) {
+      CTX.drawImage(icon, ix, y, ih, ih);
+    } else {
+      /* procedural stand-in keeps the layout identical when the asset is absent */
+      CTX.fillStyle = P().water[0];
+      CTX.fillRect(ix, y, ih, ih);
+      drawMark(ix + ih / 2, y + ih / 2, ih * 0.8, time);
+    }
+    CTX.restore();
+    strokeRR(ix, y, ih, ih, 15, rgba(UIT.edge, 0.95), 1.4);
+    if (poster) {
+      var px = ix + ih + 10;
+      CTX.save();
+      roundRectPath(px, y, pw, ih, 10);
+      CTX.clip();
+      CTX.drawImage(poster, px, y, pw, ih);
+      CTX.restore();
+      strokeRR(px, y, pw, ih, 10, rgba(UIT.edge, 0.95), 1.2);
+    }
+
+    var tx = ix + totalW + 12;
+    TXT(tr('game.title'), tx, y + 24, { size: 21, align: 'left', color: UIT.text, maxW: R - tx });
+    TXT(tr('game.subtitle'), tx, y + 44, { size: 11.5, align: 'left', color: UIT.muted, maxW: R - tx });
+    TXT(tr('about.version', { v: APP_VERSION }), tx, y + 60, {
+      size: 11, align: 'left', color: UIT.muted, maxW: R - tx
+    });
+    y += ih + 16;
+
+    var blocks = [
+      [tr('about.original.h'), tr('about.original.b')],
+      [tr('about.offline.h'), tr('about.offline.b')],
+      [tr('about.save.h'), tr('about.save.b')]
+    ];
+    var bodySize = 11.5;
+    var maxW = W - 30;
+    var avail = LAY.contentBottom - 68 - y;
+    var total = 0;
+    for (var i = 0; i < blocks.length; i += 1) {
+      total += 22 + paragraphHeight(blocks[i][1], maxW, bodySize, '500', 1.45) + 8;
+    }
+    var scale = total > avail ? Math.max(0.7, avail / total) : 1;
+    var cardH = total * scale + 22;
+    drawCard(L, y, W, cardH, 16, { shadowBlur: 8 });
+    var cursor = y + 8;
+    for (var b = 0; b < blocks.length; b += 1) {
+      CTX.save();
+      CTX.fillStyle = UIT.accent;
+      CTX.fillRect(Math.round(L + 12), Math.round(cursor + 8), 5, 5);
+      CTX.restore();
+      TXT(blocks[b][0], L + 26, cursor + 11, {
+        size: 13 * scale, align: 'left', color: UIT.text, maxW: maxW
+      });
+      cursor += 22 * scale;
+      cursor += paragraph(blocks[b][1], L + 14, cursor, maxW, {
+        size: bodySize * scale, color: UIT.muted, lineHeight: 1.45
+      });
+      cursor += 8 * scale;
+    }
+    y += cardH + 12;
+
+    var wipeY = Math.min(y, LAY.contentBottom - 46 - 40);
+    drawChip(L, wipeY, W, 34, tr('about.wipe'), isPressed('wipe'), { size: 13 });
+    HIT('wipe', L, wipeY, W, 34);
+    drawButton(L, wipeY + 40, W, 46, tr('about.back'), isPressed('back'), { size: 17 });
+    HIT('back', L, wipeY + 40, W, 46);
+  },
+  actions: {
+    'back': function () { APP.go('home'); },
+    'wipe': function () {
+      STORE.set('stats', null);
+      STORE.set('lang', '');
+      STORE.set('night', null);
+      STORE.set('week', null);
+      STORE.set('best', null);
+      _lang = null;
+      APP.progress = readProgress();
+      resetDeco();
+      toast(tr('about.wiped'));
+    }
+  }
+};
+
+/* ── first-launch agreement (compliance: modal, explicit consent) ────────── */
+function drawAgreement(dt, time) {
+  var W = Math.min(312, LAY.contentRight - LAY.contentLeft);
+  var body = [tr('agree.body1'), tr('agree.body2'), tr('agree.body3'), tr('agree.body4')];
+  var maxW = W - 32;
+  var size = 11.5;
+  var total = 0;
+  var i;
+  for (i = 0; i < body.length; i += 1) total += paragraphHeight(body[i], maxW, size, '500', 1.5) + 8;
+  var H = 74 + total + 62;
+  var card = drawModalCard(W, H, APP.agreeT);
+  var x = card.x;
+  var y = card.y;
+
+  TXT(tr('agree.title'), x + W / 2, y + 28, { size: 19, color: UIT.text, maxW: W - 30 });
+  var rule = CTX.createLinearGradient(x + 24, 0, x + W - 24, 0);
+  rule.addColorStop(0, rgba(UIT.accent, 0));
+  rule.addColorStop(0.5, rgba(UIT.accent, 0.85));
+  rule.addColorStop(1, rgba(UIT.accent, 0));
+  CTX.fillStyle = rule;
+  CTX.fillRect(x + 24, y + 44, W - 48, 1.6);
+
+  var cursor = y + 54;
+  for (i = 0; i < body.length; i += 1) {
+    cursor += paragraph(body[i], x + 16, cursor, maxW, { size: size, color: UIT.muted, lineHeight: 1.5 });
+    cursor += 8;
+  }
+  var by = y + H - 54;
+  drawButton(x + 20, by, W - 40, 44, tr('agree.ok'), isPressed('agree'), { size: 18, letterSpacing: '3px' });
+  HIT('agree', x + 20, by, W - 40, 44);
+}
+
+
+/* ===== 15-app.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §15  APP — scenes, input routing, main loop, saved progress, boot
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+var APP_VERSION = "1.0.1";
+
+/* ── saved progress (only ever a handful of numbers) ─────────────────────── */
+/* night -> which night the player is on (1..7); week -> which pass through
+   the seven nights; best -> the smoothest night ever sealed; runs -> nights
+   crossed in total. Stored as two compact keys. */
+function readProgress() {
+  var n = STORE.get('night', null);
+  var b = STORE.get('best', 0);
+  var out = { night: 1, week: 1, runs: 0 };
+  if (isObj(n)) {
+    if (typeof n.night === 'number' && isFinite(n.night)) out.night = clamp(Math.floor(n.night), 1, nightCount());
+    if (typeof n.week === 'number' && isFinite(n.week) && n.week >= 1) out.week = Math.floor(n.week);
+    if (typeof n.runs === 'number' && isFinite(n.runs) && n.runs >= 0) out.runs = Math.floor(n.runs);
+  }
+  if (typeof b === 'number' && isFinite(b) && b >= 0) out.best = clamp(Math.floor(b), 0, 100);
+  else out.best = 0;
+  return out;
+}
+
+function writeProgress() {
+  STORE.set('night', { night: APP.progress.night, week: APP.progress.week, runs: APP.progress.runs });
+  STORE.set('best', APP.progress.best);
+}
+
+function readStats() { return APP.progress; }
+function writeStats(s) {
+  APP.progress.night = clamp(Number(s.night) || 1, 1, nightCount());
+  APP.progress.week = Math.max(1, Math.floor(Number(s.week) || 1));
+  APP.progress.runs = Math.max(0, Math.floor(Number(s.runs) || 0));
+  APP.progress.best = clamp(Math.floor(Number(s.best) || 0), 0, 100);
+  writeProgress();
+  return APP.progress;
+}
+
+function writeSound(on) { STORE.set('sound', on ? 'on' : 'off'); }
+
+/* ── app ────────────────────────────────────────────────────────────────── */
+var SCENES = { home: HOME, river: RIVER, shrine: SHINE, fulltide: FULLTIDE, rules: RULES, about: ABOUT };
+
+var APP = {
+  scene: 'home',
+  progress: { night: 1, week: 1, runs: 0, best: 0 },
+  /* Session tally for the full-tide screen; resets when a new week begins. */
+  weekTally: { fireflies: 0, guided: 0, crossings: 0, best: 0 },
+  agree: true,
+  agreeT: 0,
+  time: 0,
+  resultDelay: -1,
+  ready: false,
+  frameMs: 0,
+  frameMsAvg: 0,
+  _pendingResult: null,
+
+  init: function () {
+    var agreed = STORE.get('agreed', false);
+    APP.agree = agreed !== true;
+    APP.agreeT = 0;
+    APP.progress = readProgress();
+    var sound = STORE.get('sound', 'on');
+    SFX.setEnabled(sound !== 'off');
+    APP.scene = 'home';
+    setPaletteId(paletteForNight(APP.progress.night));
+    APP.applyTitle();
+  },
+
+  applyTitle: function () {
+    try { document.title = tr('game.title'); } catch (e) { /* no document */ }
+  },
+
+  go: function (name, opts) {
+    var cur = SCENES[APP.scene];
+    if (cur && cur.exit) cur.exit();
+    APP.scene = name;
+    APP.resultDelay = -1;
+    APP._pendingResult = null;
+    if (name === 'river' && opts) {
+      RIVER.enter(opts);
+    } else if (name === 'shrine' && opts) {
+      SHINE.enter(opts);
+    } else if (name === 'fulltide' && opts) {
+      FULLTIDE.enter(opts);
+    }
+  },
+
+  /* The palette rides the night; the free night picks one at random. */
+
+  /* Every crossing is built here, so no seed, firefly, gust, bell count or
+     particle can survive from the previous one. This is the single reset
+     point the platform spec requires ("restart must fully reinitialise"). */
+  startNight: function (n) {
+    var nNum = Number(n);
+    if (!isFinite(nNum)) nNum = 1;
+    var free = nNum === 0;
+    var def = nightDef(nNum);
+    if (free) {
+      setPaletteId(APP.freePaletteId || DEFAULT_PALETTE);
+    } else {
+      setPaletteId(def ? def.palette : DEFAULT_PALETTE);
+    }
+    resetDeco();
+    var seed = free ? APP.freeSeed : (def ? def.seed : 1);
+    /* The free night keeps night 0: it is outside the seven-night week and the
+       settlement must never advance the campaign counter from it. */
+    APP.go('river', { night: nNum, seed: seed >>> 0, free: free });
+  },
+
+  /* Re-drift this night: the same seed carves the same river again. */
+  restartNight: function () {
+    var w = RIVER.world;
+    if (w && w.freeNight) {
+      APP.startNight(0);
+    } else {
+      APP.startNight(w ? w.night : APP.progress.night);
+    }
+  },
+
+  nextNight: function () {
+    var next = Math.min(nightCount(), APP.progress.night);
+    APP.startNight(next);
+  },
+
+  afterShrine: function () {
+    var d = SHINE.data;
+    if (d && d.isWeekEnd) {
+      APP.go('fulltide', { weekTally: APP.weekTally });
+    } else {
+      APP.nextNight();
+    }
+  },
+
+  startNewWeek: function () {
+    APP.progress.week += 1;
+    APP.progress.night = 1;
+    APP.weekTally = { fireflies: 0, guided: 0, crossings: 0, best: 0 };
+    writeProgress();
+    APP.startNight(1);
+  },
+
+  /* Free night: a composed river from the freeNight parameters - its own
+     seed, its own palette, no week accounting. */
+  startFreeNight: function () {
+    var cfg = cfgGet('freeNight', {});
+    var pool = cfg.segmentPool || ['bends', 'lake', 'reeds', 'gorge', 'fork', 'mouth'];
+    var rnd = mulberry32((Date.now() & 0x7fffffff) ^ 0x5f5f);
+    var segs = [];
+    var count = 5 + Math.floor(rnd() * 3);
+    for (var i = 0; i < count; i += 1) {
+      segs.push({
+        type: pool[Math.floor(rnd() * pool.length)],
+        len: Math.round((cfg.lenMin || 480) + rnd() * ((cfg.lenMax || 760) - (cfg.lenMin || 480))),
+        curve: 0.2 + rnd() * 0.5,
+        current: 22 + Math.round(rnd() * 11),
+        hazardDensity: 0.4 + rnd() * 1.2,
+        fireflyDensity: 0.8 + rnd() * 1.2
+      });
+    }
+    segs[segs.length - 1] = { type: 'mouth', len: 520, curve: 0.12, current: 22, hazardDensity: 0.3, fireflyDensity: 1.0 };
+    var pals = paletteIds();
+    APP.freePaletteId = pals[Math.floor(rnd() * pals.length)];
+    APP.freeSeed = (rnd() * 0x7fffffff) >>> 0;
+    cfgSet('freeNightDef', {
+      index: 0, id: 'freenight',
+      name: { zh: '自由夜', en: 'Free Night' },
+      teach: { zh: '没有周目的束缚，只有你和夜河。', en: 'No week to keep, just you and the night river.' },
+      seed: APP.freeSeed, flocks: 2, palette: APP.freePaletteId, segments: segs
+    });
+    APP.startNight(0);
+  },
+
+  /* Called when the lantern reaches the shrine: settle the night. */
+  settleNight: function (w) {
+    var smooth = smoothness(w);
+    var free = !!w.freeNight;
+    var isWeekEnd = !free && w.night >= nightCount();
+    var newBest = false;
+    APP.progress.runs += 1;
+    if (smooth.score > APP.progress.best) { APP.progress.best = smooth.score; newBest = true; }
+    if (!free) {
+      APP.weekTally.fireflies += w.collected;
+      APP.weekTally.guided += w.lanternsGuided;
+      APP.weekTally.crossings += 1;
+      if (smooth.score > APP.weekTally.best) APP.weekTally.best = smooth.score;
+      if (!isWeekEnd) APP.progress.night = Math.min(nightCount(), w.night + 1);
+      writeProgress();
+    }
+    return {
+      night: w.night, free: free, isWeekEnd: isWeekEnd,
+      collected: w.collected, guided: w.lanternsGuided,
+      smooth: smooth, bells: bellCount(w), newBest: newBest
+    };
+  },
+
+  update: function (dt) {
+    APP.time += dt;
+    if (APP.agree) APP.agreeT += dt;
+    var s = SCENES[APP.scene];
+    if (s && s.update) s.update(dt);
+
+    /* The lantern moors at the shrine -> show the settlement once the arrival
+       beat has landed. The world is read from the river scene, never cached
+       on APP: a restart replaces it, and a stale reference would settle the
+       wrong night. */
+    if (APP.scene === 'river' && RIVER.over) {
+      if (APP.resultDelay < 0) {
+        APP.resultDelay = cfgGet('anim.resultDelaySec', 1.2);
+        APP._pendingResult = RIVER.world;
+      } else {
+        APP.resultDelay -= dt;
+        if (APP.resultDelay <= 0 && APP._pendingResult) {
+          var payload = APP.settleNight(APP._pendingResult);
+          APP._pendingResult = null;
+          APP.go('shrine', payload);
+        }
+      }
+    }
+  },
+
+  draw: function (dt) {
+    var s = SCENES[APP.scene];
+    if (s && s.draw) s.draw(dt, APP.time);
+    drawToast(dt);
+    if (APP.agree) drawAgreement(dt, APP.time);
+  },
+
+  /* ── input ────────────────────────────────────────────────────────────── */
+  down: function (x, y, pid) {
+    SFX.unlock();
+    PRESS.x = x;
+    PRESS.y = y;
+    PRESS.moved = false;
+    PRESS.id = pickHit(x, y);
+    /* The agreement is modal: while it is open nothing else may receive input. */
+    if (APP.agree) return;
+    var s = SCENES[APP.scene];
+    if (s && s.down) s.down(x, y, pid);
+  },
+
+  move: function (x, y, pid) {
+    if (Math.abs(x - PRESS.x) > 6 || Math.abs(y - PRESS.y) > 6) PRESS.moved = true;
+    var s = SCENES[APP.scene];
+    if (s && s.move) s.move(x, y, pid);
+  },
+
+  up: function (x, y, pid) {
+    if (APP.agree) {
+      if (pickHit(x, y) === 'agree' && !PRESS.moved) {
+        APP.agree = false;
+        STORE.set('agreed', true);
+      }
+      PRESS.id = null;
+      PRESS.moved = false;
+      return;
+    }
+    var s = SCENES[APP.scene];
+    /* A scene may consume the tap outright (the brief is modal). If it did,
+       the hit regions underneath must not also fire — one tap, one effect. */
+    var consumed = false;
+    if (s && s.up) consumed = s.up(x, y, pid) === true;
+    var id = pickHit(x, y);
+    if (!consumed && id && id === PRESS.id && !PRESS.moved && s) {
+      if (s.actions && s.actions[id]) s.actions[id]();
+    }
+    PRESS.id = null;
+    PRESS.moved = false;
+  },
+
+  /* Called when the page goes to the background: the platform spec asks for an
+     automatic pause, and a drifting lantern must not be judged while hidden. */
+  onHidden: function () {
+    if (APP.scene === 'river') RIVER.setPaused(true);
+  }
+};
+
+function paletteForNight(n) {
+  var def = nightDef(n);
+  return def ? def.palette : DEFAULT_PALETTE;
+}
+
+/* ── main loop ──────────────────────────────────────────────────────────── */
+var _last = 0;
+
+function frame(now) {
+  /* Schedule the next frame FIRST: an exception anywhere below must never
+     stop the loop permanently (a frozen canvas with live input handlers is
+     the worst failure this package can ship). Loop errors surface on
+     window.__FRAME_ERRS__ for the test harness and for auditors. */
+  requestAnimationFrame(frame);
+  var raw = _last ? now - _last : 1000 / 60;
+  var dt = _last ? clamp(raw / 1000, 0, 0.05) : 1 / 60;
+  _last = now;
+  /* Feed the real elapsed time to the quality policy (dt above is clamped for
+     simulation stability, which would hide a slow device from the sampler). */
+  if (APP.ready) sampleFrame(raw);
+
+  var work0 = now;
+  try {
+    CTX.setTransform(VIEW.dpr, 0, 0, VIEW.dpr, 0, 0);
+
+    resetHits();
+    var inRiver = APP.scene === 'river' && RIVER.world;
+    if (inRiver) {
+      /* the water fills the whole viewport, letterbox included */
+      drawRiverBase(RIVER.world, APP.time);
+    } else {
+      drawStillBackground(APP.time);
+    }
+
+    CTX.save();
+    CTX.translate(LAY.stageX, LAY.stageY);
+    CTX.scale(LAY.scale, LAY.scale);
+    APP.update(dt);
+    APP.draw(dt);
+    CTX.restore();
+  } catch (loopErr) {
+    if (!window.__FRAME_ERRS__) window.__FRAME_ERRS__ = [];
+    if (window.__FRAME_ERRS__.length < 20) {
+      window.__FRAME_ERRS__.push(String(loopErr && loopErr.message ? loopErr.message : loopErr));
+    }
+  }
+
+  /* frame-work budget: the time this callback spent drawing and stepping,
+     measured by the sampler as frame interval minus idle - the honest number
+     a low-end device has to fit under its vsync. */
+  APP.frameMs = performance.now() - work0;
+  APP.frameMsAvg = APP.frameMsAvg * 0.92 + APP.frameMs * 0.08;
+}
+
+/* ── boot ───────────────────────────────────────────────────────────────── */
+function bindInput() {
+  var canvas = document.getElementById('stage');
+
+  function pt(e) {
+    var rect = canvas.getBoundingClientRect();
+    var src = e;
+    if (e.touches && e.touches.length) src = e.touches[0];
+    else if (e.changedTouches && e.changedTouches.length) src = e.changedTouches[0];
+    return {
+      x: ux((src.clientX || 0) - rect.left),
+      y: uy((src.clientY || 0) - rect.top)
+    };
+  }
+
+  /* Pointer identity is carried all the way down to the river so two thumbs
+     can each blow their own gust. */
+  if (window.PointerEvent) {
+    canvas.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      var p = pt(e);
+      APP.down(p.x, p.y, e.pointerId);
+    }, { passive: false });
+    canvas.addEventListener('pointermove', function (e) {
+      var p = pt(e);
+      APP.move(p.x, p.y, e.pointerId);
+    }, { passive: true });
+    canvas.addEventListener('pointerup', function (e) {
+      var p = pt(e);
+      APP.up(p.x, p.y, e.pointerId);
+    }, { passive: true });
+    canvas.addEventListener('pointercancel', function (e) {
+      APP.up(-1, -1, e.pointerId);
+    }, { passive: true });
+  } else {
+    canvas.addEventListener('touchstart', function (e) {
+      e.preventDefault();
+      var rect = canvas.getBoundingClientRect();
+      for (var i = 0; i < e.changedTouches.length; i += 1) {
+        var t = e.changedTouches[i];
+        APP.down(ux(t.clientX - rect.left), uy(t.clientY - rect.top), t.identifier);
+      }
+    }, { passive: false });
+    canvas.addEventListener('touchmove', function (e) {
+      e.preventDefault();
+      var rect = canvas.getBoundingClientRect();
+      for (var i = 0; i < e.changedTouches.length; i += 1) {
+        var t = e.changedTouches[i];
+        APP.move(ux(t.clientX - rect.left), uy(t.clientY - rect.top), t.identifier);
+      }
+    }, { passive: false });
+    canvas.addEventListener('touchend', function (e) {
+      e.preventDefault();
+      var rect = canvas.getBoundingClientRect();
+      for (var i = 0; i < e.changedTouches.length; i += 1) {
+        var t = e.changedTouches[i];
+        APP.up(ux(t.clientX - rect.left), uy(t.clientY - rect.top), t.identifier);
+      }
+    }, { passive: false });
+    canvas.addEventListener('mousedown', function (e) {
+      var p = pt(e);
+      APP.down(p.x, p.y, 'mouse');
+    });
+    canvas.addEventListener('mousemove', function (e) {
+      var p = pt(e);
+      APP.move(p.x, p.y, 'mouse');
+    });
+    canvas.addEventListener('mouseup', function (e) {
+      var p = pt(e);
+      APP.up(p.x, p.y, 'mouse');
+    });
+  }
+  /* Block the OS-level long-press menu and double-tap zoom inside the play area. */
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+}
+
+function boot() {
+  refreshConfigFromSidecar();
+  relayout();
+  APP.init();
+  loadAssets();
+  bindInput();
+
+  window.addEventListener('resize', function () { relayout(); resetDeco(); });
+  window.addEventListener('orientationchange', function () {
+    setTimeout(function () { relayout(); resetDeco(); }, 120);
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) APP.onHidden();
+  });
+  window.addEventListener('blur', function () { APP.onHidden(); });
+
+  requestAnimationFrame(frame);
+  APP.ready = true;
+}
+
+/* Debug / automation handle. Read-only surface used by the test harness. */
+window.__LANTERN__ = {
+  APP: APP, RIVER: RIVER, SHINE: SHINE, FULLTIDE: FULLTIDE, HOME: HOME,
+  config: CONFIG,
+  assets: ASSETS,
+  layout: LAY,
+  quality: QUALITY,
+  sfx: SFX,
+  hits: HITS,          /* live hit regions, rebuilt every frame (design units) */
+  version: APP_VERSION,
+  api: {
+    buildRiver: buildRiver,
+    stepRiver: stepRiver,
+    centerlineAt: centerlineAt,
+    dangerAt: dangerAt,
+    dangerFromDistance: dangerFromDistance,
+    nearestHazardDist: nearestHazardDist,
+    windFromPoints: windFromPoints,
+    windToward: windToward,
+    simulateRiver: simulateRiver,
+    smoothness: smoothness,
+    bellCount: bellCount,
+    stateSig: stateSig,
+    riverSig: riverSig,
+    validateRivers: validateRivers,
+    riverRect: riverRect,
+    nightDef: nightDef,
+    nightCount: nightCount,
+    readProgress: readProgress,
+    writeStats: writeStats,
+    readStats: readStats,
+    getLang: getLang,
+    setLang: setLang,
+    tr: tr,
+    dict: DICT,
+    langs: LANGS,
+    fallbackLang: FALLBACK_LANG,
+    pickLocale: pickLocale,
+    cfgGet: cfgGet,
+    cfgSet: cfgSet,
+    paletteIds: paletteIds,
+    getPaletteId: getPaletteId,
+    setPaletteId: setPaletteId,
+    paletteFor: paletteFor,
+    paletteName: paletteName,
+    effectivePixelRatio: effectivePixelRatio,
+    medianOf: medianOf,
+    shouldDowngrade: shouldDowngrade,
+    applyQualityStep: applyQualityStep,
+    spawnParticles: function (w, x, y, n, c, s, l, sz) { spawnParticles(w.particles, x, y, n, c, s, l, sz); },
+    stepParticles: function (w, dt) { stepParticles(w.particles, dt); },
+    startNight: function (n) { APP.startNight(n); },
+    startFreeNight: function () { APP.startFreeNight(); },
+    startNewWeek: function () { APP.startNewWeek(); },
+    restartNight: function () { APP.restartNight(); },
+    afterShrine: function () { APP.afterShrine(); },
+    settleNight: function (w) { return APP.settleNight(w); },
+    setPaused: function (v) { return RIVER.setPaused(v); },
+    goto: function (name, opts) { APP.go(name, opts); }
+  }
+};
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+{
+  "_comment": "Resource manifest for Rhythm Steel (H5 offline package). 'url' is the shipped relative path, or null when the item is generated procedurally at runtime and therefore has no file. Every id below is requested at boot through window.lib.getAsset(assetId), per the platform spec.",
+  "assets": [
+    {
+      "id": "icon",
+      "url": "icon.png",
+      "type": "image",
+      "subtype": "icon",
+      "aspect_ratio": "1:1",
+      "size": "512x512",
+      "prompt": "App icon: a pixel knight in bone-white steel crossing swords with a blood-red pixel specter over a gold beat diamond, on a charcoal-black obsidian background with ember sparks; bold flat pixel art, no text."
+    },
+    {
+      "id": "poster",
+      "url": "cover/poster.jpg",
+      "type": "image",
+      "subtype": "cover",
+      "aspect_ratio": "9:16",
+      "size": "720x1280",
+      "prompt": "Store cover art, portrait 9:16: a pixel knight and a towering red wraith dueling on a torch-lit obsidian arena floor, gold beat rings rippling under their feet, embers drifting up past charcoal brick walls, a golden combo counter glowing above; flat-shaded pixel art, high contrast, no text."
+    },
+    {
+      "id": "grain",
+      "url": "assets/grain.png",
+      "type": "image",
+      "subtype": "texture",
+      "aspect_ratio": "1:1",
+      "size": "128x128",
+      "prompt": "Seamless tileable monochrome stone-grain noise, very low contrast, used as a 10 percent overlay to stop large dark gradients from banding."
+    },
+    {
+      "id": "knight_set",
+      "url": null,
+      "type": "image",
+      "subtype": "sprite-sheet",
+      "aspect_ratio": "1:1",
+      "prompt": "The player knight on a 16x24 pixel grid: bone-white steel armor with a blood-red plume, gold trim, longsword raised; rendered procedurally from a pixel map, one hex digit per pixel indexing a 16-color palette."
+    },
+    {
+      "id": "enemy_set",
+      "url": null,
+      "type": "image",
+      "subtype": "sprite-sheet",
+      "aspect_ratio": "1:1",
+      "prompt": "Six foes on 16x24 pixel grids: slasher with raised blade, hooded piercer with dagger, hammer brute, archer with bow, robed summoner with orb staff, and the crowned wraith lord. Rendered procedurally from pixel maps in the theme palette."
+    },
+    {
+      "id": "arena_skin",
+      "url": null,
+      "type": "image",
+      "subtype": "background",
+      "aspect_ratio": "9:16",
+      "prompt": "Obsidian arena: charcoal brick walls with cracks, torch brackets with warm glow, a dark elliptical dueling pit with a stone rim. Composed procedurally into one baked bitmap per screen size."
+    },
+    {
+      "id": "fx_parry",
+      "url": null,
+      "type": "animation",
+      "subtype": "particle",
+      "aspect_ratio": "1:1",
+      "prompt": "Perfect parry burst: two dozen gold sparks thrown from the clash point with a white flash core, plus a 90 millisecond hitstop and a 4.5 pixel screen shake."
+    },
+    {
+      "id": "fx_counter",
+      "url": null,
+      "type": "animation",
+      "subtype": "particle",
+      "aspect_ratio": "1:1",
+      "prompt": "Counter strike: the knight lunges across the pit with a red-gold slash arc, blood-colored shards flying off the staggered foe."
+    },
+    {
+      "id": "sfx_beat",
+      "url": null,
+      "type": "audio",
+      "subtype": "sfx-loop",
+      "aspect_ratio": "n/a",
+      "prompt": "The drum kit: sine-drop kick on every downbeat, high-passed noise hat on every offbeat, at the tower's BPM. Synthesised live with Web Audio and scheduled ahead on the audio clock."
+    },
+    {
+      "id": "sfx_parry",
+      "url": null,
+      "type": "audio",
+      "subtype": "sfx",
+      "aspect_ratio": "n/a",
+      "prompt": "Perfect parry: a metallic 1568 Hz bell with a shimmer overtone laid over the current beat; Good parry is a dull 520 Hz deflection; a miss is a low blunt thud."
+    },
+    {
+      "id": "sfx_counter",
+      "url": null,
+      "type": "audio",
+      "subtype": "sfx",
+      "aspect_ratio": "n/a",
+      "prompt": "Counter hit: a sawtooth 880-to-220 Hz stab with noise crack and a kick layered underneath."
+    },
+    {
+      "id": "sfx_dodge",
+      "url": null,
+      "type": "audio",
+      "subtype": "sfx",
+      "aspect_ratio": "n/a",
+      "prompt": "Dodge: a short band-passed noise whoosh."
+    }
+  ]
+}

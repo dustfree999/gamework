@@ -1,0 +1,96 @@
+{
+  "_comment": "Resource manifest for Strata Dig (H5 offline package). 'url' is the shipped relative path, or null when the item is generated procedurally at runtime and therefore has no file. Every id below is requested at boot through window.lib.getAsset(assetId), per the platform spec.",
+  "assets": [
+    {
+      "id": "icon",
+      "url": "icon.png",
+      "type": "image",
+      "subtype": "icon",
+      "aspect_ratio": "1:1",
+      "size": "512x512",
+      "prompt": "App icon: a pixel-art cross-section of five earth strata in warm umber tones, a small golden bell silhouette half-buried in the lowest black-gold band, a thin teal scan ring passing over it; flat pixel shapes, no text."
+    },
+    {
+      "id": "poster",
+      "url": "cover/poster.jpg",
+      "type": "image",
+      "subtype": "cover",
+      "aspect_ratio": "9:16",
+      "size": "720x1280",
+      "prompt": "Store cover art, portrait 9:16: a vertical pixel-art excavation wall with five warm strata bands (topsoil yellow-brown, oxidised red, dark loam, wet blue-grey, city-heart black with gold flecks), teal echo rings expanding from a scan point, small material-coloured blips, one relic half-revealed in a brushed cell with pixels lighting from the edge inward; warm umber palette, cinematic but flat-shaded, no text."
+    },
+    {
+      "id": "grain",
+      "url": "assets/grain.png",
+      "type": "image",
+      "subtype": "texture",
+      "aspect_ratio": "1:1",
+      "size": "128x128",
+      "prompt": "Seamless tileable monochrome paper-grain noise, very low contrast, used as an 8 percent overlay on kraft-paper cards and large soil gradients to stop banding."
+    },
+    {
+      "id": "relic_set",
+      "url": null,
+      "type": "image",
+      "subtype": "sprite-sheet",
+      "aspect_ratio": "1:1",
+      "prompt": "Thirty 24x24 pixel relics assembled from a part library of handles, bodies, ornaments and glyph inscriptions, in five materials (metal gold, black gold, stone grey, bone ivory, clay terracotta, wood brown). Generated procedurally on canvas instead of shipped as a file."
+    },
+    {
+      "id": "card_skin",
+      "url": null,
+      "type": "image",
+      "subtype": "ui",
+      "aspect_ratio": "1:1",
+      "prompt": "Kraft-paper registry card with a stitched dashed border and a darker kraft frame, front showing the relic and condition stars, back showing the inscription. Drawn procedurally as vector rectangles."
+    },
+    {
+      "id": "strata_bg",
+      "url": null,
+      "type": "image",
+      "subtype": "background",
+      "aspect_ratio": "9:16",
+      "prompt": "The excavation wall background: five stratum bands with two-layer dithering and seeded soil speckle, band seams slightly darker. Generated procedurally per day seed."
+    },
+    {
+      "id": "fx_scan",
+      "url": null,
+      "type": "animation",
+      "subtype": "particle",
+      "aspect_ratio": "1:1",
+      "prompt": "Echo ring: a thin teal circle expanding from the scan point and fading, with a smaller inner ring trailing it."
+    },
+    {
+      "id": "fx_brush",
+      "url": null,
+      "type": "animation",
+      "subtype": "particle",
+      "aspect_ratio": "1:1",
+      "prompt": "Brush dust: small stratum-coloured square particles thrown up under the brush cursor, falling back down with gravity and fading in a third of a second."
+    },
+    {
+      "id": "sfx_echo",
+      "url": null,
+      "type": "audio",
+      "subtype": "sfx",
+      "aspect_ratio": "n/a",
+      "prompt": "Echo ping per material: a short sine at 880 Hz for metal, 440 Hz for bone-stone, 220 Hz for clay-wood, each with a bandpass noise breath. Synthesised live with Web Audio."
+    },
+    {
+      "id": "sfx_exhume",
+      "url": null,
+      "type": "audio",
+      "subtype": "sfx",
+      "aspect_ratio": "n/a",
+      "prompt": "Exhumation: three ascending triangle notes (G4, C5, E5) plus a soft bell overtone, matching the three-stage reveal."
+    },
+    {
+      "id": "sfx_knock",
+      "url": null,
+      "type": "audio",
+      "subtype": "sfx",
+      "aspect_ratio": "n/a",
+      "prompt": "Knock: a short square thud falling from 190 to 70 Hz with a noise burst - the sound of a trowel hitting the relic."
+    }
+  ]
+}

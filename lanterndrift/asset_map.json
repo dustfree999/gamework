@@ -1,0 +1,120 @@
+{
+  "_comment": "Resource manifest for Lantern Drift (H5 offline package). 'url' is the shipped relative path, or null when the item is generated procedurally at runtime and therefore has no file. Every id below is requested at boot through window.lib.getAsset(assetId), per the platform spec.",
+  "assets": [
+    {
+      "id": "icon",
+      "url": "icon.png",
+      "type": "image",
+      "subtype": "icon",
+      "aspect_ratio": "1:1",
+      "size": "512x512",
+      "prompt": "App icon: a glowing amber paper lantern drifting on a deep indigo night river between dark mountain silhouettes, two green fireflies beside it, gentle ripple rings below; bold pixel-art shapes with a thin warm rim, no text."
+    },
+    {
+      "id": "poster",
+      "url": "cover/poster.jpg",
+      "type": "image",
+      "subtype": "cover",
+      "aspect_ratio": "9:16",
+      "size": "720x1280",
+      "prompt": "Store cover art, portrait 9:16: a warm amber paper lantern drifting down a winding indigo night river, dithered water gradients, three layers of dark mountain silhouettes receding on both banks, scattered green fireflies and white water highlights, a distant red torii gate at the sea mouth under a full moon; pixel-art style, high contrast, no text."
+    },
+    {
+      "id": "grain",
+      "url": "assets/grain.png",
+      "type": "image",
+      "subtype": "texture",
+      "aspect_ratio": "1:1",
+      "size": "128x128",
+      "prompt": "Seamless tileable monochrome paper-grain noise, very low contrast, used as a 5 percent overlay to stop large dark water gradients from banding."
+    },
+    {
+      "id": "lantern_set",
+      "url": null,
+      "type": "image",
+      "subtype": "sprite-sheet",
+      "aspect_ratio": "1:1",
+      "prompt": "A 12x16 pixel paper lantern with a warm inner flame in three breathing frames, plus a 6x8 companion lantern for flock events. Generated procedurally on canvas instead of shipped as a file."
+    },
+    {
+      "id": "firefly_fx",
+      "url": null,
+      "type": "animation",
+      "subtype": "particle",
+      "aspect_ratio": "1:1",
+      "prompt": "A two-pixel green firefly core with a soft radial glow that breathes and wobbles over the water; a burst of light sparks when gathered."
+    },
+    {
+      "id": "rock_set",
+      "url": null,
+      "type": "image",
+      "subtype": "sprite-sheet",
+      "aspect_ratio": "1:1",
+      "prompt": "Two 12x9 pixel river-rock silhouettes in dark slate with a lighter top rim, seeded per hazard. Generated procedurally from pixel maps."
+    },
+    {
+      "id": "reed_set",
+      "url": null,
+      "type": "image",
+      "subtype": "sprite",
+      "aspect_ratio": "1:1",
+      "prompt": "Clusters of thin swaying reed stalks with darker seed heads, bending with a slow sine sway. Drawn procedurally as pixel lines."
+    },
+    {
+      "id": "shrine_skin",
+      "url": null,
+      "type": "image",
+      "subtype": "sprite",
+      "aspect_ratio": "1:1",
+      "prompt": "A 24x18 pixel torii gate standing in the water at the end of the river, with a small shrine bell used in the settlement ceremony. Drawn procedurally from pixel maps."
+    },
+    {
+      "id": "fx_wind",
+      "url": null,
+      "type": "animation",
+      "subtype": "particle",
+      "aspect_ratio": "1:1",
+      "prompt": "Short wind streaks: three tapering white dashes trailing opposite the gust direction while the player drags, fading with the gust strength."
+    },
+    {
+      "id": "fx_collect",
+      "url": null,
+      "type": "animation",
+      "subtype": "particle",
+      "aspect_ratio": "1:1",
+      "prompt": "Firefly gather burst: a ring of green sparks and a white flash lasting about half a second, integer pixel motion only."
+    },
+    {
+      "id": "sfx_ambient",
+      "url": null,
+      "type": "audio",
+      "subtype": "ambience-loop",
+      "aspect_ratio": "n/a",
+      "prompt": "River ambience: looped filtered noise whose brightness follows the current speed and whose loudness rises near hazards, with sparse night-cricket blips. Synthesised live with Web Audio."
+    },
+    {
+      "id": "sfx_wind",
+      "url": null,
+      "type": "audio",
+      "subtype": "sfx",
+      "aspect_ratio": "n/a",
+      "prompt": "A gust: a band-passed noise transient whose brightness follows the stroke strength, plus a looped bed while the finger is held down."
+    },
+    {
+      "id": "sfx_collect",
+      "url": null,
+      "type": "audio",
+      "subtype": "sfx",
+      "aspect_ratio": "n/a",
+      "prompt": "Gathering a firefly: a fifth-up two-tone ding that climbs the pentatonic table with each firefly collected."
+    },
+    {
+      "id": "sfx_bell",
+      "url": null,
+      "type": "audio",
+      "subtype": "sfx",
+      "aspect_ratio": "n/a",
+      "prompt": "The shrine settlement: one FM-synthesis bell per gathered firefly, ringing down a twelve-note pentatonic table into a complete melody."
+    }
+  ]
+}
