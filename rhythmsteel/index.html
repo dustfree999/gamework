@@ -1,0 +1,5251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0B0B10">
+<meta name="format-detection" content="telephone=no,email=no,address=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Rhythm Steel - duel to a synthesized beat: parry on the rhythm, counter on the stagger, climb the tower.">
+<title>Rhythm Steel</title>
+<style>
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0B0B10;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+    -webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+  #stage{display:block;position:fixed;left:0;top:0;touch-action:none;outline:none}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<script>
+window.__RHYTHM_BUILTIN_CONFIG__ = {
+  "_comment": "Rhythm Steel (H5 offline) operational parameters. Single source of truth: build_h5_rhythmsteel.py inlines this object into window.gameConfig, so no business value is hardcoded in the game code. Windows/bpm/enemies/tiers/palette all live here.",
+  "meta": {
+    "gameId": "rhythmsteel",
+    "title": {
+      "zh": "节奏弹反",
+      "en": "Rhythm Steel"
+    },
+    "subtitle": {
+      "zh": "敌人的出招就是乐谱",
+      "en": "Every attack is the music chart."
+    }
+  },
+  "viewport": {
+    "designWidth": 402,
+    "designHeight": 619,
+    "guardTopPct": 0.05,
+    "guardBottomPct": 0.05,
+    "cornerClearPx": 26,
+    "minTapSizePx": 40,
+    "maxPixelRatio": 3,
+    "adaptiveQuality": {
+      "enabled": true,
+      "sampleFrames": 60,
+      "minFrames": 90,
+      "checkEvery": 30,
+      "slowFrameMs": 22,
+      "steps": [
+        2,
+        1.5
+      ]
+    }
+  },
+  "locale": {
+    "supported": [
+      "zh",
+      "en"
+    ],
+    "fallback": "en",
+    "_followSystem": "false = always start in English and let the player switch; true = sniff the device locale. English remains the fallback either way.",
+    "followSystem": false
+  },
+  "arena": {
+    "_comment": "The duel stage is inset from the safe content box. hudHeight is the top HUD band, hintHeight the bottom hint band.",
+    "hudHeight": 52,
+    "hintHeight": 28,
+    "levelInsetTop": 6,
+    "levelInsetBottom": 6
+  },
+  "combat": {
+    "_comment": "Every judged number lives here. The e2e harness gates the parry windows from this file: easy tiers need perfectMs+goodMs >= easyWindowGateMs, normal tiers >= normalWindowGateMs, everything >= hardWindowFloorMs (Hard but fair, art bible pillar 2).",
+    "playerHp": 100,
+    "countInBeats": 4,
+    "minTelegraphBeats": 2,
+    "staggerBeats": 2,
+    "staggerBeatsHeavy": 3,
+    "restBetweenEnemiesBeats": 2,
+    "dodgeIframesSec": 0.35,
+    "swipeThresholdPx": 22,
+    "swipeMaxMs": 450,
+    "easyWindowGateMs": 180,
+    "normalWindowGateMs": 140,
+    "hardWindowFloorMs": 110,
+    "counterDamage": 34,
+    "enemyGapBeats": 1
+  },
+  "scoring": {
+    "parryPerfect": 100,
+    "parryGood": 50,
+    "counterHit": 150,
+    "dodgeScore": 10,
+    "comboStep": 8,
+    "comboInc": 0.1,
+    "comboCap": 2.0,
+    "floorClearBonus": 400,
+    "tierClearBonus": 1500,
+    "perfectRateGoodFloor": 0.6
+  },
+  "audio": {
+    "enabled": true,
+    "masterVolume": 0.4,
+    "kickVolume": 0.5,
+    "hatVolume": 0.12,
+    "telegraphVolume": 0.22,
+    "scheduleAheadSec": 0.14
+  },
+  "anim": {
+    "briefSec": 1.25,
+    "resultDelaySec": 0.8,
+    "hitstopSec": 0.075,
+    "hitstopPerfectSec": 0.09,
+    "shakePerfectPx": 4.5,
+    "shakeHurtPx": 8,
+    "shakeCounterPx": 3,
+    "particleCap": 240,
+    "flashSec": 0.18,
+    "torchCount": 6,
+    "pulseRows": 3
+  },
+  "storage": {
+    "prefix": "rhythmsteel_",
+    "keys": {
+      "lang": "lang",
+      "stats": "stats",
+      "agreed": "agreed",
+      "weapon": "weapon"
+    },
+    "maxValueBytes": 262144
+  },
+  "themes": [
+    {
+      "id": "obsidian",
+      "name": {
+        "zh": "黑曜石斗兽场",
+        "en": "Obsidian"
+      },
+      "dark": true,
+      "bg": [
+        "#0B0B10",
+        "#1A1820"
+      ],
+      "palette": [
+        "#0B0B10",
+        "#15151D",
+        "#23232E",
+        "#3A3A49",
+        "#6E6E80",
+        "#C4283B",
+        "#7E1626",
+        "#F2B63C",
+        "#FFE9A8",
+        "#E8E4D8",
+        "#9A968C",
+        "#54505A",
+        "#2A1E24",
+        "#4A0F1A",
+        "#FF7A4D",
+        "#FFFFFF"
+      ],
+      "text": "#E8E4D8",
+      "muted": "#9A968C",
+      "titleGrad": [
+        "#FFE9A8",
+        "#F2B63C"
+      ],
+      "titleEdge": "#0B0B10",
+      "subtitle": "#F2B63C",
+      "primary": "#C4283B",
+      "accent": "#F2B63C",
+      "warn": "#C4283B",
+      "good": "#F2B63C",
+      "btnGrad": [
+        "#C4283B",
+        "#7E1626"
+      ],
+      "btnText": "#FFE9A8",
+      "cardBg": "rgba(21,21,29,0.94)",
+      "hudBg": "rgba(11,11,16,0.78)",
+      "edge": "#3A3A49",
+      "pit": "#15151D",
+      "pitEdge": "#3A3A49",
+      "torch": "#FF7A4D",
+      "glow": "#F2B63C",
+      "knight": [
+        "#E8E4D8",
+        "#9A968C",
+        "#6E6E80",
+        "#C4283B",
+        "#F2B63C"
+      ],
+      "foe": [
+        "#C4283B",
+        "#7E1626",
+        "#4A0F1A",
+        "#E8E4D8",
+        "#F2B63C"
+      ]
+    },
+    {
+      "id": "molten",
+      "name": {
+        "zh": "熔铁深窟",
+        "en": "Molten"
+      },
+      "dark": true,
+      "bg": [
+        "#120C0A",
+        "#241611"
+      ],
+      "palette": [
+        "#120C0A",
+        "#1D1310",
+        "#2C1C15",
+        "#46301F",
+        "#7A5636",
+        "#E06A2B",
+        "#8F3A18",
+        "#F2B63C",
+        "#FFD98A",
+        "#EFE0C2",
+        "#A08A6E",
+        "#5C4633",
+        "#33221B",
+        "#6E2A12",
+        "#FF9A4D",
+        "#FFFFFF"
+      ],
+      "text": "#EFE0C2",
+      "muted": "#A08A6E",
+      "titleGrad": [
+        "#FFD98A",
+        "#E06A2B"
+      ],
+      "titleEdge": "#120C0A",
+      "subtitle": "#F2B63C",
+      "primary": "#E06A2B",
+      "accent": "#F2B63C",
+      "warn": "#E06A2B",
+      "good": "#F2B63C",
+      "btnGrad": [
+        "#E06A2B",
+        "#8F3A18"
+      ],
+      "btnText": "#FFD98A",
+      "cardBg": "rgba(29,19,16,0.94)",
+      "hudBg": "rgba(18,12,10,0.78)",
+      "edge": "#46301F",
+      "pit": "#1D1310",
+      "pitEdge": "#46301F",
+      "torch": "#FF9A4D",
+      "glow": "#F2B63C",
+      "knight": [
+        "#EFE0C2",
+        "#A08A6E",
+        "#7A5636",
+        "#E06A2B",
+        "#F2B63C"
+      ],
+      "foe": [
+        "#E06A2B",
+        "#8F3A18",
+        "#6E2A12",
+        "#EFE0C2",
+        "#F2B63C"
+      ]
+    }
+  ],
+  "defaultTheme": "obsidian",
+  "weapons": [
+    {
+      "id": "blade",
+      "name": {
+        "zh": "制式铁刃",
+        "en": "Steel Blade"
+      },
+      "teach": {
+        "zh": "标准判定窗口，标准威力。",
+        "en": "Standard windows, standard power."
+      },
+      "perfectMul": 1.0,
+      "goodMul": 1.0,
+      "damageMul": 1.0,
+      "scoreMul": 1.0
+    },
+    {
+      "id": "rapier",
+      "name": {
+        "zh": "细刺剑",
+        "en": "Rapier"
+      },
+      "teach": {
+        "zh": "窗口更窄，反击伤害更高。",
+        "en": "Tighter windows, harder counters."
+      },
+      "perfectMul": 0.85,
+      "goodMul": 0.85,
+      "damageMul": 1.35,
+      "scoreMul": 1.1
+    },
+    {
+      "id": "greatblade",
+      "name": {
+        "zh": "巨剑",
+        "en": "Greatblade"
+      },
+      "teach": {
+        "zh": "窗口更宽，反击更慢。",
+        "en": "Wider windows, softer counters."
+      },
+      "perfectMul": 1.2,
+      "goodMul": 1.2,
+      "damageMul": 0.75,
+      "scoreMul": 1.0
+    }
+  ],
+  "defaultWeapon": "blade",
+  "relics": [
+    {
+      "id": "ironheart",
+      "name": {
+        "zh": "铁心徽章",
+        "en": "Iron Heart"
+      },
+      "desc": {
+        "zh": "生命上限 +25，并立刻回复 25。",
+        "en": "+25 max HP and heal 25 now."
+      },
+      "mods": {
+        "hpMaxAdd": 25,
+        "healNow": 25
+      }
+    },
+    {
+      "id": "tempoclock",
+      "name": {
+        "zh": "节拍怀表",
+        "en": "Tempo Clock"
+      },
+      "desc": {
+        "zh": "Perfect 窗口 +15%。",
+        "en": "Perfect window +15%."
+      },
+      "mods": {
+        "perfectWinMul": 0.15
+      }
+    },
+    {
+      "id": "whetstone",
+      "name": {
+        "zh": "磨刀石",
+        "en": "Whetstone"
+      },
+      "desc": {
+        "zh": "反击伤害 +25%。",
+        "en": "Counter damage +25%."
+      },
+      "mods": {
+        "counterMul": 0.25
+      }
+    },
+    {
+      "id": "echobell",
+      "name": {
+        "zh": "回响铜钟",
+        "en": "Echo Bell"
+      },
+      "desc": {
+        "zh": "Good 窗口 +20%。",
+        "en": "Good window +20%."
+      },
+      "mods": {
+        "goodWinMul": 0.2
+      }
+    },
+    {
+      "id": "phantomveil",
+      "name": {
+        "zh": "幻影纱",
+        "en": "Phantom Veil"
+      },
+      "desc": {
+        "zh": "闪避无敌帧 +0.4 秒。",
+        "en": "Dodge i-frames +0.4s."
+      },
+      "mods": {
+        "iframesAdd": 0.4
+      }
+    },
+    {
+      "id": "metronome",
+      "name": {
+        "zh": "黄金节拍器",
+        "en": "Gold Metronome"
+      },
+      "desc": {
+        "zh": "连击倍率涨得更快（每 6 连升一档）。",
+        "en": "Combo multiplier ramps faster (every 6)."
+      },
+      "mods": {
+        "comboStepSub": 2
+      }
+    },
+    {
+      "id": "gildedhand",
+      "name": {
+        "zh": "镀金之手",
+        "en": "Gilded Hand"
+      },
+      "desc": {
+        "zh": "得分 +15%。",
+        "en": "All score +15%."
+      },
+      "mods": {
+        "scoreMul": 0.15
+      }
+    },
+    {
+      "id": "oathshield",
+      "name": {
+        "zh": "誓言盾",
+        "en": "Oath Shield"
+      },
+      "desc": {
+        "zh": "每层第一次失误不断连击。",
+        "en": "The first slip each floor keeps the combo."
+      },
+      "mods": {
+        "comboShield": 1
+      }
+    },
+    {
+      "id": "bloodchime",
+      "name": {
+        "zh": "血琶音",
+        "en": "Blood Chime"
+      },
+      "desc": {
+        "zh": "每次 Perfect 弹反回复 2 生命。",
+        "en": "Heal 2 HP on every Perfect parry."
+      },
+      "mods": {
+        "healOnPerfect": 2
+      }
+    }
+  ],
+  "enemies": {
+    "_comment": "pattern rows are beat offsets inside one cycle: at = when the strike lands (the chart note), telegraph = pre-warning beats (>= combat.minTelegraphBeats), damage = HP lost if it lands. The chart generator cycles these with a seeded stream; syncopationChance lets high tiers shift a strike onto the offbeat.",
+    "slash": {
+      "name": {
+        "zh": "斩卫",
+        "en": "Slasher"
+      },
+      "hp": 90,
+      "telegraphTone": 392,
+      "staggerBeats": 2,
+      "pattern": [
+        {
+          "at": 0,
+          "telegraph": 2,
+          "damage": 8
+        },
+        {
+          "at": 2,
+          "telegraph": 2,
+          "damage": 8
+        },
+        {
+          "at": 4,
+          "telegraph": 2,
+          "damage": 10
+        }
+      ],
+      "cycleBeats": 6
+    },
+    "stab": {
+      "name": {
+        "zh": "刺客",
+        "en": "Piercer"
+      },
+      "hp": 80,
+      "telegraphTone": 523,
+      "staggerBeats": 2,
+      "pattern": [
+        {
+          "at": 0,
+          "telegraph": 2,
+          "damage": 6
+        },
+        {
+          "at": 0.5,
+          "telegraph": 2,
+          "damage": 6
+        },
+        {
+          "at": 3,
+          "telegraph": 2,
+          "damage": 9
+        }
+      ],
+      "cycleBeats": 5
+    },
+    "slam": {
+      "name": {
+        "zh": "重锤兵",
+        "en": "Slammer"
+      },
+      "hp": 120,
+      "telegraphTone": 262,
+      "staggerBeats": 3,
+      "pattern": [
+        {
+          "at": 0,
+          "telegraph": 3,
+          "damage": 16
+        },
+        {
+          "at": 3,
+          "telegraph": 3,
+          "damage": 16
+        }
+      ],
+      "cycleBeats": 7
+    },
+    "volley": {
+      "name": {
+        "zh": "弓手",
+        "en": "Volleyer"
+      },
+      "hp": 70,
+      "telegraphTone": 659,
+      "staggerBeats": 2,
+      "pattern": [
+        {
+          "at": 0,
+          "telegraph": 2,
+          "damage": 5
+        },
+        {
+          "at": 1.5,
+          "telegraph": 2,
+          "damage": 5
+        },
+        {
+          "at": 3,
+          "telegraph": 2,
+          "damage": 5
+        }
+      ],
+      "cycleBeats": 5
+    },
+    "hex": {
+      "name": {
+        "zh": "咒召唤师",
+        "en": "Hexer"
+      },
+      "hp": 85,
+      "telegraphTone": 311,
+      "staggerBeats": 2,
+      "pattern": [
+        {
+          "at": 0,
+          "telegraph": 2,
+          "damage": 4
+        },
+        {
+          "at": 0.5,
+          "telegraph": 2,
+          "damage": 4
+        },
+        {
+          "at": 2,
+          "telegraph": 2,
+          "damage": 7
+        },
+        {
+          "at": 2.5,
+          "telegraph": 2,
+          "damage": 4
+        }
+      ],
+      "cycleBeats": 5
+    },
+    "wraith": {
+      "name": {
+        "zh": "怨纹塔主",
+        "en": "Wraith"
+      },
+      "hp": 150,
+      "telegraphTone": 220,
+      "staggerBeats": 3,
+      "boss": true,
+      "pattern": [
+        {
+          "at": 0,
+          "telegraph": 2,
+          "damage": 10
+        },
+        {
+          "at": 2,
+          "telegraph": 2,
+          "damage": 10
+        },
+        {
+          "at": 3,
+          "telegraph": 2,
+          "damage": 12
+        }
+      ],
+      "patternB": [
+        {
+          "at": 0,
+          "telegraph": 2,
+          "damage": 6
+        },
+        {
+          "at": 0.5,
+          "telegraph": 2,
+          "damage": 6
+        },
+        {
+          "at": 1,
+          "telegraph": 2,
+          "damage": 6
+        },
+        {
+          "at": 4,
+          "telegraph": 3,
+          "damage": 14
+        }
+      ],
+      "cycleBeats": 6
+    }
+  },
+  "tiers": [
+    {
+      "index": 1,
+      "id": "ashen-gate",
+      "difficulty": "easy",
+      "name": {
+        "zh": "灰烬之门",
+        "en": "Ashen Gate"
+      },
+      "hpScale": 1.0,
+      "dmgScale": 1.0,
+      "syncopationChance": 0.0,
+      "perfectMs": 90,
+      "goodMs": 110,
+      "floors": [
+        {
+          "id": "ag1",
+          "name": {
+            "zh": "第一层",
+            "en": "Floor 1"
+          },
+          "bpm": 92,
+          "lineup": [
+            "slash"
+          ]
+        },
+        {
+          "id": "ag2",
+          "name": {
+            "zh": "第二层",
+            "en": "Floor 2"
+          },
+          "bpm": 94,
+          "lineup": [
+            "slash",
+            "stab"
+          ]
+        },
+        {
+          "id": "ag3",
+          "name": {
+            "zh": "第三层",
+            "en": "Floor 3"
+          },
+          "bpm": 96,
+          "lineup": [
+            "slash",
+            "volley"
+          ]
+        },
+        {
+          "id": "ag4",
+          "name": {
+            "zh": "塔主之层",
+            "en": "Lord Floor"
+          },
+          "bpm": 98,
+          "lineup": [
+            "wraith"
+          ],
+          "boss": true
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "id": "bell-foundry",
+      "difficulty": "normal",
+      "name": {
+        "zh": "钟炉厂",
+        "en": "Bell Foundry"
+      },
+      "hpScale": 1.15,
+      "dmgScale": 1.15,
+      "syncopationChance": 0.1,
+      "perfectMs": 78,
+      "goodMs": 86,
+      "floors": [
+        {
+          "id": "bf1",
+          "name": {
+            "zh": "第一层",
+            "en": "Floor 1"
+          },
+          "bpm": 104,
+          "lineup": [
+            "stab",
+            "slash"
+          ]
+        },
+        {
+          "id": "bf2",
+          "name": {
+            "zh": "第二层",
+            "en": "Floor 2"
+          },
+          "bpm": 106,
+          "lineup": [
+            "slam",
+            "stab"
+          ]
+        },
+        {
+          "id": "bf3",
+          "name": {
+            "zh": "第三层",
+            "en": "Floor 3"
+          },
+          "bpm": 108,
+          "lineup": [
+            "volley",
+            "hex"
+          ]
+        },
+        {
+          "id": "bf4",
+          "name": {
+            "zh": "塔主之层",
+            "en": "Lord Floor"
+          },
+          "bpm": 110,
+          "lineup": [
+            "wraith"
+          ],
+          "boss": true
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "id": "crimson-court",
+      "difficulty": "normal",
+      "name": {
+        "zh": "绯红廷",
+        "en": "Crimson Court"
+      },
+      "hpScale": 1.3,
+      "dmgScale": 1.3,
+      "syncopationChance": 0.18,
+      "perfectMs": 72,
+      "goodMs": 76,
+      "floors": [
+        {
+          "id": "cc1",
+          "name": {
+            "zh": "第一层",
+            "en": "Floor 1"
+          },
+          "bpm": 118,
+          "lineup": [
+            "slash",
+            "stab",
+            "volley"
+          ]
+        },
+        {
+          "id": "cc2",
+          "name": {
+            "zh": "第二层",
+            "en": "Floor 2"
+          },
+          "bpm": 120,
+          "lineup": [
+            "slam",
+            "hex"
+          ]
+        },
+        {
+          "id": "cc3",
+          "name": {
+            "zh": "第三层",
+            "en": "Floor 3"
+          },
+          "bpm": 122,
+          "lineup": [
+            "stab",
+            "hex",
+            "volley"
+          ]
+        },
+        {
+          "id": "cc4",
+          "name": {
+            "zh": "塔主之层",
+            "en": "Lord Floor"
+          },
+          "bpm": 124,
+          "lineup": [
+            "wraith"
+          ],
+          "boss": true
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "id": "clockwork-spire",
+      "difficulty": "hard",
+      "name": {
+        "zh": "发条尖塔",
+        "en": "Clockwork Spire"
+      },
+      "hpScale": 1.5,
+      "dmgScale": 1.45,
+      "syncopationChance": 0.26,
+      "perfectMs": 58,
+      "goodMs": 56,
+      "floors": [
+        {
+          "id": "cs1",
+          "name": {
+            "zh": "第一层",
+            "en": "Floor 1"
+          },
+          "bpm": 134,
+          "lineup": [
+            "stab",
+            "slash",
+            "slam"
+          ]
+        },
+        {
+          "id": "cs2",
+          "name": {
+            "zh": "第二层",
+            "en": "Floor 2"
+          },
+          "bpm": 136,
+          "lineup": [
+            "hex",
+            "volley",
+            "stab"
+          ]
+        },
+        {
+          "id": "cs3",
+          "name": {
+            "zh": "第三层",
+            "en": "Floor 3"
+          },
+          "bpm": 138,
+          "lineup": [
+            "slash",
+            "slam",
+            "hex"
+          ]
+        },
+        {
+          "id": "cs4",
+          "name": {
+            "zh": "塔主之层",
+            "en": "Lord Floor"
+          },
+          "bpm": 140,
+          "lineup": [
+            "wraith"
+          ],
+          "boss": true
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "id": "obsidian-crown",
+      "difficulty": "elite",
+      "name": {
+        "zh": "黑曜王冠",
+        "en": "Obsidian Crown"
+      },
+      "hpScale": 1.7,
+      "dmgScale": 1.6,
+      "syncopationChance": 0.34,
+      "perfectMs": 55,
+      "goodMs": 56,
+      "floors": [
+        {
+          "id": "oc1",
+          "name": {
+            "zh": "第一层",
+            "en": "Floor 1"
+          },
+          "bpm": 146,
+          "lineup": [
+            "stab",
+            "hex",
+            "slash"
+          ]
+        },
+        {
+          "id": "oc2",
+          "name": {
+            "zh": "第二层",
+            "en": "Floor 2"
+          },
+          "bpm": 148,
+          "lineup": [
+            "slam",
+            "stab",
+            "volley"
+          ]
+        },
+        {
+          "id": "oc3",
+          "name": {
+            "zh": "第三层",
+            "en": "Floor 3"
+          },
+          "bpm": 150,
+          "lineup": [
+            "hex",
+            "slam",
+            "stab"
+          ]
+        },
+        {
+          "id": "oc4",
+          "name": {
+            "zh": "塔主之层",
+            "en": "Lord Floor"
+          },
+          "bpm": 150,
+          "lineup": [
+            "wraith"
+          ],
+          "boss": true
+        }
+      ]
+    }
+  ]
+};
+(function(){
+"use strict";
+/* ===== 01-core.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §1  CORE — platform contract, config access, storage, viewport, math
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Host contract (per platform spec §9):
+     window.gameConfig  — get/set of all runtime parameters (game_config.json)
+     window.lib.getAsset(assetId) — dynamic resource loading
+     bridge.viewport.getSafeArea() — safe-area insets
+     bridge.storage — cross-device key/value store
+   Every one of these is optional at runtime: the package must stay fully playable
+   offline in a bare WebView, so each call site has a local fallback.            */
+
+function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+
+function deepMerge(base, over) {
+  var out = {};
+  var k;
+  if (isObj(base)) { for (k in base) { if (Object.prototype.hasOwnProperty.call(base, k)) out[k] = base[k]; } }
+  if (isObj(over)) {
+    for (k in over) {
+      if (!Object.prototype.hasOwnProperty.call(over, k)) continue;
+      out[k] = (isObj(out[k]) && isObj(over[k])) ? deepMerge(out[k], over[k]) : over[k];
+    }
+  }
+  return out;
+}
+
+/* The object below is emitted at build time from game_config.json (see
+   build_h5_rhythmsteel.py) — it is not authored here, so every business value
+   lives in exactly one place and nothing is hardcoded in the game code. */
+var BUILTIN_CONFIG = window.__RHYTHM_BUILTIN_CONFIG__ || {};
+try { delete window.__RHYTHM_BUILTIN_CONFIG__; } catch (e) { /* leave it */ }
+
+var HOST_CONFIG = isObj(window.gameConfig) ? window.gameConfig : null;
+var CONFIG = deepMerge(BUILTIN_CONFIG, HOST_CONFIG);
+
+/* get/set accessors so operational tuning can be driven through the documented
+   window.gameConfig object (dotted path, e.g. gameConfig.get('combat.playerHp')). */
+function cfgGet(path, dflt) {
+  var cur = CONFIG;
+  var parts = String(path).split('.');
+  for (var i = 0; i < parts.length; i += 1) {
+    if (!isObj(cur) || !(parts[i] in cur)) return dflt;
+    cur = cur[parts[i]];
+  }
+  return cur === undefined ? dflt : cur;
+}
+function cfgSet(path, value) {
+  var parts = String(path).split('.');
+  var cur = CONFIG;
+  for (var i = 0; i < parts.length - 1; i += 1) {
+    if (!isObj(cur[parts[i]])) cur[parts[i]] = {};
+    cur = cur[parts[i]];
+  }
+  cur[parts[parts.length - 1]] = value;
+  return value;
+}
+
+window.gameConfig = CONFIG;
+/* Non-enumerable so a config dump stays clean for auditors. */
+try {
+  Object.defineProperty(window.gameConfig, 'get', { value: cfgGet, enumerable: false });
+  Object.defineProperty(window.gameConfig, 'set', { value: cfgSet, enumerable: false });
+  Object.defineProperty(window.gameConfig, 'source', { value: 'game_config.json', enumerable: false });
+} catch (e) { /* frozen host object: keep plain access */ }
+
+/* Late override: a served build can refine parameters from the sidecar file
+   without a rebuild. Host-provided values keep priority. */
+function refreshConfigFromSidecar() {
+  try {
+    if (typeof fetch !== 'function') return;
+    fetch('game_config.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!isObj(j)) return;
+        var host = isObj(HOST_CONFIG) ? HOST_CONFIG : {};
+        var merged = deepMerge(deepMerge(BUILTIN_CONFIG, j), host);
+        for (var k in merged) {
+          if (Object.prototype.hasOwnProperty.call(merged, k)) CONFIG[k] = merged[k];
+        }
+      })
+      .catch(function () { /* offline: built-in values stand */ });
+  } catch (e) { /* no fetch: built-in values stand */ }
+}
+
+/* ── math ────────────────────────────────────────────────────────────────── */
+var TAU = Math.PI * 2;
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function easeOutBack(t) {
+  var c1 = 1.70158, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
+
+/* Deterministic 32-bit PRNG — chart generation and relic offers are reproducible
+   from a seed, which is what makes a run replayable and a restart a true reset. */
+function mulberry32(seed) {
+  var a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function fmt(tpl, vars) {
+  var out = String(tpl);
+  if (vars) {
+    for (var k in vars) {
+      if (Object.prototype.hasOwnProperty.call(vars, k)) out = out.split('{' + k + '}').join(String(vars[k]));
+    }
+  }
+  return out;
+}
+
+/* ── storage: bridge.storage when present, local fallback otherwise ─────── */
+var STORE = (function () {
+  var prefix = cfgGet('storage.prefix', 'rhythmsteel_');
+  var keys = cfgGet('storage.keys', {});
+  var maxBytes = cfgGet('storage.maxValueBytes', 262144);
+  var bridge = window.bridge;
+
+  function fullKey(name) { return prefix + (keys[name] || name); }
+
+  function bridgeGet(k) {
+    try {
+      if (bridge && bridge.storage && typeof bridge.storage.getItem === 'function') return bridge.storage.getItem(k);
+      if (bridge && bridge.storage && typeof bridge.storage.get === 'function') return bridge.storage.get(k);
+    } catch (e) { /* fall through */ }
+    return undefined;
+  }
+  function bridgeSet(k, v) {
+    try {
+      if (bridge && bridge.storage && typeof bridge.storage.setItem === 'function') { bridge.storage.setItem(k, v); return true; }
+      if (bridge && bridge.storage && typeof bridge.storage.set === 'function') { bridge.storage.set(k, v); return true; }
+    } catch (e) { /* fall through */ }
+    return false;
+  }
+
+  function get(name, dflt) {
+    var k = fullKey(name);
+    var raw = bridgeGet(k);
+    if (raw === undefined || raw === null || raw === '') {
+      try { raw = window.localStorage.getItem(k); } catch (e) { raw = null; }
+    }
+    if (raw === undefined || raw === null || raw === '') return dflt;
+    try { return JSON.parse(raw); } catch (e) { return typeof raw === 'string' ? raw : dflt; }
+  }
+
+  function set(name, value) {
+    var k = fullKey(name);
+    var raw;
+    try { raw = JSON.stringify(value); } catch (e) { return false; }
+    /* Platform quota: one key must stay under 256KB. Oversized writes are dropped
+       rather than risking the whole store. */
+    if (raw.length > maxBytes) return false;
+    if (bridgeSet(k, raw)) return true;
+    try { window.localStorage.setItem(k, raw); return true; } catch (e) { return false; }
+  }
+
+  return { get: get, set: set, key: fullKey };
+})();
+
+/* ── viewport / safe area / stage layout ────────────────────────────────── */
+function readSafeArea() {
+  var out = { top: 0, right: 0, bottom: 0, left: 0, known: false };
+  try {
+    var b = window.bridge;
+    if (b && b.viewport && typeof b.viewport.getSafeArea === 'function') {
+      var sa = b.viewport.getSafeArea();
+      if (isObj(sa)) {
+        out.top = Number(sa.top) || 0;
+        out.right = Number(sa.right) || 0;
+        out.bottom = Number(sa.bottom) || 0;
+        out.left = Number(sa.left) || 0;
+        /* Some hosts report a full rect instead of insets. */
+        if (sa.height && sa.y !== undefined && !sa.top && !sa.bottom) {
+          out.top = Number(sa.y) || 0;
+          out.bottom = Math.max(0, (Number(window.innerHeight) || 0) - (Number(sa.y) + Number(sa.height)));
+        }
+        out.known = true;
+      }
+    }
+  } catch (e) { /* host without the bridge: treat as no insets */ }
+  return out;
+}
+
+/* Probing CSS env() insets needs a real element; done once at boot. */
+function cssEnvInsets() {
+  var out = { top: 0, right: 0, bottom: 0, left: 0 };
+  try {
+    var probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;' +
+      'padding-top:env(safe-area-inset-top);padding-right:env(safe-area-inset-right);' +
+      'padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left);';
+    document.body.appendChild(probe);
+    var cs = window.getComputedStyle(probe);
+    out.top = parseFloat(cs.paddingTop) || 0;
+    out.right = parseFloat(cs.paddingRight) || 0;
+    out.bottom = parseFloat(cs.paddingBottom) || 0;
+    out.left = parseFloat(cs.paddingLeft) || 0;
+    document.body.removeChild(probe);
+  } catch (e) { /* keep zeros */ }
+  return out;
+}
+
+var LAY = {
+  DW: cfgGet('viewport.designWidth', 402),
+  DH: cfgGet('viewport.designHeight', 619),
+  scale: 1, stageX: 0, stageY: 0, stageW: 402, stageH: 619,
+  contentTop: 0, contentBottom: 0, contentLeft: 0, contentRight: 0,
+  corner: cfgGet('viewport.cornerClearPx', 26),
+  safe: { top: 0, right: 0, bottom: 0, left: 0 }
+};
+
+function relayout() {
+  var vw = Math.max(1, window.innerWidth || 1);
+  var vh = Math.max(1, window.innerHeight || 1);
+  var scale = Math.min(vw / LAY.DW, vh / LAY.DH);
+  LAY.scale = scale;
+  LAY.stageW = LAY.DW * scale;
+  LAY.stageH = LAY.DH * scale;
+  LAY.stageX = (vw - LAY.stageW) / 2;
+  LAY.stageY = (vh - LAY.stageH) / 2;
+
+  var hostSa = readSafeArea();
+  var cssSa = hostSa.known ? { top: 0, right: 0, bottom: 0, left: 0 } : cssEnvInsets();
+  LAY.safe = {
+    top: hostSa.top || cssSa.top,
+    right: Math.max(hostSa.right || 0, cssSa.right),
+    bottom: Math.max(hostSa.bottom || 0, cssSa.bottom),
+    left: Math.max(hostSa.left || 0, cssSa.left)
+  };
+
+  /* Insets are viewport-relative; only the part that eats into the stage counts. */
+  function inside(px, origin, span) { return clamp((px - origin) / scale, 0, span); }
+  var gTop = LAY.DH * cfgGet('viewport.guardTopPct', 0.05);
+  var gBottom = LAY.DH * cfgGet('viewport.guardBottomPct', 0.05);
+  var sTop = inside(LAY.safe.top, LAY.stageY, LAY.DH);
+  var sBottom = inside(LAY.safe.bottom, LAY.stageY, LAY.DH);
+  var sLeft = inside(LAY.safe.left, LAY.stageX, LAY.DW);
+  var sRight = inside(LAY.safe.right, LAY.stageX, LAY.DW);
+
+  /* Corner clearance: rounded display corners must never host a tap target, so the
+     side margin is the larger of the base gutter, the safe inset and half the corner radius. */
+  var base = 16;
+  LAY.contentTop = gTop + sTop;
+  LAY.contentBottom = LAY.DH - gBottom - sBottom;
+  LAY.contentLeft = Math.max(base + sLeft, LAY.corner * 0.5);
+  LAY.contentRight = LAY.DW - Math.max(base + sRight, LAY.corner * 0.5);
+
+  var canvas = document.getElementById('stage');
+  var dpr = effectivePixelRatio();
+  canvas.width = Math.round(vw * dpr);
+  canvas.height = Math.round(vh * dpr);
+  canvas.style.width = vw + 'px';
+  canvas.style.height = vh + 'px';
+  CTX = canvas.getContext('2d');
+  CTX.setTransform(dpr, 0, 0, dpr, 0, 0);
+  /* Pixel art rule: never smooth when blitting integer-upscaled sprites. */
+  CTX.imageSmoothingEnabled = false;
+  VIEW = { vw: vw, vh: vh, dpr: dpr };
+}
+
+/* ── render quality ─────────────────────────────────────────────────────── */
+var QUALITY = {
+  cap: cfgGet('viewport.maxPixelRatio', 3),
+  step: 0,
+  samples: [],
+  frames: 0
+};
+
+function effectivePixelRatio() {
+  return Math.min(window.devicePixelRatio || 1, QUALITY.cap);
+}
+
+function medianOf(samples) {
+  if (!samples.length) return 0;
+  var s = samples.slice().sort(function (a, b) { return a - b; });
+  return s[Math.floor(s.length / 2)];
+}
+
+/** True when a sustained median frame time has blown the budget. */
+function shouldDowngrade(samples) {
+  var c = cfgGet('viewport.adaptiveQuality', {});
+  if (c.enabled === false) return false;
+  if (samples.length < (c.minFrames || 90)) return false;
+  return medianOf(samples) > (c.slowFrameMs || 22);
+}
+
+/** Drop one quality step (never below the last configured cap). */
+function applyQualityStep() {
+  var steps = cfgGet('viewport.adaptiveQuality.steps', [2, 1.5]);
+  if (QUALITY.step >= steps.length) return false;
+  QUALITY.cap = steps[QUALITY.step];
+  QUALITY.step += 1;
+  QUALITY.samples = [];
+  QUALITY.frames = 0;
+  relayout();
+  resetDeco();
+  return true;
+}
+
+function sampleFrame(ms) {
+  var c = cfgGet('viewport.adaptiveQuality', {});
+  var max = c.sampleFrames || 60;
+  QUALITY.samples.push(ms);
+  if (QUALITY.samples.length > max) QUALITY.samples.shift();
+  QUALITY.frames += 1;
+  if (QUALITY.frames % (c.checkEvery || 30) === 0 && shouldDowngrade(QUALITY.samples)) {
+    applyQualityStep();
+  }
+}
+
+/* Design units -> CSS px (the only conversion the drawing code needs). */
+function sx(x) { return LAY.stageX + x * LAY.scale; }
+function sy(y) { return LAY.stageY + y * LAY.scale; }
+/* CSS px -> design units (input). */
+function ux(px) { return (px - LAY.stageX) / LAY.scale; }
+function uy(py) { return (py - LAY.stageY) / LAY.scale; }
+
+var CTX = null;
+var VIEW = { vw: 402, vh: 619, dpr: 1 };
+
+
+/* ===== 02-i18n.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §2  I18N — every visible string, zh + en, English is the default and the
+        fallback locale (platform rule A-8.3)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+var DICT = {
+  'game.title': { zh: '节奏弹反', en: 'Rhythm Steel' },
+  'game.subtitle': { zh: '敌人的出招就是乐谱', en: 'Every attack is the chart' },
+
+  'home.tagline': { zh: '听鼓点 · 弹反 · 反击', en: 'Hear the beat. Parry. Strike.' },
+  'home.play': { zh: '开 始', en: 'DUEL' },
+  'home.rules': { zh: '玩法', en: 'Rules' },
+  'home.about': { zh: '关于', en: 'About' },
+  'home.lang': { zh: 'EN', en: '中' },
+  'home.tier': { zh: '高塔', en: 'Tower' },
+  'home.best': { zh: '最高分 {n}', en: 'Best {n}' },
+  'home.cleared': { zh: '已登顶 {n}/{m}', en: 'Cleared {n}/{m}' },
+  'home.weapon': { zh: '武器', en: 'Weapon' },
+  'home.stats.runs': { zh: '决斗 {n} 场', en: '{n} duels' },
+  'home.stats.none': { zh: '还没有战绩', en: 'No duels yet' },
+  'home.locked': { zh: '先登顶上一座塔', en: 'Clear the previous tower first' },
+
+  'hud.floor': { zh: '第 {n}/{m} 层', en: 'FLOOR {n}/{m}' },
+  'hud.hp': { zh: '生命', en: 'HP' },
+  'hud.combo': { zh: '{n} 连击', en: '{n} COMBO' },
+  'hud.score': { zh: '分数', en: 'SCORE' },
+  'hud.pause': { zh: '暂停', en: 'Pause' },
+  'hud.boss': { zh: '塔 主', en: 'LORD' },
+
+  'play.hint.tap': { zh: '在节拍上轻触屏幕 = 弹反', en: 'Tap ON the beat to parry' },
+  'play.hint.counter': { zh: '敌人硬直时轻触 = 反击', en: 'Tap while the foe staggers to counter' },
+  'play.hint.swipe': { zh: '滑动 = 闪避（短暂无敌）', en: 'Swipe to dodge (brief i-frames)' },
+  'play.countin': { zh: '听好节拍…', en: 'Feel the beat...' },
+  'play.paused': { zh: '已暂停', en: 'Paused' },
+  'play.resume': { zh: '继续', en: 'Resume' },
+  'play.restart': { zh: '重开本局', en: 'Restart run' },
+  'play.quit': { zh: '退出到首页', en: 'Quit to home' },
+  'play.quit.hint': { zh: '本局进度不会保存', en: 'Run progress will not be saved' },
+  'play.relic.title': { zh: '选择一件圣物', en: 'Choose a relic' },
+  'play.relic.hint': { zh: '三选一，纯参数强化', en: 'Pick one of three' },
+
+  'judge.perfect': { zh: '完美', en: 'PERFECT' },
+  'judge.good': { zh: '良好', en: 'GOOD' },
+  'judge.miss': { zh: '失误', en: 'MISS' },
+  'judge.counter': { zh: '反击', en: 'COUNTER' },
+  'judge.dodge': { zh: '闪避', en: 'DODGE' },
+
+  'brief.tier': { zh: '{n} 号塔 · 第 {f} 层', en: 'TOWER {n} · FLOOR {f}' },
+  'brief.go': { zh: '开始', en: 'GO' },
+  'brief.tap': { zh: '点击开始', en: 'Tap to start' },
+
+  'result.clear': { zh: '登顶成功', en: 'TOWER CLEARED' },
+  'result.fall': { zh: '骑士倒下', en: 'KNIGHT DOWN' },
+  'result.reason.clear': { zh: '塔主的节拍被你终结了', en: 'You ended the rhythm of the lord' },
+  'result.reason.hp': { zh: '漏掉的攻击终究落了下来', en: 'Too many strikes landed' },
+  'result.floor': { zh: '到达层数', en: 'Floor reached' },
+  'result.score': { zh: '得分', en: 'SCORE' },
+  'result.stat.combo': { zh: '最高连击', en: 'Best combo' },
+  'result.stat.perfect': { zh: '完美率', en: 'Perfect rate' },
+  'result.stat.parries': { zh: '弹反 {n}', en: '{n} parries' },
+  'result.best': { zh: '历史最佳 {n}', en: 'Best ever {n}' },
+  'result.newbest': { zh: '新纪录！', en: 'NEW RECORD!' },
+  'result.retry': { zh: '再战一场', en: 'RETRY' },
+  'result.next': { zh: '下一座塔', en: 'NEXT TOWER' },
+  'result.home': { zh: '返回首页', en: 'Home' },
+  'result.tapretry': { zh: '点击任意位置重试', en: 'Tap anywhere to retry' },
+  'result.unlocked': { zh: '已解锁 {name}', en: '{name} unlocked' },
+
+  'rules.title': { zh: '玩法说明', en: 'How to Play' },
+  'rules.goal.h': { zh: '目标', en: 'Goal' },
+  'rules.goal.b': { zh: '登上黑曜石高塔：每座塔有四层，前三层是精英怪，顶层是塔主。生命归零即决斗失败。', en: 'Climb the obsidian tower: three floors of elites, then the lord. When your HP hits zero the duel is over.' },
+  'rules.beat.h': { zh: '节拍即真相', en: 'Beat is truth' },
+  'rules.beat.b': { zh: '敌人的每一次攻击都落在鼓点上，出招前的脉冲就是预警。看视觉脉冲（静音也可玩），卡在攻击命中的那一拍轻触屏幕。', en: 'Every enemy strike lands on the beat, and its pulse is the warning. Watch the pulses (playable muted) and tap exactly on the strike.' },
+  'rules.judge.h': { zh: '三档判定', en: 'Three judgements' },
+  'rules.judge.b': { zh: 'Perfect：弹反成功并打开敌人硬直。Good：弹反成功但敌人不硬直。Miss：攻击落地，扣血并断连击。', en: 'Perfect negates the strike AND staggers the foe. Good negates it without a stagger. Miss: the strike lands, you lose HP and your combo.' },
+  'rules.counter.h': { zh: '硬直反击', en: 'Counter on stagger' },
+  'rules.counter.b': { zh: '敌人硬直期间，轻触任意处反击。硬直结束前打完伤害，节奏就永远是你的。', en: 'While the foe staggers, tap to counter. Land your damage before the stagger ends.' },
+  'rules.dodge.h': { zh: '闪避', en: 'Dodge' },
+  'rules.dodge.b': { zh: '向任意方向滑动=闪避，获得短暂无敌帧。被多重攻击围攻时，滑走比硬拼更稳。', en: 'Swipe any direction to dodge with brief invincibility. When the chart gets dense, slipping away beats gambling.' },
+  'rules.relic.h': { zh: '圣物与武器', en: 'Relics and weapons' },
+  'rules.relic.b': { zh: '每清一层从三件圣物中选一件（纯参数强化）；首页可换三种武器（判定窗口与威力的取舍）。', en: 'Pick one of three relics after each floor (pure stat boosts); swap weapons on the title screen (window vs power trade-offs).' },
+  'rules.tip': { zh: '提示：前 60 秒内一定能打出第一个 Perfect——第一层谱面全部落在正拍上。', en: 'Tip: your first Perfect lands within 60 seconds - floor 1 charts sit squarely on the beat.' },
+  'rules.back': { zh: '返 回', en: 'BACK' },
+
+  'about.title': { zh: '关于', en: 'About' },
+  'about.version': { zh: '版本 {v}', en: 'Version {v}' },
+  'about.original.h': { zh: '原创声明', en: 'Original work' },
+  'about.original.b': { zh: '本游戏的玩法规则、代码、像素美术与音频均为独立创作：谱面由敌人行为数据程序化生成，画面由 Canvas 实时绘制，音效由 Web Audio 实时合成，未使用任何第三方素材。', en: 'Game rules, code, pixel art and audio are independently created. Charts are generated from enemy behaviour data, all visuals are drawn live on Canvas and all sound is synthesised with Web Audio. No third-party assets are used.' },
+  'about.offline.h': { zh: '离线可玩', en: 'Plays offline' },
+  'about.offline.b': { zh: '本包为单机版本，不含任何联网功能，全部进度保存在本机。', en: 'This is a single-player build with no networking of any kind; all progress stays on this device.' },
+  'about.save.h': { zh: '本地数据', en: 'Local data' },
+  'about.save.b': { zh: '仅保存语言、最高分、已登顶塔数与武器偏好，占用极小，可在下方清空。', en: 'Only language, best score, cleared towers and the weapon choice are stored. Wipe them below.' },
+  'about.wipe': { zh: '清空本地数据', en: 'Erase local data' },
+  'about.wiped': { zh: '已清空', en: 'Erased' },
+  'about.back': { zh: '返 回', en: 'BACK' },
+
+  'agree.title': { zh: '用户协议', en: 'User Agreement' },
+  'agree.body1': { zh: '欢迎游玩《节奏弹反》。本游戏为单机休闲作品，不设账号、不含内购，也不收集任何个人信息。', en: 'Welcome to Rhythm Steel. This is an offline casual game: no accounts, no in-app purchases, and no personal information is collected.' },
+  'agree.body2': { zh: '游戏进度、语言与武器偏好仅保存在你的设备本地，卸载后即被清除。', en: 'Progress, language and weapon preference are stored only on your device and are removed when the app is uninstalled.' },
+  'agree.body3': { zh: '游戏中的全部美术、音效、文案与代码均为原创，受著作权保护，请勿擅自提取或再分发。', en: 'All art, audio, text and code in this game are original works protected by copyright. Please do not extract or redistribute them.' },
+  'agree.body4': { zh: '请合理安排游戏时间，注意休息。', en: 'Please play in moderation and take regular breaks.' },
+  'agree.ok': { zh: '同 意', en: 'AGREE' },
+
+  'unit.sec': { zh: '{n} 秒', en: '{n}s' },
+  'unit.percent': { zh: '{n}%', en: '{n}%' }
+};
+
+var LANGS = cfgGet('locale.supported', ['zh', 'en']);
+var FALLBACK_LANG = cfgGet('locale.fallback', 'en');
+/* English is the default interface, not merely the fallback: the package opens in
+   English for everyone and only changes when a player picks a language. Set
+   locale.followSystem = true in game_config.json to start zh devices in Chinese. */
+var FOLLOW_SYSTEM = cfgGet('locale.followSystem', false) === true;
+var _lang = null;
+
+function detectLang() {
+  if (!FOLLOW_SYSTEM) return FALLBACK_LANG;
+  var tag = '';
+  try { tag = String((window.navigator && (window.navigator.language || window.navigator.userLanguage)) || ''); } catch (e) { tag = ''; }
+  if (/^zh\b/i.test(tag)) return LANGS.indexOf('zh') >= 0 ? 'zh' : FALLBACK_LANG;
+  /* Any locale we do not localise falls back to English, as the platform requires. */
+  return FALLBACK_LANG;
+}
+
+function getLang() {
+  if (_lang && LANGS.indexOf(_lang) >= 0) return _lang;
+  var saved = STORE.get('lang', '');
+  if (typeof saved === 'string' && LANGS.indexOf(saved) >= 0) return saved;
+  return detectLang();
+}
+
+function setLang(lang) {
+  if (LANGS.indexOf(lang) < 0) return false;
+  _lang = lang;
+  STORE.set('lang', lang);
+  try {
+    var title = tr('game.title');
+    if (document && document.title !== undefined) document.title = title;
+  } catch (e) { /* no document: ignore */ }
+  return true;
+}
+
+/* Lookup never throws: a missing key echoes itself so a gap cannot blank the UI. */
+function tr(key, vars) {
+  var entry = DICT[key];
+  var lang = getLang();
+  var text;
+  if (!entry) text = key;
+  else text = entry[lang] || entry[FALLBACK_LANG] || entry.zh || key;
+  return vars ? fmt(text, vars) : text;
+}
+
+/* Tier, floor, enemy, weapon and relic names live in game_config.json
+   (operational content belongs with the other tunables), so they are resolved
+   through the same locale rules. */
+function pickLocale(obj, dflt) {
+  if (obj === null || obj === undefined) return dflt;
+  if (typeof obj === 'string') return obj;
+  var lang = getLang();
+  return obj[lang] || obj[FALLBACK_LANG] || obj.en || obj.zh || dflt;
+}
+
+
+/* ===== 03-assets.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §3  ASSETS — window.lib.getAsset(assetId) pipeline with local fallbacks
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Mirrors asset_map.json (ids are the contract; the map file is the auditable copy).
+   Binary payload shipped: the store icon, the store cover and one grain texture.
+   Everything else the game shows is generated procedurally, so it has no url. */
+var ASSET_IDS = {
+  icon: { url: 'icon.png', type: 'image' },
+  poster: { url: 'cover/poster.jpg', type: 'image' },
+  grain: { url: 'assets/grain.png', type: 'image' },
+  knight_set: { url: null, type: 'image' },
+  enemy_set: { url: null, type: 'image' },
+  arena_skin: { url: null, type: 'image' },
+  fx_parry: { url: null, type: 'animation' },
+  fx_counter: { url: null, type: 'animation' },
+  sfx_beat: { url: null, type: 'audio' },
+  sfx_parry: { url: null, type: 'audio' },
+  sfx_counter: { url: null, type: 'audio' },
+  sfx_dodge: { url: null, type: 'audio' }
+};
+
+var ASSETS = {
+  images: {},          /* id -> HTMLImageElement (only when actually usable) */
+  resolved: {},        /* id -> 'host' | 'local' | 'procedural' | 'missing' */
+  requested: [],       /* every id the game asked for */
+  calls: [],           /* ids handed to window.lib.getAsset (empty without the host API) */
+  host: !!(window.lib && typeof window.lib.getAsset === 'function'),
+  ready: null
+};
+
+/* The host API is deliberately unspecified beyond its name, so accept whatever
+   shape it returns: a promise, a URL string, a descriptor or a live element. */
+function hostGetAsset(id) {
+  ASSETS.calls.push(id);
+  try {
+    if (!window.lib || typeof window.lib.getAsset !== 'function') return null;
+    return window.lib.getAsset(id);
+  } catch (e) {
+    return null;
+  }
+}
+
+function loadImageUrl(url) {
+  return new Promise(function (resolve) {
+    if (!url) { resolve(null); return; }
+    var img = new Image();
+    /* Only remote (cross-origin) sources need the anonymous flag; setting it on a
+       relative url can break a plain file:// load, so it is conditional. */
+    if (/^https?:/i.test(url)) img.crossOrigin = 'anonymous';
+    img.onload = function () { resolve(img); };
+    img.onerror = function () { resolve(null); };
+    img.src = url;
+  });
+}
+
+function imageFromValue(value) {
+  return new Promise(function (resolve) {
+    if (!value) { resolve(null); return; }
+    if (typeof value === 'string') { loadImageUrl(value).then(resolve); return; }
+    if (typeof value.then === 'function') {
+      value.then(function (v) { imageFromValue(v).then(resolve); }, function () { resolve(null); });
+      return;
+    }
+    if (typeof Image !== 'undefined' && value instanceof Image) { resolve(value); return; }
+    if (value.image && typeof value.image === 'object') { imageFromValue(value.image).then(resolve); return; }
+    if (typeof value.src === 'string') { loadImageUrl(value.src).then(resolve); return; }
+    if (typeof value.url === 'string') { loadImageUrl(value.url).then(resolve); return; }
+    if (typeof value.path === 'string') { loadImageUrl(value.path).then(resolve); return; }
+    resolve(null);
+  });
+}
+
+function requestAsset(id) {
+  var spec = ASSET_IDS[id] || {};
+  ASSETS.requested.push(id);
+  var viaHost = null;
+  if (ASSETS.host) {
+    var raw = hostGetAsset(id);
+    if (raw !== null && raw !== undefined) {
+      viaHost = imageFromValue(raw).then(function (img) { return img ? { img: img, from: 'host' } : null; });
+    }
+  }
+  var chain = viaHost || Promise.resolve(null);
+  return chain.then(function (hit) {
+    if (hit) return hit;
+    return loadImageUrl(spec.url).then(function (img) { return img ? { img: img, from: 'local' } : null; });
+  }).then(function (hit) {
+    if (hit) {
+      ASSETS.images[id] = hit.img;
+      ASSETS.resolved[id] = hit.from;
+    } else {
+      ASSETS.resolved[id] = spec.url ? 'missing' : 'procedural';
+    }
+    return ASSETS.images[id] || null;
+  });
+}
+
+/* Every declared asset is requested through the platform API at boot, so the
+   documented call happens for the whole manifest - not just the files we ship. */
+function loadAssets() {
+  var ids = [];
+  for (var k in ASSET_IDS) { if (Object.prototype.hasOwnProperty.call(ASSET_IDS, k)) ids.push(k); }
+  ASSETS.ready = Promise.all(ids.map(requestAsset));
+  return ASSETS.ready;
+}
+
+function assetImage(id) { return ASSETS.images[id] || null; }
+
+
+/* ===== 04-theme.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §4  THEME — the palettes are data, not code (art bible: <=16 colours a screen)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+var THEMES = cfgGet('themes', []);
+var DEFAULT_THEME = cfgGet('defaultTheme', 'obsidian');
+var _themeId = null;
+
+function themeIds() {
+  var out = [];
+  for (var i = 0; i < THEMES.length; i += 1) out.push(THEMES[i].id);
+  return out;
+}
+
+function getThemeId() {
+  if (_themeId) return _themeId;
+  return DEFAULT_THEME;
+}
+
+function setThemeId(id) {
+  if (themeIds().indexOf(id) < 0) return false;
+  _themeId = id;
+  return true;
+}
+
+function T() {
+  var id = _themeId || DEFAULT_THEME;
+  for (var i = 0; i < THEMES.length; i += 1) { if (THEMES[i].id === id) return THEMES[i]; }
+  return THEMES[0];
+}
+
+/* Palette for the pixel sprites: theme.palette is the <=16 colour index table;
+   sprite maps reference colours by one hex digit each. */
+function paletteColor(i) {
+  var pal = T().palette;
+  var c = pal[i] || pal[0];
+  return c;
+}
+
+function themeName(theme) {
+  if (!theme) return '';
+  return pickLocale(theme.name, theme.id);
+}
+
+function tierName(def) { return def ? pickLocale(def.name, def.id) : ''; }
+function floorName(def) { return def ? pickLocale(def.name, def.id) : ''; }
+function enemyName(id) {
+  var e = (cfgGet('enemies', {}) || {})[id];
+  return e ? pickLocale(e.name, id) : id;
+}
+function weaponName(id) {
+  var w = weaponDef(id);
+  return w ? pickLocale(w.name, id) : id;
+}
+function weaponTeach(id) {
+  var w = weaponDef(id);
+  return w ? pickLocale(w.teach, '') : '';
+}
+function weaponDef(id) {
+  var list = cfgGet('weapons', []);
+  for (var i = 0; i < list.length; i += 1) { if (list[i].id === id) return list[i]; }
+  return list[0] || null;
+}
+function weaponIds() {
+  var out = [];
+  var list = cfgGet('weapons', []);
+  for (var i = 0; i < list.length; i += 1) out.push(list[i].id);
+  return out;
+}
+function relicDef(id) {
+  var list = cfgGet('relics', []);
+  for (var i = 0; i < list.length; i += 1) { if (list[i].id === id) return list[i]; }
+  return null;
+}
+
+/* The active weapon is a run-level choice with real judgement consequences, so it
+   is validated the same way the locale is: an unknown id falls back to the default. */
+var _weaponId = null;
+function getWeaponId() {
+  if (_weaponId) return _weaponId;
+  var saved = STORE.get('weapon', '');
+  if (typeof saved === 'string' && weaponIds().indexOf(saved) >= 0) return saved;
+  return cfgGet('defaultWeapon', 'blade');
+}
+function setWeaponId(id) {
+  if (weaponIds().indexOf(id) < 0) return false;
+  _weaponId = id;
+  STORE.set('weapon', id);
+  return true;
+}
+
+
+/* ===== 05-audio.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §5  AUDIO — every sound is synthesised with Web Audio, so no wav/ogg ships.
+        Two halves:
+          SFX — one-shot voices (parry bell, counters, damage, UI)
+          MUS — the BEAT CLOCK and the sequencer. Art bible pillar 1
+                ("beat is truth"): judgement is aligned to the audio clock,
+                rendering is only presentation. If no AudioContext can run
+                (kiosk WebView without an audio device), the clock degrades to
+                the performance clock with an explicit re-anchor on switch.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+var SFX = (function () {
+  var ctx = null;
+  var master = null;
+  var enabled = cfgGet('audio.enabled', true);
+  var volume = cfgGet('audio.masterVolume', 0.4);
+  var lastClick = -1;
+
+  function ac() {
+    if (!enabled) return null;
+    try {
+      if (!ctx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+        master = ctx.createGain();
+        master.gain.value = volume;
+        master.connect(ctx.destination);
+      }
+      /* WebViews may start the context suspended until the first interaction. */
+      if (ctx.state === 'suspended' && ctx.resume) { try { ctx.resume(); } catch (e) { /* retried on next gesture */ } }
+      return ctx;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function tone(opts) {
+    var c = ac();
+    if (!c) return;
+    try {
+      var t0 = c.currentTime + (opts.delay || 0);
+      var dur = opts.dur || 0.12;
+      var osc = c.createOscillator();
+      var gain = c.createGain();
+      osc.type = opts.type || 'triangle';
+      osc.frequency.setValueAtTime(opts.freq, t0);
+      if (opts.to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, opts.to), t0 + dur);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, opts.gain || 0.3), t0 + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      var node = osc;
+      if (opts.q) {
+        var bp = c.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = opts.band || opts.freq;
+        bp.Q.value = opts.q;
+        osc.connect(bp);
+        node = bp;
+      }
+      node.connect(gain);
+      gain.connect(master);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    } catch (e) { /* audio is never allowed to break gameplay */ }
+  }
+
+  function noise(opts) {
+    var c = ac();
+    if (!c) return;
+    try {
+      var t0 = c.currentTime + (opts.delay || 0);
+      var dur = opts.dur || 0.08;
+      var len = Math.max(1, Math.floor(c.sampleRate * dur));
+      var buf = c.createBuffer(1, len, c.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < len; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      var src = c.createBufferSource();
+      src.buffer = buf;
+      var f = c.createBiquadFilter();
+      f.type = opts.filter || 'highpass';
+      f.frequency.value = opts.freq || 900;
+      var g = c.createGain();
+      g.gain.value = opts.gain || 0.12;
+      src.connect(f); f.connect(g); g.connect(master);
+      src.start(t0);
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ── the drum kit: kick on the downbeat, hat on the offbeat ────────────── */
+  function kick(gain, delay) {
+    tone({ type: 'sine', freq: 150, to: 46, dur: 0.14, gain: gain || cfgGet('audio.kickVolume', 0.5), delay: delay || 0 });
+  }
+  function hat(gain, delay) {
+    noise({ dur: 0.03, freq: 7000, gain: gain || cfgGet('audio.hatVolume', 0.12), filter: 'highpass', delay: delay || 0 });
+  }
+
+  return {
+    /* sequencer voices (called from the schedule-ahead loop) */
+    kick: kick,
+    hat: hat,
+    /* the enemy's signature刺音: one short buzz when its strike enters telegraph,
+       a harder one when the strike lands */
+    telegraph: function (freq, gain, delay) {
+      tone({ type: 'square', freq: freq, to: freq * 0.92, dur: 0.09, gain: gain || cfgGet('audio.telegraphVolume', 0.22), q: 6, delay: delay || 0 });
+    },
+    strike: function (freq) {
+      tone({ type: 'square', freq: freq * 0.7, to: freq * 0.4, dur: 0.16, gain: 0.3, q: 4 });
+      noise({ dur: 0.08, freq: 2400, gain: 0.14 });
+    },
+    /* Perfect: a metallic bell over the current beat - the reward IS musical */
+    parryPerfect: function () {
+      tone({ type: 'triangle', freq: 1568, dur: 0.30, gain: 0.30, q: 9 });
+      tone({ type: 'sine', freq: 2093, dur: 0.22, gain: 0.14, delay: 0.02 });
+      kick(0.42, 0);
+    },
+    /* Good: a dull deflection */
+    parryGood: function () {
+      tone({ type: 'triangle', freq: 520, to: 300, dur: 0.12, gain: 0.24, q: 3 });
+      noise({ dur: 0.05, freq: 1800, gain: 0.10 });
+    },
+    /* Miss: low-frequency blunt pain */
+    miss: function () {
+      tone({ type: 'sine', freq: 96, to: 50, dur: 0.28, gain: 0.30 });
+    },
+    counter: function () {
+      tone({ type: 'sawtooth', freq: 880, to: 220, dur: 0.12, gain: 0.26, q: 5 });
+      noise({ dur: 0.06, freq: 3200, gain: 0.16 });
+      kick(0.3, 0);
+    },
+    dodge: function () {
+      noise({ dur: 0.16, freq: 1400, gain: 0.14, filter: 'bandpass' });
+    },
+    hurt: function () {
+      tone({ type: 'square', freq: 180, to: 70, dur: 0.24, gain: 0.30 });
+      noise({ dur: 0.14, freq: 500, gain: 0.18, filter: 'lowpass' });
+    },
+    foeDown: function () {
+      tone({ type: 'sawtooth', freq: 220, to: 60, dur: 0.40, gain: 0.24 });
+      noise({ dur: 0.22, freq: 900, gain: 0.16 });
+    },
+    relic: function () {
+      var notes = [523, 659, 784];
+      for (var i = 0; i < notes.length; i += 1) {
+        tone({ type: 'triangle', freq: notes[i], dur: 0.18, gain: 0.18, delay: i * 0.07 });
+      }
+    },
+    win: function () {
+      var notes = [523, 659, 784, 1046, 1318];
+      for (var i = 0; i < notes.length; i += 1) {
+        tone({ type: 'triangle', freq: notes[i], dur: 0.26, gain: 0.22, delay: i * 0.10 });
+      }
+    },
+    lose: function () {
+      tone({ type: 'sine', freq: 130, to: 42, dur: 0.8, gain: 0.30 });
+      tone({ type: 'square', freq: 98, to: 49, dur: 0.7, gain: 0.12, delay: 0.08 });
+    },
+    click: function () {
+      var now = 0;
+      try { now = ctx ? ctx.currentTime : 0; } catch (e) { now = 0; }
+      /* debounce: a UI click storm must not become a beep chord */
+      if (now && now - lastClick < 0.05) return;
+      lastClick = now;
+      tone({ type: 'triangle', freq: 520, dur: 0.05, gain: 0.14 });
+    },
+    /* Called from the first pointer event so the context can start. */
+    unlock: function () { ac(); },
+    setEnabled: function (v) { enabled = !!v; },
+    isEnabled: function () { return enabled; },
+    /* The play scene schedules chart sounds against this context's clock. */
+    time: function () {
+      var c = ctx;
+      if (c && c.state === 'running') return c.currentTime;
+      return -1;
+    }
+  };
+})();
+
+/* ── MUS — the judgement clock + metronome sequencer ────────────────────── */
+var MUS = (function () {
+  var beat = { origin: 0, pos: 0, spb: 60 / 92, kind: 'perf', running: false };
+  var grid = { next: 0, on: false };   /* next half-beat index to schedule */
+  var pausedAt = -1;
+
+  function wallClock() {
+    try { return performance.now() / 1000; } catch (e) { return Date.now() / 1000; }
+  }
+
+  /* The audio clock only counts while the context is RUNNING; anything else
+     (no context, suspended) falls back to the performance clock. The kind is
+     sticky per reading so a switch re-anchors once instead of every frame. */
+  function readClock() {
+    var t = SFX.time();
+    if (t >= 0) return { t: t, kind: 'audio' };
+    return { t: wallClock(), kind: 'perf' };
+  }
+
+  function reanchor(kind, t) {
+    beat.origin = t - beat.pos * beat.spb;
+    beat.kind = kind;
+  }
+
+  return {
+    /* Start a new beat grid. leadSec gives the scheduler a beat of runway. */
+    start: function (bpm, leadSec) {
+      var c = readClock();
+      beat.spb = 60 / (bpm || 92);
+      beat.pos = 0;
+      beat.origin = c.t + (leadSec === undefined ? 0.08 : leadSec);
+      beat.kind = c.kind;
+      beat.running = true;
+      grid.next = 0;
+      grid.on = true;
+      pausedAt = -1;
+    },
+    stop: function () {
+      beat.running = false;
+      grid.on = false;
+    },
+    setPaused: function (on) {
+      if (on) {
+        pausedAt = beat.pos;
+        grid.on = false;
+      } else if (pausedAt >= 0) {
+        /* Resume: re-anchor so the beat continues exactly where it stopped -
+           the audio clock kept running while the game was frozen, so without
+           this the chart would jump forward by the whole pause. */
+        beat.pos = pausedAt;
+        var c = readClock();
+        beat.origin = c.t - beat.pos * beat.spb;
+        beat.kind = c.kind;
+        /* the metronome restarts on the next half-beat boundary */
+        grid.next = Math.ceil((beat.pos * 2 - 0.001)) / 2;
+        if (grid.next < beat.pos) grid.next = beat.pos;
+        grid.on = true;
+        pausedAt = -1;
+      }
+    },
+    /* Called once per frame BEFORE the world step. */
+    tick: function () {
+      if (!beat.running) return beat.pos;
+      var c = readClock();
+      if (c.kind !== beat.kind) reanchor(c.kind, c.t);
+      var pos = (c.t - beat.origin) / beat.spb;
+      if (pausedAt >= 0) return beat.pos;      /* frozen while paused */
+      beat.pos = pos;
+      return beat.pos;
+    },
+    now: function () {
+      return MUS.tick();
+    },
+    /* Where a given beat sits on the active clock, for schedule-ahead audio. */
+    audioTimeOfBeat: function (b) {
+      return beat.origin + b * beat.spb;
+    },
+    secondsPerBeat: function () { return beat.spb; },
+    scheduleGrid: function (aheadSec) {
+      if (!grid.on || !beat.running) return 0;
+      var ahead = aheadSec || cfgGet('audio.scheduleAheadSec', 0.14);
+      var c = readClock();
+      if (c.kind !== 'audio') return 0;      /* nothing to schedule against */
+      var nowT = c.t;
+      var scheduled = 0;
+      var guard = 0;
+      while (guard < 64) {
+        guard += 1;
+        var t = beat.origin + grid.next * beat.spb;
+        if (t >= nowT + ahead) break;
+        if (t >= nowT - 0.02) {
+          var delay = Math.max(0, t - nowT);
+          var down = Math.abs(grid.next - Math.round(grid.next)) < 0.001;
+          if (down) {
+            var bar = Math.round(grid.next) % 4 === 0;
+            SFX.kick(bar ? 0.5 : 0.34, delay);
+            if (bar) SFX.hat(0.08, delay);
+          } else {
+            SFX.hat(0.12, delay);
+          }
+          scheduled += 1;
+        }
+        grid.next += 0.5;
+      }
+      return scheduled;
+    },
+    info: function () {
+      return { pos: beat.pos, spb: beat.spb, kind: beat.kind, running: beat.running, origin: beat.origin };
+    }
+  };
+})();
+
+
+/* ===== 06-combat.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §6  COMBAT — chart generation, parry judgement, counters, relics, scoring.
+        Everything here is a PURE function of (world, inputs, dt, beatNow):
+        no DOM, no audio, no Math.random in any judged path. The scene layer
+        turns the returned event list into particles, hitstop and sound, and
+        the test harness replays the same functions to soak the rules.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── config lookups ─────────────────────────────────────────────────────── */
+function tierDef(index) {
+  var tiers = cfgGet('tiers', []);
+  for (var i = 0; i < tiers.length; i += 1) {
+    if (Number(tiers[i].index) === Number(index)) return tiers[i];
+  }
+  return tiers[0] || null;
+}
+function tierCount() { return (cfgGet('tiers', []) || []).length; }
+function floorCount() { return 4; }
+function enemyDefs() { return cfgGet('enemies', {}) || {}; }
+
+function floorDef(tier, floor) {
+  var t = tierDef(tier);
+  if (!t) return null;
+  var list = t.floors || [];
+  var idx = clamp(Number(floor) || 1, 1, list.length);
+  return list[idx - 1] || null;
+}
+
+/* Effective parry windows: tier base x weapon multipliers x relic boosts.
+   All three sources are config values; the code only multiplies. */
+function parryWindows(tierDef, weapon, mods) {
+  var m = mods || {};
+  var w = weapon || { perfectMul: 1, goodMul: 1 };
+  return {
+    perfectMs: Math.max(1, (Number(tierDef.perfectMs) || 60) * (Number(w.perfectMul) || 1) * (1 + (Number(m.perfectWinMul) || 0))),
+    goodMs: Math.max(1, (Number(tierDef.goodMs) || 60) * (Number(w.goodMul) || 1) * (1 + (Number(m.goodWinMul) || 0)))
+  };
+}
+
+/* ── relic mods (pure parameter modifications, per the design doc) ───────── */
+function newMods() {
+  return {
+    hpMaxAdd: 0, healNow: 0,
+    perfectWinMul: 0, goodWinMul: 0, counterMul: 0, iframesAdd: 0,
+    comboStepSub: 0, scoreMul: 0, comboShield: 0, healOnPerfect: 0
+  };
+}
+function applyRelicMods(mods, relic) {
+  if (!relic || !isObj(relic.mods)) return mods;
+  for (var k in relic.mods) {
+    if (Object.prototype.hasOwnProperty.call(relic.mods, k) && typeof mods[k] === 'number') {
+      mods[k] += Number(relic.mods[k]) || 0;
+    }
+  }
+  return mods;
+}
+
+/* ── run state (carried across the 4 floors of one tower) ───────────────── */
+function newRun(tierIndex, seed, weaponId) {
+  var hp = cfgGet('combat.playerHp', 100);
+  return {
+    tier: Number(tierIndex) || 1,
+    floor: 1,
+    seed: (seed === undefined ? 1 : seed) >>> 0,
+    weaponId: weaponId || getWeaponId(),
+    hp: hp, hpMax: hp,
+    mods: newMods(),
+    relics: [],
+    score: 0,
+    bestCombo: 0,
+    stats: { perfect: 0, good: 0, miss: 0, counters: 0, dodges: 0 }
+  };
+}
+
+/** Offer three distinct relics the run does not own yet (seeded, so a replay
+    of the same run sees the same offers). */
+function relicOffer(run, extraSeed) {
+  var pool = cfgGet('relics', []);
+  var owned = run.relics || [];
+  var avail = [];
+  for (var i = 0; i < pool.length; i += 1) {
+    if (owned.indexOf(pool[i].id) < 0) avail.push(pool[i].id);
+  }
+  var rnd = mulberry32((run.seed ^ (run.floor * 2654435761) ^ (extraSeed || 0)) >>> 0);
+  var out = [];
+  var guard = 0;
+  while (out.length < 3 && avail.length > 0 && guard < 100) {
+    guard += 1;
+    var k = Math.floor(rnd() * avail.length);
+    out.push(avail.splice(k, 1)[0]);
+  }
+  return out;
+}
+
+function chooseRelic(run, id) {
+  var relic = relicDef(id);
+  if (!relic) return false;
+  if ((run.relics || []).indexOf(id) >= 0) return false;
+  run.relics.push(id);
+  applyRelicMods(run.mods, relic);
+  if (run.mods.healNow) run.hp = Math.min(run.hpMax + run.mods.hpMaxAdd, run.hp + run.mods.healNow);
+  return true;
+}
+
+/* ── world construction ─────────────────────────────────────────────────── */
+/* A fresh floor world is built from the tier/floor definition plus a seed.
+   Nothing is carried over from a previous attempt except the explicit run
+   state handed in; this is the single reset point the platform spec asks for. */
+function buildFloorWorld(run, tierIndex, floorIndex) {
+  var tdef = tierDef(tierIndex);
+  var fdef = floorDef(tierIndex, floorIndex);
+  var combat = cfgGet('combat', {});
+  var weapon = weaponDef(run.weaponId) || {};
+  var windows = parryWindows(tdef, weapon, run.mods);
+  var hpMax = run.hpMax + (run.mods.hpMaxAdd || 0);
+  var enemies = enemyDefs();
+
+  var lineup = [];
+  var li;
+  for (li = 0; li < (fdef.lineup || []).length; li += 1) {
+    if (enemies[fdef.lineup[li]]) lineup.push(fdef.lineup[li]);
+  }
+
+  return {
+    tier: Number(tdef.index) || tierIndex,
+    tierDef: tdef,
+    floor: clamp(Number(floorIndex) || 1, 1, floorCount()),
+    fdef: fdef,
+    bpm: Number(fdef.bpm) || 92,
+    seed: run.seed >>> 0,
+    weaponId: run.weaponId,
+    windows: windows,
+    /* beatNow is authoritative (audio clock); time is the simulation clock. */
+    beatNow: 0, time: 0,
+    status: 'fight', reason: '',
+    countInBeats: cfgGet('combat.countInBeats', 4),
+    minTelegraph: cfgGet('combat.minTelegraphBeats', 2),
+    /* player */
+    hp: Math.min(run.hp, hpMax), hpMax: hpMax,
+    iframesUntil: -1,
+    mods: run.mods,
+    weapon: weapon,
+    /* run aggregates (mirror so the soak can read a single object) */
+    score: run.score, combo: 0, bestCombo: 0,
+    stats: { perfect: 0, good: 0, miss: 0, counters: 0, dodges: 0 },
+    /* chart */
+    lineup: lineup, lineupIdx: 0,
+    enemy: null,
+    live: [],
+    cycleStart: 0, patternRow: 0, useB: false,
+    attackSeq: 0,
+    rng: mulberry32((run.seed ^ (tierIndex * 7919 + floorIndex * 104729)) >>> 0),
+    flags: { shieldUsed: false, botSeq: -1, botCounterAt: -1 },
+    events: []
+  };
+}
+
+function makeEnemy(world, id) {
+  var defs = enemyDefs();
+  var def = defs[id] || defs.slash;
+  var tdef = world.tierDef;
+  return {
+    id: id,
+    name: pickLocale(def.name, id),
+    hpMax: Math.round((Number(def.hp) || 80) * (Number(tdef.hpScale) || 1)),
+    hp: Math.round((Number(def.hp) || 80) * (Number(tdef.hpScale) || 1)),
+    dmgScale: Number(tdef.dmgScale) || 1,
+    telegraphTone: Number(def.telegraphTone) || 330,
+    staggerBeats: Number(def.staggerBeats) || cfgGet('combat.staggerBeats', 2),
+    boss: !!def.boss,
+    def: def,
+    stagger: 0,
+    hurtT: 0
+  };
+}
+
+/** Bring the next enemy of the lineup onto the floor, or finish it. */
+function enterNextEnemy(world, beatNow) {
+  if (world.lineupIdx >= world.lineup.length) {
+    world.status = 'clear';
+    world.reason = world.fdef && world.fdef.boss ? 'lord' : 'floor';
+    world.score += cfgGet('scoring.floorClearBonus', 400);
+    world.events.push({ type: 'clear', boss: !!(world.fdef && world.fdef.boss) });
+    return null;
+  }
+  var id = world.lineup[world.lineupIdx];
+  world.lineupIdx += 1;
+  var e = makeEnemy(world, id);
+  world.enemy = e;
+  world.live.length = 0;
+  world.patternRow = 0;
+  world.useB = false;
+  /* the first strike may never land inside the count-in: the entrance beat is
+     pinned to the end of the count-in grid */
+  world.cycleStart = Math.max(beatNow, world.countInBeats) + cfgGet('combat.enemyGapBeats', 1);
+  world.events.push({ type: 'enter', id: id, boss: e.boss });
+  return e;
+}
+
+/** The rows of the active pattern, in beat offsets. */
+function activePattern(world) {
+  var e = world.enemy;
+  if (!e) return [];
+  if (e.boss && e.def.patternB) return (world.useB ? e.def.patternB : e.def.pattern) || [];
+  return e.def.pattern || [];
+}
+
+function activeCycleBeats(world) {
+  var e = world.enemy;
+  if (!e) return 4;
+  return Number(e.def.cycleBeats) || 4;
+}
+
+/* ── chart generation ───────────────────────────────────────────────────── */
+/* The chart is the enemy's behaviour: every pattern row becomes a chart note
+   (a telegraphed strike landing on a beat). The generator runs a few beats
+   ahead of the playhead, consumes the seeded stream, and never randomises a
+   judgement - only which sanctioned pattern row (or sanctioned syncopation)
+   comes next. LOOKAHEAD must exceed the largest telegraph in the config. */
+var CHART_LOOKAHEAD_BEATS = 6;
+
+function scheduleRows(world) {
+  var e = world.enemy;
+  if (!e || world.status !== 'fight') return;
+  var playhead = world.beatNow;
+  var guard = 0;
+  while (guard < 24) {
+    guard += 1;
+    var pattern = activePattern(world);
+    if (!pattern.length) break;
+    if (world.patternRow >= pattern.length) {
+      /* cycle complete: high-tier bosses alternate their two patterns */
+      if (e.boss && e.def.patternB) world.useB = !world.useB;
+      world.patternRow = 0;
+      world.cycleStart += activeCycleBeats(world);
+    }
+    var row = pattern[world.patternRow];
+    var at = world.cycleStart + Number(row.at);
+    var telegraph = Math.max(Number(row.telegraph) || world.minTelegraph, world.minTelegraph);
+    if (at - telegraph > playhead + CHART_LOOKAHEAD_BEATS) break;   /* far future: wait */
+    /* High tiers may shift a sanctioned row onto the offbeat - still >= the
+       minimum telegraph away, still a multiple of half a beat. The stream is
+       only consumed when a row is actually scheduled, so the chart never
+       depends on frame timing. */
+    var syncChance = Number(world.tierDef.syncopationChance) || 0;
+    if (syncChance > 0 && world.rng() < syncChance) at += 0.5;
+    if (at >= playhead + telegraph * 0.5) {
+      world.live.push({
+        seq: world.attackSeq,
+        at: at,
+        telegraph: telegraph,
+        damage: Math.round(Number(row.damage) * e.dmgScale),
+        tone: e.telegraphTone,
+        started: false,
+        resolved: false,
+        result: '',
+        announced: false
+      });
+      world.attackSeq += 1;
+    }
+    world.patternRow += 1;
+  }
+}
+
+/** Push every live strike later by delta beats (used when a Perfect staggers
+    the enemy: the duel breathes, the chart waits for the counter). */
+function shiftChart(world, delta) {
+  for (var i = 0; i < world.live.length; i += 1) {
+    var a = world.live[i];
+    if (!a.resolved) a.at += delta;
+  }
+  world.cycleStart += delta;
+}
+
+/* ── scoring ────────────────────────────────────────────────────────────── */
+function comboStepOf(world) {
+  return Math.max(2, cfgGet('scoring.comboStep', 8) - (world.mods.comboStepSub || 0));
+}
+function comboMult(world) {
+  var step = comboStepOf(world);
+  var inc = cfgGet('scoring.comboInc', 0.1);
+  var cap = cfgGet('scoring.comboCap', 2);
+  var mult = 1 + Math.floor(world.combo / step) * inc;
+  return Math.min(cap, mult);
+}
+function scoreMul(world) {
+  return (1 + (world.mods.scoreMul || 0)) * (Number(world.weapon.scoreMul) || 1);
+}
+function addScore(world, base) {
+  var pts = Math.round(base * comboMult(world) * scoreMul(world));
+  world.score += pts;
+  return pts;
+}
+
+/* ── judgement ──────────────────────────────────────────────────────────── */
+function windowsInBeats(world) {
+  var spb = 60 / world.bpm;
+  return { perfect: world.windows.perfectMs / 1000 / spb, good: world.windows.goodMs / 1000 / spb };
+}
+
+/** True when an attack is currently counterable (enemy staggered). */
+function canCounter(world) {
+  return world.status === 'fight' && world.enemy && world.enemy.stagger > 0;
+}
+
+function breakCombo(world) {
+  if ((world.mods.comboShield || 0) >= 1 && !world.flags.shieldUsed) {
+    world.flags.shieldUsed = true;
+    world.events.push({ type: 'shield' });
+    return;
+  }
+  world.combo = 0;
+}
+
+function applyTap(world, ev) {
+  var b = ev.beat;
+  var wins = windowsInBeats(world);
+
+  /* counter window: the enemy is staggered, any tap strikes */
+  if (canCounter(world)) {
+    var e = world.enemy;
+    var dmg = Math.round(cfgGet('combat.counterDamage', 34) *
+      (Number(world.weapon.damageMul) || 1) * (1 + (world.mods.counterMul || 0)));
+    e.hp -= dmg;
+    world.combo += 1;
+    if (world.combo > world.bestCombo) world.bestCombo = world.combo;
+    world.stats.counters += 1;
+    e.hurtT = 0.18;
+    addScore(world, cfgGet('scoring.counterHit', 150));
+    world.events.push({ type: 'counter', damage: dmg, x: ev.x, y: ev.y, boss: e.boss });
+    if (e.hp <= 0) {
+      world.enemy = null;
+      world.live.length = 0;
+      world.events.push({ type: 'foeDown', boss: e.boss });
+      enterNextEnemy(world, world.beatNow);
+    }
+    return;
+  }
+
+  /* parry window: find the closest unresolved strike */
+  var best = null, bestAbs = Infinity, i;
+  for (i = 0; i < world.live.length; i += 1) {
+    var a = world.live[i];
+    if (a.resolved) continue;
+    var abs = Math.abs(b - a.at);
+    if (abs <= wins.good && abs < bestAbs) { bestAbs = abs; best = a; }
+  }
+  if (!best) {
+    /* whiff: no strike anywhere near - the mash is punished, not the player */
+    world.stats.miss += 1;
+    breakCombo(world);
+    world.events.push({ type: 'whiff', x: ev.x, y: ev.y });
+    return;
+  }
+  var deltaMs = bestAbs / world.bpm * 60 * 1000;
+  best.resolved = true;
+  if (deltaMs <= world.windows.perfectMs) {
+    best.result = 'perfect';
+    world.stats.perfect += 1;
+    world.combo += 1;
+    if (world.combo > world.bestCombo) world.bestCombo = world.combo;
+    addScore(world, cfgGet('scoring.parryPerfect', 100));
+    if (world.enemy) world.enemy.stagger = world.enemy.staggerBeats;
+    if (world.mods.healOnPerfect) world.hp = Math.min(world.hpMax, world.hp + world.mods.healOnPerfect);
+    shiftChart(world, (world.enemy ? world.enemy.staggerBeats : 0) + 0.25);
+    world.events.push({ type: 'perfect', x: ev.x, y: ev.y, seq: best.seq });
+  } else {
+    best.result = 'good';
+    world.stats.good += 1;
+    world.combo += 1;
+    if (world.combo > world.bestCombo) world.bestCombo = world.combo;
+    addScore(world, cfgGet('scoring.parryGood', 50));
+    world.events.push({ type: 'good', x: ev.x, y: ev.y, seq: best.seq });
+  }
+}
+
+function applySwipe(world, ev) {
+  if (world.status !== 'fight') return;
+  var dur = cfgGet('combat.dodgeIframesSec', 0.35) + (world.mods.iframesAdd || 0);
+  world.iframesUntil = world.time + dur;
+  world.stats.dodges += 1;
+  addScore(world, cfgGet('scoring.dodgeScore', 10));
+  world.events.push({ type: 'dodge', x: ev.x, y: ev.y, dur: dur });
+}
+
+/* ── one simulation step ────────────────────────────────────────────────── */
+/* `events` is the input batch for this frame: {type:'tap'|'swipe', beat, time, x, y}.
+   beatNow is the authoritative beat position (audio clock in the live game,
+   simulated clock in the soak harness). Returns the world. */
+function stepWorld(world, dt, beatNow, events) {
+  if (!(dt > 0)) return world;
+  if (dt > 0.05) dt = 0.05;
+  if (world.status !== 'fight') {
+    world.beatNow = beatNow;
+    return world;
+  }
+  world.time += dt;
+  world.beatNow = beatNow;
+  world.events.length = 0;
+
+  if (world.enemy && world.enemy.hurtT > 0) world.enemy.hurtT -= dt;
+
+  /* inputs first, so a tap on the exact landing beat is judged before the strike */
+  var i;
+  for (i = 0; i < (events || []).length; i += 1) {
+    var ev = events[i];
+    if (!ev) continue;
+    if (ev.type === 'tap') applyTap(world, ev);
+    else if (ev.type === 'swipe') applySwipe(world, ev);
+  }
+
+  /* stagger counts down in BEATS, not seconds - it is part of the music */
+  if (world.enemy && world.enemy.stagger > 0) {
+    world.enemy.stagger -= dt / (60 / world.bpm);
+  }
+
+  /* chart generation a few beats ahead */
+  if (!world.enemy) enterNextEnemy(world, beatNow);
+  scheduleRows(world);
+
+  /* telegraph + landing resolution */
+  var iframed = world.time < world.iframesUntil;
+  for (i = world.live.length - 1; i >= 0; i -= 1) {
+    var a = world.live[i];
+    if (!a.started && beatNow >= a.at - a.telegraph) {
+      a.started = true;
+      world.events.push({ type: 'telegraph', seq: a.seq, at: a.at, tone: a.tone, telegraph: a.telegraph });
+    }
+    if (!a.resolved && beatNow >= a.at) {
+      if (iframed) {
+        a.resolved = true;
+        a.result = 'dodge';
+        world.events.push({ type: 'dodgedStrike', seq: a.seq, tone: a.tone });
+      } else {
+        a.resolved = true;
+        a.result = 'hit';
+        world.stats.miss += 1;
+        world.hp -= a.damage;
+        breakCombo(world);
+        world.events.push({ type: 'strike', seq: a.seq, damage: a.damage, tone: a.tone });
+        if (world.hp <= 0) {
+          world.hp = 0;
+          world.status = 'fail';
+          world.reason = 'hp';
+          world.events.push({ type: 'fail', reason: 'hp' });
+          return world;
+        }
+      }
+    }
+    if (a.resolved && beatNow > a.at + 0.5) world.live.splice(i, 1);
+  }
+
+  return world;
+}
+
+/* ── results ────────────────────────────────────────────────────────────── */
+function perfectRate(world) {
+  var total = world.stats.perfect + world.stats.good + world.stats.miss;
+  return total > 0 ? world.stats.perfect / total : 0;
+}
+
+/* Compact signature of the judged state - used by the soak test to prove that
+   the same seed and the same input sequence always produce the same run. */
+function stateSig(world) {
+  return [
+    'h' + world.hp,
+    'c' + world.combo,
+    's' + world.score,
+    'e' + (world.enemy ? world.enemy.hp : -1),
+    'l' + world.lineupIdx,
+    'k' + world.status,
+    'p' + world.stats.perfect,
+    'g' + world.stats.good,
+    'm' + world.stats.miss
+  ].join('|');
+}
+
+/* ── tier validation ────────────────────────────────────────────────────── */
+/* Runs in the browser and in the e2e harness: a tier whose windows sit below
+   the fairness floor, or an enemy pattern with less than the minimum
+   telegraph, is a tier the player cannot fairly play, and must never ship. */
+function validateTiers() {
+  var problems = [];
+  var combat = cfgGet('combat', {});
+  var gates = {
+    easy: cfgGet('combat.easyWindowGateMs', 180),
+    normal: cfgGet('combat.normalWindowGateMs', 140),
+    floor: cfgGet('combat.hardWindowFloorMs', 110)
+  };
+  var defs = enemyDefs();
+  var minTele = cfgGet('combat.minTelegraphBeats', 2);
+  var tiers = cfgGet('tiers', []);
+  if (!tiers.length) problems.push('no tiers defined');
+
+  var id;
+  for (id in defs) {
+    if (!Object.prototype.hasOwnProperty.call(defs, id)) continue;
+    if (id.charAt(0) === '_') continue;   /* documentation keys, not enemies */
+    var def = defs[id];
+    var rows = (def.pattern || []).concat(def.patternB || []);
+    if (!rows.length) problems.push('enemy ' + id + ': no pattern');
+    var maxAt = 0;
+    for (var r = 0; r < rows.length; r += 1) {
+      var row = rows[r];
+      if (!(Number(row.at) >= 0)) problems.push('enemy ' + id + ': pattern row ' + r + ' has a negative offset');
+      if ((Number(row.telegraph) || 0) < minTele) problems.push('enemy ' + id + ': row ' + r + ' telegraphs less than ' + minTele + ' beats');
+      if (!(Number(row.damage) > 0)) problems.push('enemy ' + id + ': row ' + r + ' deals no damage');
+      if (Number(row.at) > maxAt) maxAt = Number(row.at);
+    }
+    if ((Number(def.cycleBeats) || 0) <= maxAt) problems.push('enemy ' + id + ': cycleBeats must exceed the last strike offset');
+    if (!(Number(def.hp) > 0)) problems.push('enemy ' + id + ': hp must be positive');
+  }
+
+  for (var t = 0; t < tiers.length; t += 1) {
+    var tier = tiers[t];
+    var tag = 'tier ' + tier.index + ' (' + tier.id + ')';
+    var sum = (Number(tier.perfectMs) || 0) + (Number(tier.goodMs) || 0);
+    if (sum < gates.floor) problems.push(tag + ': perfect+good ' + sum + 'ms is below the hard floor ' + gates.floor + 'ms');
+    if (tier.difficulty === 'easy' && sum < gates.easy) problems.push(tag + ': easy tier window sum ' + sum + 'ms < ' + gates.easy + 'ms');
+    if (tier.difficulty === 'normal' && sum < gates.normal) problems.push(tag + ': normal tier window sum ' + sum + 'ms < ' + gates.normal + 'ms');
+    if (!(Number(tier.perfectMs) > 0) || !(Number(tier.goodMs) > 0)) problems.push(tag + ': windows must be positive');
+    if ((tier.floors || []).length !== floorCount()) problems.push(tag + ': a tower is exactly ' + floorCount() + ' floors');
+    for (var f = 0; f < (tier.floors || []).length; f += 1) {
+      var fl = tier.floors[f];
+      var ftag = tag + ' floor ' + (f + 1);
+      if (!(Number(fl.bpm) >= 60 && Number(fl.bpm) <= 200)) problems.push(ftag + ': bpm out of range');
+      if (!(fl.lineup || []).length) problems.push(ftag + ': empty lineup');
+      for (var l = 0; l < (fl.lineup || []).length; l += 1) {
+        if (!defs[fl.lineup[l]]) problems.push(ftag + ': unknown enemy ' + fl.lineup[l]);
+      }
+      if (f === floorCount() - 1 && !fl.boss) problems.push(ftag + ': the top floor must be the lord');
+    }
+  }
+  if ((cfgGet('relics', []) || []).length < 3) problems.push('the relic pool needs at least 3 relics');
+  if ((cfgGet('weapons', []) || []).length !== 3) problems.push('exactly three weapons are required');
+  return problems;
+}
+
+/* ── autopilot ──────────────────────────────────────────────────────────── */
+/* A deliberately mechanical bot: it taps exactly on the landing beat and
+   counters whenever stagger is open. Its job is not to play well but to prove
+   every floor is winnable through the documented verbs and that the rules
+   terminate. Bot memory lives on the world so replays stay deterministic. */
+function botInputs(world) {
+  var evs = [];
+  if (world.status !== 'fight') return evs;
+  var e = world.enemy;
+  if (!e) return evs;
+  if (e.stagger > 0) {
+    if (world.flags.botCounterAt !== Math.round(world.beatNow * 8)) {
+      world.flags.botCounterAt = Math.round(world.beatNow * 8);
+      evs.push({ type: 'tap', beat: world.beatNow, time: world.time });
+    }
+    return evs;
+  }
+  for (var i = 0; i < world.live.length; i += 1) {
+    var a = world.live[i];
+    if (a.resolved) continue;
+    if (a.seq !== world.flags.botSeq && world.beatNow >= a.at - 0.02 && world.beatNow <= a.at + 0.34) {
+      world.flags.botSeq = a.seq;
+      evs.push({ type: 'tap', beat: a.at, time: world.time });   /* exact beat = Perfect */
+    }
+  }
+  return evs;
+}
+
+function simulateFloor(world, maxSeconds, dt, eventsFn) {
+  var steps = Math.round((maxSeconds || 180) / (dt || 1 / 60));
+  var bpm = world.bpm;
+  for (var i = 0; i < steps; i += 1) {
+    if (world.status !== 'fight') break;
+    var t = world.time;
+    var beatNow = t * (bpm / 60);
+    stepWorld(world, dt || 1 / 60, beatNow, eventsFn ? eventsFn(world, beatNow) : []);
+  }
+  return world;
+}
+
+
+/* ===== 07-pixfont.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §7  PIXFONT — a hand-drawn 5x7 dot-matrix font renderer (art bible: pixel
+        wordmarks without shipping a font file). Strings containing glyphs
+        outside the table (e.g. Chinese) fall back to the system-font TXT
+        renderer, so bilingual parity never breaks the look.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Each glyph is 7 rows of 5-bit masks; bit 4 is the leftmost column. */
+var PIXGLYPHS = {
+  'A': [14, 17, 17, 31, 17, 17, 17],
+  'B': [30, 17, 17, 30, 17, 17, 30],
+  'C': [14, 17, 16, 16, 16, 17, 14],
+  'D': [30, 17, 17, 17, 17, 17, 30],
+  'E': [31, 16, 16, 30, 16, 16, 31],
+  'F': [31, 16, 16, 30, 16, 16, 16],
+  'G': [14, 17, 16, 23, 17, 17, 15],
+  'H': [17, 17, 17, 31, 17, 17, 17],
+  'I': [14, 4, 4, 4, 4, 4, 14],
+  'J': [7, 2, 2, 2, 2, 18, 12],
+  'K': [17, 18, 20, 24, 20, 18, 17],
+  'L': [16, 16, 16, 16, 16, 16, 31],
+  'M': [17, 27, 21, 21, 17, 17, 17],
+  'N': [17, 25, 21, 19, 17, 17, 17],
+  'O': [14, 17, 17, 17, 17, 17, 14],
+  'P': [30, 17, 17, 30, 16, 16, 16],
+  'Q': [14, 17, 17, 17, 21, 18, 13],
+  'R': [30, 17, 17, 30, 20, 18, 17],
+  'S': [15, 16, 16, 14, 1, 1, 30],
+  'T': [31, 4, 4, 4, 4, 4, 4],
+  'U': [17, 17, 17, 17, 17, 17, 14],
+  'V': [17, 17, 17, 17, 17, 10, 4],
+  'W': [17, 17, 17, 21, 21, 21, 10],
+  'X': [17, 17, 10, 4, 10, 17, 17],
+  'Y': [17, 17, 10, 4, 4, 4, 4],
+  'Z': [31, 1, 2, 4, 8, 16, 31],
+  '0': [14, 17, 19, 21, 25, 17, 14],
+  '1': [4, 12, 4, 4, 4, 4, 14],
+  '2': [14, 17, 1, 2, 4, 8, 31],
+  '3': [30, 1, 1, 14, 1, 1, 30],
+  '4': [2, 6, 10, 18, 31, 2, 2],
+  '5': [31, 16, 30, 1, 1, 17, 14],
+  '6': [6, 8, 16, 30, 17, 17, 14],
+  '7': [31, 1, 2, 4, 8, 8, 8],
+  '8': [14, 17, 17, 14, 17, 17, 14],
+  '9': [14, 17, 17, 15, 1, 2, 12],
+  ' ': [0, 0, 0, 0, 0, 0, 0],
+  '.': [0, 0, 0, 0, 0, 12, 12],
+  ',': [0, 0, 0, 0, 12, 4, 8],
+  '!': [4, 4, 4, 4, 4, 0, 4],
+  '?': [14, 17, 1, 2, 4, 0, 4],
+  ':': [0, 12, 12, 0, 12, 12, 0],
+  '%': [25, 26, 2, 4, 8, 11, 19],
+  '+': [0, 4, 4, 31, 4, 4, 0],
+  '-': [0, 0, 0, 31, 0, 0, 0],
+  '/': [1, 1, 2, 4, 8, 16, 16],
+  '(': [2, 4, 8, 8, 8, 4, 2],
+  ')': [8, 4, 2, 2, 2, 4, 8],
+  '#': [10, 31, 10, 10, 10, 31, 10],
+  '>': [16, 8, 4, 2, 4, 8, 16],
+  '<': [1, 2, 4, 8, 4, 2, 1],
+  '=': [0, 0, 31, 0, 31, 0, 0],
+  'x': [0, 17, 10, 4, 10, 17, 0],
+  '*': [0, 10, 4, 31, 4, 10, 0]
+};
+
+var _pxCache = {};
+var _pxStamp = '';
+
+function pxCacheStamp() { return getThemeId() + ':' + Math.round(LAY.scale * VIEW.dpr * 100); }
+
+/** Every character must have a glyph, or the whole string falls back. */
+function canPixelRender(str) {
+  var s = String(str);
+  for (var i = 0; i < s.length; i += 1) {
+    if (!PIXGLYPHS[s.charAt(i)] && s.charAt(i) !== ' ') return false;
+  }
+  return true;
+}
+
+function pxTextWidth(str, scale, spacing) {
+  return String(str).length * (5 * scale + (spacing || 0)) - (spacing || 0);
+}
+
+function glyphSprite(ch, color, scale) {
+  var key = ch + '|' + color + '|' + scale;
+  var stamp = pxCacheStamp();
+  if (stamp !== _pxStamp) { _pxCache = {}; _pxStamp = stamp; }
+  var hit = _pxCache[key];
+  if (hit) return hit;
+  var rows = PIXGLYPHS[ch];
+  var c = document.createElement('canvas');
+  c.width = 5 * scale;
+  c.height = 7 * scale;
+  var g = c.getContext('2d');
+  g.fillStyle = color;
+  for (var r = 0; r < 7; r += 1) {
+    var mask = rows[r];
+    for (var col = 0; col < 5; col += 1) {
+      if (mask & (16 >> col)) g.fillRect(col * scale, r * scale, scale, scale);
+    }
+  }
+  _pxCache[key] = c;
+  return c;
+}
+
+/** Pixel text. opts: scale (integer dot size), color, align, spacing, alpha. */
+function PXT(str, x, y, o) {
+  var opts = o || {};
+  var s = String(str);
+  if (!canPixelRender(s)) {
+    /* bilingual fallback: the system renderer keeps the same anchor point */
+    return TXT(s, x, y, {
+      size: 7 * (opts.scale || 2) * 1.05,
+      color: opts.color,
+      align: opts.align || 'center',
+      weight: '800',
+      alpha: opts.alpha
+    });
+  }
+  var scale = Math.max(1, Math.round(opts.scale || 2));
+  var spacing = opts.spacing === undefined ? scale : opts.spacing;
+  var w = pxTextWidth(s, scale, spacing);
+  var cx = x;
+  if ((opts.align || 'center') === 'center') cx = x - w / 2;
+  else if (opts.align === 'right') cx = x - w;
+  CTX.save();
+  if (opts.alpha !== undefined) CTX.globalAlpha = opts.alpha;
+  if (opts.shadow) {
+    CTX.fillStyle = opts.shadow;
+    for (var i = 0; i < s.length; i += 1) {
+      CTX.drawImage(glyphSprite(s.charAt(i), opts.shadow, scale),
+        Math.round(cx + i * (5 * scale + spacing) + scale * 0.5), Math.round(y + scale * 0.5));
+    }
+  }
+  CTX.fillStyle = opts.color || '#FFF';
+  for (var k = 0; k < s.length; k += 1) {
+    CTX.drawImage(glyphSprite(s.charAt(k), opts.color || '#FFF', scale),
+      Math.round(cx + k * (5 * scale + spacing)), Math.round(y));
+  }
+  CTX.restore();
+  return w;
+}
+
+
+/* ===== 08-sprites.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §8  SPRITES — hand-plotted 16x24 pixel characters (art bible). Maps use one
+        hex digit per pixel indexing the theme's <=16 colour palette, so a
+        theme switch recolors every sprite with zero extra art. Rendered once
+        into offscreen canvases at integer scales and blitted with smoothing
+        disabled - never resampled.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Legend: '.' transparent; 0-9/a-f -> theme.palette index
+   0 ink  1 pit  2 stone  3 steel  4 steel-lt  5 blood  6 blood-dk  7 gold
+   8 gold-lt  9 bone  a bone-mid  b bone-dk  c maroon  d deep-blood
+   e torch  f white */
+
+var KNIGHT_MAP = [
+  '................',
+  '................',
+  '................',
+  '..............43',
+  '.......55....43.',
+  '......6555...43.',
+  '......3333...43.',
+  '.....333333..43.',
+  '.....3f33f3..43.',
+  '.....333333..43.',
+  '......7777...43.',
+  '....a33333a..43.',
+  '...aa33333aa.43.',
+  '...aa33333aa7777',
+  '...a.3333.a..b..',
+  '.....3333....b..',
+  '....a3333a...b..',
+  '....a3333a...7..',
+  '.....3333.......',
+  '....33..33......',
+  '....33..33......',
+  '....33..33......',
+  '....bb..bb......',
+  '...bbb..bbb.....'
+];
+
+var SLASH_MAP = [
+  '................',
+  '...3.........c..',
+  '...34........c..',
+  '...34.......55..',
+  '...34......5555.',
+  '...34.....55f95.',
+  '...34.....55f95.',
+  '...34......5555.',
+  '...34.....666666',
+  '...34....6666666',
+  '77774....6666666',
+  '...b.....666666.',
+  '...b.....66666..',
+  '...b....56666...',
+  '...7....66666...',
+  '........66.66...',
+  '.......66...66..',
+  '.......66...66..',
+  '.......66...66..',
+  '.......66...66..',
+  '.......bb...bb..',
+  '......bbb...bbb.',
+  '................',
+  '................'
+];
+
+var STAB_MAP = [
+  '................',
+  '................',
+  '................',
+  '..........666...',
+  '.........66666..',
+  '.........6f6f6..',
+  '.........66666..',
+  '....99...6666...',
+  '...9999..666....',
+  '....99..6666....',
+  '........666666..',
+  '.......6666666..',
+  '.......6666666..',
+  '........66666...',
+  '........6666....',
+  '.......66..66...',
+  '.......66..66...',
+  '.......66..66...',
+  '.......66..66...',
+  '.......66..66...',
+  '.......bb..bb...',
+  '......bbb...bb..',
+  '................',
+  '................'
+];
+
+var SLAM_MAP = [
+  '................',
+  '.....4444.......',
+  '....444444..44..',
+  '....443344..44..',
+  '....443344..44..',
+  '.....b44b...4...',
+  '.....b22b...4...',
+  '.....b22b...4...',
+  '....b2222b..4...',
+  '....b2ff2b..4...',
+  '....b2222b..4...',
+  '....b2222b......',
+  '...bb2222bb.....',
+  '...bb2222bb.....',
+  '....b2222b......',
+  '....222222......',
+  '...222..222.....',
+  '...222..222.....',
+  '...222..222.....',
+  '...222..222.....',
+  '...bbb..bbb.....',
+  '..bbbb..bbbb....',
+  '................',
+  '................'
+];
+
+var VOLLEY_MAP = [
+  '................',
+  '................',
+  '................',
+  '....77...........',
+  '...7..7...666...',
+  '...7...7.66666..',
+  '...7...7.6f6f6..',
+  '...7...7.66666..',
+  '...7..9..6666...',
+  '...7..9..6666...',
+  '...7...7.6666...',
+  '...77.7..66666..',
+  '.....7..6666666.',
+  '.....9..6666666.',
+  '.....7...66666..',
+  '.....7....6666..',
+  '........66..66..',
+  '........66..66..',
+  '........66..66..',
+  '........66..66..',
+  '........bb..bb..',
+  '.......bbb..bb..',
+  '................',
+  '................'
+];
+
+var HEX_MAP = [
+  '................',
+  '..........77....',
+  '....4.....77....',
+  '....4....cccc...',
+  '....4...cccccc..',
+  '....4...cfccfc..',
+  '....4...cccccc..',
+  '....4..cccccccc.',
+  '....4..cc7777cc.',
+  '....4..cccccccc.',
+  '....4..cccccccc.',
+  '....4..cccccccc.',
+  '....4.cccccccccc',
+  '....4.cccccccccc',
+  '....4ccccccccccc',
+  '....4ccccccccccc',
+  '.....cccccccccc.',
+  '.....cccccccccc.',
+  '......cccccccc..',
+  '......cccccccc..',
+  '.......cccccc...',
+  '.....c..cc..c...',
+  '....cc..........',
+  '................'
+];
+
+/* The tower lord: a crowned wraith, drawn larger and semi-floating. */
+var WRAITH_MAP = [
+  '................',
+  '......7777......',
+  '.....788887.....',
+  '....7.7777.7....',
+  '....cccccccc....',
+  '...cccccccccc...',
+  '...ccfccccfcc...',
+  '...cccccccccc...',
+  '...cc555555cc...',
+  '....cccccccc....',
+  '.....cccccc.....',
+  '...cccccccccc...',
+  '..ccccc55cccc...',
+  '..cccc5555cccc..',
+  '.ccccc5555ccccc.',
+  '.cccccccccccccc.',
+  '.cccccccccccccc.',
+  '..cccccccccccc..',
+  '..cccccccccccc..',
+  '...cccccccccc...',
+  '....ccc..ccc....',
+  '.....c....c.....',
+  '......c..c......',
+  '.......cc.......'
+];
+
+var SPRITE_MAPS = {
+  knight: KNIGHT_MAP,
+  slash: SLASH_MAP,
+  stab: STAB_MAP,
+  slam: SLAM_MAP,
+  volley: VOLLEY_MAP,
+  hex: HEX_MAP,
+  wraith: WRAITH_MAP
+};
+
+var _sprCache = {};
+var _sprStamp = '';
+
+function sprCacheStamp() { return getThemeId() + ':' + Math.round(LAY.scale * VIEW.dpr * 100); }
+
+function paletteIndex(ch) {
+  var n = parseInt(ch, 16);
+  return isNaN(n) ? -1 : n;
+}
+
+/** Render a pixel map at an integer scale into an offscreen canvas. */
+function spriteCanvas(mapId, scale, flash) {
+  var map = SPRITE_MAPS[mapId] || SPRITE_MAPS.knight;
+  var key = mapId + '|' + scale + '|' + (flash ? 'f' : 'n');
+  var stamp = sprCacheStamp();
+  if (stamp !== _sprStamp) { _sprCache = {}; _sprStamp = stamp; }
+  var hit = _sprCache[key];
+  if (hit) return hit;
+  var w = 16 * scale;
+  var h = 24 * scale;
+  var c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  var g = c.getContext('2d');
+  for (var r = 0; r < map.length && r < 24; r += 1) {
+    var row = map[r];
+    for (var col = 0; col < row.length && col < 16; col += 1) {
+      var ch = row.charAt(col);
+      if (ch === '.' || ch === ' ') continue;
+      var idx = paletteIndex(ch);
+      if (idx < 0) continue;
+      g.fillStyle = flash ? '#FFFFFF' : paletteColor(idx);
+      g.fillRect(col * scale, r * scale, scale, scale);
+    }
+  }
+  _sprCache[key] = c;
+  return c;
+}
+
+/** Blit a character. (x, y) is the ground point between the feet; the sprite
+    sits on it. opts: scale (integer), flip (face the other way), alpha,
+    flash (white silhouette), tilt (radians, for stagger lean). */
+function drawFighter(mapId, x, y, o) {
+  var opts = o || {};
+  var scale = Math.max(1, Math.round(opts.scale || 2));
+  var c = spriteCanvas(mapId, scale, opts.flash);
+  CTX.save();
+  CTX.imageSmoothingEnabled = false;
+  if (opts.alpha !== undefined) CTX.globalAlpha = opts.alpha;
+  CTX.translate(Math.round(x), Math.round(y));
+  if (opts.tilt) CTX.rotate(opts.tilt);
+  /* drawImage is mirrored for the flip so the same map serves both facings */
+  if (opts.flip) {
+    CTX.scale(-1, 1);
+    CTX.drawImage(c, -8 * scale, -24 * scale);
+  } else {
+    CTX.drawImage(c, -8 * scale, -24 * scale);
+  }
+  CTX.restore();
+}
+
+function fighterSize(scale) { return { w: 16 * scale, h: 24 * scale }; }
+
+
+/* ===== 09-draw.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §9  DRAW — canvas primitives, the Obsidian Arena, fighters, telegraph
+        pulses and impact effects. Everything is drawn live; no bitmap art.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+var FONT_STACK = '"Arial Rounded MT Bold","Baloo 2","Nunito","Segoe UI",system-ui,-apple-system,' +
+  '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif';
+
+var _grainPattern = null;
+
+function setFont(size, weight) {
+  CTX.font = (weight || '700') + ' ' + Math.round(size * 10) / 10 + 'px ' + FONT_STACK;
+}
+
+function rgba(hex, a) {
+  var h = String(hex).replace('#', '');
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  var n = parseInt(h, 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+
+function roundRectPath(x, y, w, h, r) {
+  var rad = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+  CTX.beginPath();
+  CTX.moveTo(x + rad, y);
+  CTX.lineTo(x + w - rad, y);
+  CTX.quadraticCurveTo(x + w, y, x + w, y + rad);
+  CTX.lineTo(x + w, y + h - rad);
+  CTX.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  CTX.lineTo(x + rad, y + h);
+  CTX.quadraticCurveTo(x, y + h, x, y + h - rad);
+  CTX.lineTo(x, y + rad);
+  CTX.quadraticCurveTo(x, y, x + rad, y);
+  CTX.closePath();
+}
+
+function roundRectOn(g, x, y, w, h, r) {
+  var rad = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+  g.beginPath();
+  g.moveTo(x + rad, y);
+  g.lineTo(x + w - rad, y);
+  g.quadraticCurveTo(x + w, y, x + w, y + rad);
+  g.lineTo(x + w, y + h - rad);
+  g.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  g.lineTo(x + rad, y + h);
+  g.quadraticCurveTo(x, y + h, x, y + h - rad);
+  g.lineTo(x, y + rad);
+  g.quadraticCurveTo(x, y, x + rad, y);
+  g.closePath();
+}
+
+function fillRR(x, y, w, h, r, fill) {
+  roundRectPath(x, y, w, h, r);
+  CTX.fillStyle = fill;
+  CTX.fill();
+}
+
+function strokeRR(x, y, w, h, r, color, width) {
+  roundRectPath(x, y, w, h, r);
+  CTX.strokeStyle = color;
+  CTX.lineWidth = width;
+  CTX.stroke();
+}
+
+function vGrad(x, y, w, h, top, bottom) {
+  var g = CTX.createLinearGradient(x, y, x, y + h);
+  g.addColorStop(0, top);
+  g.addColorStop(1, bottom);
+  return g;
+}
+
+function withShadow(color, blur, ox, oy, fn) {
+  CTX.save();
+  CTX.shadowColor = color;
+  CTX.shadowBlur = blur;
+  CTX.shadowOffsetX = ox || 0;
+  CTX.shadowOffsetY = oy || 0;
+  fn();
+  CTX.restore();
+}
+
+/** Text with optional gradient fill, outline and shadow (system-font path,
+    used for zh strings and long paragraphs). Returns the width used. */
+function TXT(str, x, y, o) {
+  var opts = o || {};
+  var size = opts.size || 16;
+  var weight = opts.weight || '700';
+  var maxW = opts.maxW || 0;
+  setFont(size, weight);
+  var text = String(str);
+  if (maxW > 0) {
+    var w = CTX.measureText(text).width;
+    while (w > maxW && size > 7) {
+      size -= 0.5;
+      setFont(size, weight);
+      w = CTX.measureText(text).width;
+    }
+  }
+  CTX.save();
+  CTX.textAlign = opts.align || 'center';
+  CTX.textBaseline = opts.baseline || 'middle';
+  if (opts.alpha !== undefined) CTX.globalAlpha = opts.alpha;
+  if (opts.shadow) {
+    CTX.shadowColor = opts.shadow.color;
+    CTX.shadowBlur = opts.shadow.blur || 0;
+    CTX.shadowOffsetX = opts.shadow.ox || 0;
+    CTX.shadowOffsetY = opts.shadow.oy || 0;
+  }
+  if (opts.outline) {
+    CTX.lineJoin = 'round';
+    CTX.lineCap = 'round';
+    CTX.lineWidth = opts.outline.width || 4;
+    CTX.strokeStyle = opts.outline.color;
+    CTX.strokeText(text, x, y);
+    CTX.shadowColor = 'rgba(0,0,0,0)';
+  }
+  CTX.fillStyle = opts.color || '#000';
+  CTX.fillText(text, x, y);
+  CTX.restore();
+  return CTX.measureText(text).width;
+}
+
+/* ── word wrap and paragraphs ───────────────────────────────────────────── */
+var _tokRe = /[\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]|[^\s\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]+|\s+/g;
+
+function wrapText(text, maxW, size, weight) {
+  setFont(size, weight);
+  var tokens = String(text).match(_tokRe) || [];
+  var lines = [];
+  var line = '';
+  for (var i = 0; i < tokens.length; i += 1) {
+    var tok = tokens[i];
+    var candidate = line + tok;
+    if (line !== '' && CTX.measureText(candidate).width > maxW) {
+      lines.push(line.replace(/\s+$/, ''));
+      line = /^\s+$/.test(tok) ? '' : tok;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line.replace(/\s+$/, '') !== '') lines.push(line.replace(/\s+$/, ''));
+  return lines;
+}
+
+function paragraph(text, x, y, maxW, o) {
+  var opts = o || {};
+  var size = opts.size || 13;
+  var lh = size * (opts.lineHeight || 1.5);
+  var lines = wrapText(text, maxW, size, opts.weight);
+  for (var i = 0; i < lines.length; i += 1) {
+    TXT(lines[i], x, y + lh * (i + 0.5), {
+      size: size, weight: opts.weight, align: opts.align || 'left',
+      color: opts.color, baseline: 'middle'
+    });
+  }
+  return lines.length * lh;
+}
+
+function paragraphHeight(text, maxW, size, weight, lineHeight) {
+  return wrapText(text, maxW, size, weight).length * size * (lineHeight || 1.5);
+}
+
+/* ── composite widgets ──────────────────────────────────────────────────── */
+function drawCard(x, y, w, h, r, o) {
+  var theme = T();
+  var opts = o || {};
+  var bg = opts.bg || theme.cardBg;
+  withShadow('rgba(0,0,0,0.34)', opts.shadowBlur === undefined ? 12 : opts.shadowBlur, 0, 5, function () {
+    fillRR(x, y, w, h, r, bg);
+  });
+  roundRectPath(x + 1, y + 1, w - 2, h * 0.5, r * 0.9);
+  CTX.strokeStyle = 'rgba(255,255,255,0.10)';
+  CTX.lineWidth = 1.2;
+  CTX.stroke();
+  strokeRR(x + 0.5, y + 0.5, w - 1, h - 1, r, rgba(theme.edge, 0.9), 1.2);
+}
+
+function drawChip(x, y, w, h, label, active, o) {
+  var theme = T();
+  var opts = o || {};
+  if (active) {
+    withShadow(rgba(theme.primary, 0.5), 10, 0, 3, function () {
+      fillRR(x, y, w, h, h / 2, vGrad(x, y, w, h, theme.btnGrad[0], theme.btnGrad[1]));
+    });
+    TXT(label, x + w / 2, y + h / 2 + 0.5, {
+      size: opts.size || 14, color: theme.btnText, maxW: w - 10, weight: '800'
+    });
+  } else {
+    fillRR(x, y, w, h, h / 2, opts.bg || 'rgba(255,255,255,0.08)');
+    strokeRR(x + 0.5, y + 0.5, w - 1, h - 1, h / 2, rgba(theme.edge, 0.8), 1);
+    TXT(label, x + w / 2, y + h / 2 + 0.5, { size: opts.size || 14, color: theme.muted, maxW: w - 10 });
+  }
+}
+
+function drawButton(x, y, w, h, label, pressed, o) {
+  var theme = T();
+  var opts = o || {};
+  var dy = pressed ? 1.5 : 0;
+  var top = opts.grad ? opts.grad[0] : theme.btnGrad[0];
+  var bot = opts.grad ? opts.grad[1] : theme.btnGrad[1];
+  fillRR(x, y + 3.5, w, h, h / 2, 'rgba(0,0,0,0.35)');
+  withShadow(rgba(theme.primary, 0.55), 14, 0, 5, function () {
+    fillRR(x, y + dy, w, h, h / 2, vGrad(x, y + dy, w, h, top, bot));
+  });
+  roundRectPath(x + 3, y + dy + 2.5, w - 6, h * 0.42, h * 0.22);
+  CTX.strokeStyle = 'rgba(255,255,255,0.30)';
+  CTX.lineWidth = 1.4;
+  CTX.stroke();
+  TXT(label, x + w / 2, y + dy + h / 2 + 0.5, {
+    size: opts.size || 20, color: opts.color || theme.btnText, maxW: w - 22,
+    weight: '800'
+  });
+}
+
+/* ── particles (decorative only: nothing here feeds a judgement) ────────── */
+function spawnParticles(list, x, y, count, color, speed, life, size) {
+  var cap = cfgGet('anim.particleCap', 240);
+  for (var i = 0; i < count; i += 1) {
+    if (list.length >= cap) break;
+    var a = Math.random() * TAU;
+    var sp = speed * (0.35 + Math.random() * 0.9);
+    var lf = life * (0.6 + Math.random() * 0.8);
+    list.push({
+      x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      life: lf, max: lf, color: color, size: size * (0.6 + Math.random() * 0.9), drag: 2.2
+    });
+  }
+}
+
+function stepParticles(list, dt) {
+  for (var i = list.length - 1; i >= 0; i -= 1) {
+    var p = list[i];
+    p.life -= dt;
+    if (p.life <= 0) { list.splice(i, 1); continue; }
+    var damp = Math.max(0, 1 - p.drag * dt);
+    p.vx *= damp;
+    p.vy *= damp;
+    p.vy += 60 * dt;                     /* sparks fall */
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+  }
+}
+
+function drawParticles(list) {
+  CTX.save();
+  CTX.globalCompositeOperation = 'lighter';
+  for (var i = 0; i < list.length; i += 1) {
+    var p = list[i];
+    var a = Math.max(0, p.life / p.max);
+    CTX.globalAlpha = a;
+    CTX.fillStyle = p.color;
+    CTX.fillRect(Math.round(p.x), Math.round(p.y), Math.max(1, p.size * a), Math.max(1, p.size * a));
+  }
+  CTX.restore();
+}
+
+/* ── the arena ──────────────────────────────────────────────────────────── */
+function arenaRect() {
+  var top = LAY.contentTop + cfgGet('arena.hudHeight', 52) + cfgGet('arena.levelInsetTop', 6);
+  var bottom = LAY.contentBottom - cfgGet('arena.hintHeight', 28) - cfgGet('arena.levelInsetBottom', 6);
+  var left = LAY.contentLeft;
+  var right = LAY.contentRight;
+  return {
+    x: left, y: top, w: right - left, h: bottom - top,
+    cx: (left + right) / 2, cy: (top + bottom) / 2,
+    groundY: top + (bottom - top) * 0.72
+  };
+}
+
+/* The knight and the foe stand on the pit floor, a fixed duel span apart. */
+function fighterSpots(rect) {
+  return {
+    knightX: rect.x + rect.w * 0.30,
+    foeX: rect.x + rect.w * 0.70,
+    groundY: rect.groundY
+  };
+}
+
+var _deco = [];
+var _bgCache = null;
+var _bgStamp = '';
+
+function resetDeco() {
+  _deco = [];
+  _bgCache = null;
+  _bgStamp = '';
+  _sprCache = {};
+  _sprStamp = '';
+  _pxCache = {};
+  _pxStamp = '';
+  _grainPattern = null;
+}
+
+function ensureDeco() {
+  if (_deco.length) return;
+  var rnd = mulberry32(20260913);
+  var i;
+  /* ember motes drifting up from the pit */
+  for (i = 0; i < 26; i += 1) {
+    _deco.push({
+      x: rnd() * LAY.DW, y: rnd() * LAY.DH,
+      r: 0.6 + rnd() * 1.4, ph: rnd() * TAU,
+      sp: 0.4 + rnd() * 1.4, ember: rnd() < 0.6
+    });
+  }
+  /* wall cracks, deterministic */
+  for (i = 0; i < 10; i += 1) {
+    _deco.push({ crack: true, x: rnd() * LAY.DW, y: rnd() * LAY.DH * 0.5, l: 6 + rnd() * 18, a: rnd() * TAU });
+  }
+}
+
+/* Everything static - the wall gradient, brick courses, cracks, the pit and
+   its grain - is composed once into one bitmap. Only torch flames, motes and
+   the beat lanes animate. */
+function backgroundBitmap(rect) {
+  var stamp = sprCacheStamp() + ':' + Math.round(VIEW.vw) + 'x' + Math.round(VIEW.vh) +
+    ':' + Math.round(rect ? rect.w : 0) + 'x' + Math.round(rect ? rect.h : 0);
+  if (_bgCache && _bgStamp === stamp) return _bgCache;
+
+  var theme = T();
+  var s = Math.max(0.5, Math.min(1.5, LAY.scale * VIEW.dpr));
+  var c = document.createElement('canvas');
+  c.width = Math.max(2, Math.ceil(VIEW.vw * s));
+  c.height = Math.max(2, Math.ceil(VIEW.vh * s));
+  var g = c.getContext('2d');
+  g.setTransform(s, 0, 0, s, 0, 0);
+
+  var base = g.createLinearGradient(0, 0, 0, VIEW.vh);
+  base.addColorStop(0, theme.bg[0]);
+  base.addColorStop(1, theme.bg[1]);
+  g.fillStyle = base;
+  g.fillRect(0, 0, VIEW.vw, VIEW.vh);
+
+  g.save();
+  g.translate(LAY.stageX, LAY.stageY);
+  g.scale(LAY.scale, LAY.scale);
+
+  /* torch glow pools on the wall behind each bracket */
+  var torchN = cfgGet('anim.torchCount', 6);
+  for (var t = 0; t < torchN; t += 1) {
+    var tx = LAY.DW * (t + 0.5) / torchN;
+    var ty = LAY.DH * 0.14;
+    var glow = g.createRadialGradient(tx, ty, 2, tx, ty, 54);
+    glow.addColorStop(0, rgba(theme.torch, 0.20));
+    glow.addColorStop(1, rgba(theme.torch, 0));
+    g.fillStyle = glow;
+    g.fillRect(tx - 54, ty - 54, 108, 108);
+  }
+
+  /* brick courses on the upper wall */
+  g.strokeStyle = 'rgba(255,255,255,0.045)';
+  g.lineWidth = 1;
+  var bh = 14;
+  for (var by = LAY.DH * 0.04; by < LAY.DH * 0.42; by += bh) {
+    g.beginPath();
+    g.moveTo(0, by);
+    g.lineTo(LAY.DW, by);
+    g.stroke();
+    var off = (Math.round((by - LAY.DH * 0.04) / bh) % 2) * 22;
+    for (var bx = off; bx < LAY.DW; bx += 44) {
+      g.beginPath();
+      g.moveTo(bx, by);
+      g.lineTo(bx, by + bh);
+      g.stroke();
+    }
+  }
+
+  /* cracks */
+  for (var i = 0; i < _deco.length; i += 1) {
+    var d = _deco[i];
+    if (!d.crack) continue;
+    g.strokeStyle = 'rgba(0,0,0,0.30)';
+    g.beginPath();
+    g.moveTo(d.x, d.y);
+    g.lineTo(d.x + Math.cos(d.a) * d.l, d.y + Math.sin(d.a) * d.l);
+    g.stroke();
+  }
+
+  /* the pit: a dark ellipse under the fighters with a stone rim */
+  if (rect) {
+    var cx = rect.cx, cy = rect.groundY + 10;
+    var rx = rect.w * 0.52, ry = rect.h * 0.16;
+    var pit = g.createRadialGradient(cx, cy, 4, cx, cy, rx);
+    pit.addColorStop(0, 'rgba(0,0,0,0.55)');
+    pit.addColorStop(1, 'rgba(0,0,0,0)');
+    g.save();
+    g.translate(cx, cy);
+    g.scale(1, ry / rx);
+    g.beginPath();
+    g.arc(0, 0, rx, 0, TAU);
+    g.fillStyle = pit;
+    g.fill();
+    g.restore();
+    g.strokeStyle = rgba(theme.pitEdge, 0.55);
+    g.lineWidth = 2;
+    g.beginPath();
+    g.ellipse(cx, cy, rx, ry, 0, 0, TAU);
+    g.stroke();
+
+    var gi = assetImage('grain');
+    if (gi) {
+      try {
+        if (!_grainPattern) _grainPattern = g.createPattern(gi, 'repeat');
+        g.save();
+        g.beginPath();
+        g.ellipse(cx, cy, rx, ry, 0, 0, TAU);
+        g.clip();
+        g.globalAlpha = 0.10;
+        g.fillStyle = _grainPattern;
+        g.fillRect(cx - rx, cy - ry, rx * 2, ry * 2);
+        g.restore();
+      } catch (e) { /* pattern unsupported: skip the texture */ }
+    }
+  }
+  g.restore();
+
+  _bgCache = c;
+  _bgStamp = stamp;
+  return c;
+}
+
+function drawTorch(x, y, time, seed) {
+  var theme = T();
+  var flick = 0.75 + 0.25 * Math.sin(time * 9 + seed * 2.1) * Math.sin(time * 5.3 + seed);
+  var h = (7 + 4 * flick);
+  CTX.fillStyle = rgba(theme.edge, 0.9);
+  CTX.fillRect(x - 1.5, y, 3, 8);
+  CTX.save();
+  CTX.globalCompositeOperation = 'lighter';
+  CTX.fillStyle = rgba(theme.torch, 0.85);
+  CTX.fillRect(x - 1.5, y - h, 3, h);
+  CTX.fillStyle = rgba('#FFE9A8', 0.9);
+  CTX.fillRect(x - 0.8, y - h * 0.62, 1.6, h * 0.5);
+  CTX.restore();
+}
+
+function drawGameBackground(rect, time) {
+  ensureDeco();
+  CTX.drawImage(backgroundBitmap(rect), 0, 0, VIEW.vw, VIEW.vh);
+  var theme = T();
+  CTX.save();
+  CTX.translate(LAY.stageX, LAY.stageY);
+  CTX.scale(LAY.scale, LAY.scale);
+
+  var torchN = cfgGet('anim.torchCount', 6);
+  for (var t = 0; t < torchN; t += 1) {
+    drawTorch(LAY.DW * (t + 0.5) / torchN, LAY.DH * 0.14 + 4, time, t);
+  }
+
+  /* ember motes */
+  CTX.globalCompositeOperation = 'lighter';
+  for (var i = 0; i < _deco.length; i += 1) {
+    var d = _deco[i];
+    if (d.crack) continue;
+    var tw = 0.35 + 0.5 * (Math.sin(time * d.sp + d.ph) * 0.5 + 0.5);
+    var oy = ((time * 12 * d.sp + d.ph * 40) % (LAY.DH + 40));
+    CTX.globalAlpha = tw * 0.7;
+    CTX.fillStyle = d.ember ? theme.torch : theme.muted;
+    CTX.fillRect(d.x + Math.sin(time * 0.7 + d.ph) * 5, LAY.DH + 20 - oy, d.r, d.r);
+  }
+  CTX.globalAlpha = 1;
+  CTX.restore();
+}
+
+/* ── beat lane: the pit floor pulses on every downbeat (visual metronome) ── */
+function drawBeatPulse(rect, beatNow, time) {
+  var theme = T();
+  var frac = beatNow - Math.floor(beatNow);
+  var down = Math.floor(beatNow) % 2 === 0;
+  var a = Math.pow(1 - frac, 2.2) * (down ? 0.30 : 0.14);
+  if (a <= 0.01) return;
+  CTX.save();
+  CTX.globalCompositeOperation = 'lighter';
+  CTX.strokeStyle = rgba(down ? theme.accent : theme.pitEdge, a);
+  CTX.lineWidth = 2 + 3 * (1 - frac);
+  CTX.beginPath();
+  CTX.ellipse(rect.cx, rect.groundY + 10, rect.w * 0.52 * (0.6 + 0.5 * frac), rect.h * 0.16 * (0.6 + 0.5 * frac), 0, 0, TAU);
+  CTX.stroke();
+  CTX.restore();
+}
+
+/* ── fighters and the duel ──────────────────────────────────────────────── */
+function drawFighters(world, time, spots, fx) {
+  var theme = T();
+  var rect = world.rect;
+  var countIn = world.beatNow < world.countInBeats;
+  var nearest = nearestLiveStrike(world);
+
+  /* ── the knight (left, faces right) ── */
+  var bob = Math.sin(time * 3.1) * 1.2;
+  var knightFlash = fx && fx.knightFlash > 0;
+  var iframes = world.time < world.iframesUntil;
+  var lunge = 0;
+  if (fx && fx.knightLunge > 0) lunge = fx.knightLunge * 10;
+  drawFighter('knight', spots.knightX + lunge, spots.groundY + bob, {
+    scale: 2, flash: knightFlash,
+    tilt: fx && fx.knightTilt ? fx.knightTilt : 0,
+    alpha: iframes ? 0.45 + 0.3 * Math.sin(time * 30) : 1
+  });
+  /* the weapon's judgement reach, drawn as a faint arc toward the foe */
+  if (world.status === 'fight' && !countIn) {
+    CTX.save();
+    CTX.globalAlpha = 0.10 + 0.06 * Math.sin(time * 2);
+    CTX.strokeStyle = theme.accent;
+    CTX.lineWidth = 1.5;
+    CTX.setLineDash([3, 5]);
+    CTX.beginPath();
+    CTX.arc(spots.knightX, spots.groundY - 20, (spots.foeX - spots.knightX) * 0.52, -0.9, 0.9);
+    CTX.stroke();
+    CTX.setLineDash([]);
+    CTX.restore();
+  }
+
+  /* ── the foe (right, faces left) ── */
+  var e = world.enemy;
+  if (e) {
+    var foeBob = Math.sin(time * 2.6 + 1.3) * 1.4;
+    var staggered = e.stagger > 0;
+    var foeLunge = 0;
+    if (nearest && nearest.started && !nearest.resolved) {
+      var k = 1 - Math.max(0, (nearest.at - world.beatNow)) / Math.max(0.001, nearest.telegraph);
+      foeLunge = -easeOutCubic(clamp(k, 0, 1)) * 14;
+    }
+    var foeFlash = e.hurtT > 0;
+    drawFighter(e.id, spots.foeX + foeLunge, spots.groundY + foeBob, {
+      scale: e.boss ? 3 : 2,
+      flip: true,
+      flash: foeFlash,
+      tilt: staggered ? -0.16 : 0
+    });
+
+    /* telegraph pulse: THE cue. The ring tightens onto the foe as the strike
+       approaches; the last two beats also flash its silhouette edge. */
+    if (nearest && nearest.started && !nearest.resolved) {
+      var remaining = nearest.at - world.beatNow;
+      var urgency = clamp(1 - remaining / Math.max(0.001, nearest.telegraph), 0, 1);
+      var frac = world.beatNow - Math.floor(world.beatNow);
+      var beatFlash = Math.pow(1 - frac, 3);
+      CTX.save();
+      CTX.globalCompositeOperation = 'lighter';
+      var ringR = (e.boss ? 52 : 34) * (1.45 - 0.55 * urgency);
+      CTX.strokeStyle = rgba(theme.warn, 0.22 + 0.5 * urgency * (0.4 + 0.6 * beatFlash));
+      CTX.lineWidth = 2 + 2.5 * urgency;
+      CTX.beginPath();
+      CTX.arc(spots.foeX + foeLunge, spots.groundY - (e.boss ? 40 : 26), ringR, 0, TAU);
+      CTX.stroke();
+      if (urgency > 0.55) {
+        CTX.fillStyle = rgba(theme.warn, (urgency - 0.55) * 0.5 * beatFlash);
+        CTX.beginPath();
+        CTX.arc(spots.foeX + foeLunge, spots.groundY - (e.boss ? 40 : 26), ringR * 0.9, 0, TAU);
+        CTX.fill();
+      }
+      CTX.restore();
+    }
+
+    /* stagger: gold stars orbit the wobbling foe - the counter window is open */
+    if (staggered) {
+      CTX.save();
+      CTX.globalCompositeOperation = 'lighter';
+      for (var st = 0; st < 3; st += 1) {
+        var ang = time * 5 + st * (TAU / 3);
+        var sxp = spots.foeX + Math.cos(ang) * 20;
+        var syp = spots.groundY - (e.boss ? 66 : 50) + Math.sin(ang) * 6;
+        CTX.fillStyle = theme.accent;
+        CTX.fillRect(Math.round(sxp), Math.round(syp), 3, 3);
+      }
+      CTX.restore();
+    }
+
+    /* enemy HP bar above its head */
+    var bw = e.boss ? 84 : 56;
+    var bxx = spots.foeX - bw / 2;
+    var byy = spots.groundY - (e.boss ? 84 : 62);
+    fillRR(bxx, byy, bw, 5, 2.5, 'rgba(0,0,0,0.55)');
+    var ratio = clamp(e.hp / e.hpMax, 0, 1);
+    if (ratio > 0) fillRR(bxx, byy, Math.max(3, bw * ratio), 5, 2.5, rgba(theme.primary, 0.95));
+    strokeRR(bxx + 0.5, byy + 0.5, bw - 1, 4, 2, rgba(theme.edge, 0.9), 1);
+  }
+}
+
+function nearestLiveStrike(world) {
+  var best = null;
+  for (var i = 0; i < world.live.length; i += 1) {
+    var a = world.live[i];
+    if (a.resolved) continue;
+    if (!best || a.at < best.at) best = a;
+  }
+  return best;
+}
+
+/* The strike visual: a blade slash that flashes across the gap when a hit
+   lands or is parried. */
+function drawStrikeArc(x0, x1, y, p, color) {
+  if (p <= 0 || p >= 1) return;
+  CTX.save();
+  CTX.globalCompositeOperation = 'lighter';
+  CTX.globalAlpha = 1 - p;
+  CTX.strokeStyle = color;
+  CTX.lineWidth = 3 + 6 * (1 - p);
+  CTX.beginPath();
+  var mx = lerp(x0, x1, 0.5);
+  CTX.moveTo(lerp(x0, mx, p * 1.4 - 0.2), y - 26 + 20 * p);
+  CTX.quadraticCurveTo(mx, y - 44 + 30 * p, lerp(x1, mx, p * 1.4 - 0.2), y - 12 + 8 * p);
+  CTX.stroke();
+  CTX.restore();
+}
+
+/* ── the game mark: crossed sword over a beat diamond ───────────────────── */
+function drawMark(cx, cy, size, t) {
+  var theme = T();
+  var pulse = t ? 1 + Math.sin(t * 2.6) * 0.05 : 1;
+  CTX.save();
+  CTX.translate(cx, cy);
+  CTX.scale(pulse, pulse);
+  /* beat diamond */
+  CTX.save();
+  CTX.rotate(Math.PI / 4);
+  CTX.strokeStyle = rgba(theme.accent, 0.9);
+  CTX.lineWidth = size * 0.055;
+  CTX.strokeRect(-size * 0.16, -size * 0.16, size * 0.32, size * 0.32);
+  CTX.fillStyle = rgba(theme.primary, 0.35);
+  CTX.fillRect(-size * 0.16, -size * 0.16, size * 0.32, size * 0.32);
+  CTX.restore();
+  /* crossed blades */
+  CTX.strokeStyle = '#E8E4D8';
+  CTX.lineCap = 'round';
+  CTX.lineWidth = size * 0.045;
+  CTX.beginPath();
+  CTX.moveTo(-size * 0.26, -size * 0.26);
+  CTX.lineTo(size * 0.26, size * 0.26);
+  CTX.moveTo(size * 0.26, -size * 0.26);
+  CTX.lineTo(-size * 0.26, size * 0.26);
+  CTX.stroke();
+  CTX.strokeStyle = theme.accent;
+  CTX.lineWidth = size * 0.02;
+  CTX.beginPath();
+  CTX.moveTo(-size * 0.26, -size * 0.26);
+  CTX.lineTo(size * 0.26, size * 0.26);
+  CTX.stroke();
+  CTX.restore();
+}
+
+/** Four-point spark, drawn as two crossed tapered shapes. */
+function drawSpark(x, y, size, color, alpha) {
+  CTX.save();
+  CTX.globalAlpha = alpha === undefined ? 1 : alpha;
+  CTX.translate(x, y);
+  CTX.fillStyle = color;
+  CTX.beginPath();
+  CTX.moveTo(0, -size);
+  CTX.quadraticCurveTo(size * 0.16, -size * 0.16, size, 0);
+  CTX.quadraticCurveTo(size * 0.16, size * 0.16, 0, size);
+  CTX.quadraticCurveTo(-size * 0.16, size * 0.16, -size, 0);
+  CTX.quadraticCurveTo(-size * 0.16, -size * 0.16, 0, -size);
+  CTX.fill();
+  CTX.restore();
+}
+
+
+/* ===== 10-ui.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §10  UI — immediate-mode hit regions, press feedback, toast, modal
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Regions are registered while drawing (design units), then hit-tested on input.
+   Later registrations sit on top, so the lookup walks backwards. */
+var HITS = [];
+var PRESS = { id: null, x: 0, y: 0, t: 0, moved: false };
+var TOAST = { text: '', t: 0, life: 0 };
+
+function resetHits() { HITS.length = 0; }
+
+function HIT(id, x, y, w, h) {
+  HITS.push({ id: id, x: x, y: y, w: w, h: h });
+  return { id: id, x: x, y: y, w: w, h: h };
+}
+
+function pickHit(x, y) {
+  for (var i = HITS.length - 1; i >= 0; i -= 1) {
+    var r = HITS[i];
+    if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r.id;
+  }
+  return null;
+}
+
+function isPressed(id) { return PRESS.id === id; }
+
+function toast(text) {
+  TOAST.text = text;
+  TOAST.t = 0;
+  TOAST.life = 1.6;
+}
+
+function drawToast(dt) {
+  if (TOAST.life <= 0) return;
+  TOAST.life -= dt;
+  TOAST.t += dt;
+  var p = clamp(TOAST.t / 0.22, 0, 1);
+  var out = clamp(TOAST.life / 0.4, 0, 1);
+  var a = Math.min(p, out);
+  var y = LAY.contentBottom - 46 - (1 - easeOutCubic(p)) * 16;
+  CTX.save();
+  CTX.globalAlpha = a;
+  var theme = T();
+  var w = 240;
+  var x = (LAY.contentLeft + LAY.contentRight) / 2 - w / 2;
+  withShadow('rgba(0,0,0,0.40)', 14, 0, 5, function () {
+    fillRR(x, y, w, 32, 8, rgba(theme.pit || '#15151D', 0.96));
+  });
+  strokeRR(x + 0.5, y + 0.5, w - 1, 31, 8, rgba(theme.edge, 0.95), 1);
+  TXT(TOAST.text, x + w / 2, y + 16.5, { size: 12, color: theme.text, maxW: w - 16 });
+  CTX.restore();
+}
+
+/** Small round icon button (language switch, pause, etc). */
+function drawRoundButton(id, cx, cy, r, label, o) {
+  var theme = T();
+  var opts = o || {};
+  var pressed = isPressed(id);
+  var scale = pressed ? 0.93 : 1;
+  CTX.save();
+  CTX.translate(cx, cy);
+  CTX.scale(scale, scale);
+  withShadow('rgba(0,0,0,0.35)', 9, 0, 3, function () {
+    CTX.beginPath();
+    CTX.arc(0, 0, r, 0, TAU);
+    CTX.fillStyle = opts.bg || 'rgba(255,255,255,0.10)';
+    CTX.fill();
+  });
+  CTX.beginPath();
+  CTX.arc(0, 0, r * 0.94, 0, TAU);
+  CTX.strokeStyle = 'rgba(255,255,255,0.40)';
+  CTX.lineWidth = 1.1;
+  CTX.stroke();
+  TXT(label, 0, 1, { size: opts.size || r * 0.86, color: opts.color || theme.text, weight: '800' });
+  CTX.restore();
+  HIT(id, cx - r, cy - r, r * 2, r * 2);
+}
+
+/** Screen header: back affordance on the left, centred pixel-font title. */
+function drawHeader(title, backId, time) {
+  var cy = LAY.contentTop + 18;
+  var theme = T();
+  if (backId) {
+    var r = 16;
+    var cx = LAY.contentLeft + r;
+    var pressed = isPressed(backId);
+    CTX.save();
+    CTX.translate(cx, cy);
+    CTX.scale(pressed ? 0.93 : 1, pressed ? 0.93 : 1);
+    withShadow('rgba(0,0,0,0.30)', 8, 0, 3, function () {
+      CTX.beginPath();
+      CTX.arc(0, 0, r, 0, TAU);
+      CTX.fillStyle = 'rgba(255,255,255,0.10)';
+      CTX.fill();
+    });
+    CTX.beginPath();
+    CTX.moveTo(4, -6); CTX.lineTo(-3, 0); CTX.lineTo(4, 6);
+    CTX.strokeStyle = theme.text; CTX.lineWidth = 2.4; CTX.lineCap = 'round'; CTX.lineJoin = 'round';
+    CTX.stroke();
+    CTX.restore();
+    HIT(backId, cx - r, cy - r, r * 2, r * 2);
+  }
+  PXT(String(title), (LAY.contentLeft + LAY.contentRight) / 2, cy - 7, {
+    scale: 2, color: theme.text
+  });
+  return cy;
+}
+
+/** Modal card, centred. Returns the content rect. */
+function drawModalCard(w, h, time) {
+  var x = (LAY.contentLeft + LAY.contentRight) / 2 - w / 2;
+  var y = (LAY.contentTop + LAY.contentBottom) / 2 - h / 2;
+  CTX.fillStyle = 'rgba(5,5,8,0.55)';
+  CTX.fillRect(-LAY.stageX / LAY.scale, -LAY.stageY / LAY.scale,
+    VIEW.vw / LAY.scale, VIEW.vh / LAY.scale);
+  var pop = time === undefined ? 1 : clamp(time / 0.22, 0, 1);
+  CTX.save();
+  CTX.translate(x + w / 2, y + h / 2);
+  var s = 0.94 + 0.06 * easeOutBack(pop);
+  CTX.scale(s, s);
+  CTX.translate(-(x + w / 2), -(y + h / 2));
+  drawCard(x, y, w, h, 10, { shadowBlur: 22 });
+  CTX.restore();
+  return { x: x, y: y, w: w, h: h };
+}
+
+
+/* ===== 11-scene-home.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §11  SCENE · HOME — title, tower select, weapon select, saved progress
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+var HOME = {
+  time: 0,
+
+  draw: function (dt, time) {
+    this.time += dt;
+    var theme = T();
+    var L = LAY.contentLeft;
+    var R = LAY.contentRight;
+    var W = R - L;
+    var cx = (L + R) / 2;
+
+    /* ── top bar: rules / about on the left, language and sound on the right ── */
+    var barY = LAY.contentTop + 4;
+    var barH = 28;
+    var bw = 60;
+    drawChip(L, barY, bw, barH, tr('home.rules'), isPressed('rules'), { size: 13 });
+    HIT('rules', L, barY, bw, barH);
+    drawChip(L + bw + 8, barY, bw, barH, tr('home.about'), isPressed('about'), { size: 13 });
+    HIT('about', L + bw + 8, barY, bw, barH);
+
+    drawRoundButton('lang', R - 15, barY + barH / 2, 15, tr('home.lang'), { size: 15 });
+    drawRoundButton('sound', R - 15 - 38, barY + barH / 2, 15, SFX.isEnabled() ? '*' : 'x', { size: 14 });
+
+    /* ── title block ── */
+    var markCY = barY + barH + 44;
+    drawMark(cx, markCY, 92, this.time);
+    PXT(tr('game.title').toUpperCase(), cx, markCY + 58, {
+      scale: 4, color: theme.titleGrad[0], shadow: 'rgba(0,0,0,0.6)', spacing: 5
+    });
+    PXT(tr('home.tagline').toUpperCase(), cx, markCY + 92, {
+      scale: 1, color: theme.subtitle, spacing: 2, alpha: 0.9
+    });
+
+    /* ── tower select ── */
+    var y = markCY + 104;
+    var stats = readStats();
+    TXT(tr('home.tier'), L + 2, y, { size: 12, align: 'left', color: theme.muted });
+    TXT(tr('home.cleared', { n: stats.cleared, m: tierCount() }), R - 2, y, {
+      size: 12, align: 'right', color: theme.muted
+    });
+    y += 14;
+
+    var cols = 5;
+    var gap = 6;
+    var cw = (W - gap * (cols - 1)) / cols;
+    var ch = 52;
+    for (var i = 1; i <= tierCount(); i += 1) {
+      this.tierChip(L + (i - 1) * (cw + gap), y, cw, ch, i, isTierUnlocked(i, stats), stats);
+    }
+    y += ch + 12;
+
+    /* ── weapon select ── */
+    TXT(tr('home.weapon'), L + 2, y, { size: 12, align: 'left', color: theme.muted });
+    y += 14;
+    var ids = weaponIds();
+    var ww = (W - gap * (ids.length - 1)) / ids.length;
+    for (var wI = 0; wI < ids.length; wI += 1) {
+      this.weaponChip(L + wI * (ww + gap), y, ww, 56, ids[wI]);
+    }
+    y += 56 + 10;
+
+    /* ── launch: pinned to the bottom ── */
+    var playY = LAY.contentBottom - 60 - 30;
+    drawButton(L, playY, W, 58, tr('home.play'), isPressed('play'), { size: 22 });
+    HIT('play', L, playY, W, 58);
+
+    var line = stats.runs > 0
+      ? tr('home.best', { n: stats.best }) + '   ·   ' + tr('home.stats.runs', { n: stats.runs })
+      : tr('home.stats.none');
+    TXT(line, cx, Math.min(playY + 58 + 16, LAY.contentBottom - 4), {
+      size: 12, color: theme.muted, maxW: W
+    });
+  },
+
+  tierChip: function (x, y, w, h, index, unlocked, stats) {
+    var theme = T();
+    var id = 'tier:' + index;
+    var on = Number(APP.settings.tier) === index;
+    var def = tierDef(index);
+    var pressed = isPressed(id);
+
+    CTX.save();
+    CTX.translate(x + w / 2, y + h / 2);
+    var s = pressed ? 0.96 : 1;
+    CTX.scale(s, s);
+    CTX.translate(-(x + w / 2), -(y + h / 2));
+    if (on) {
+      withShadow(rgba(theme.primary, 0.55), 12, 0, 3, function () {
+        fillRR(x, y, w, h, 8, vGrad(x, y, w, h, theme.btnGrad[0], theme.btnGrad[1]));
+      });
+    } else {
+      fillRR(x, y, w, h, 8, unlocked ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)');
+      strokeRR(x + 0.5, y + 0.5, w - 1, h - 1, 8, rgba(theme.edge, 0.9), 1.1);
+    }
+    CTX.restore();
+
+    if (!unlocked) {
+      var lx = x + w / 2, ly = y + h / 2 + 2;
+      fillRR(lx - 5, ly - 1, 10, 8, 2, rgba(theme.muted, 0.5));
+      CTX.beginPath();
+      CTX.arc(lx, ly - 2, 3.4, Math.PI, 0);
+      CTX.strokeStyle = rgba(theme.muted, 0.5);
+      CTX.lineWidth = 1.6;
+      CTX.stroke();
+      return;
+    }
+    TXT(String(index), x + w / 2, y + 16, {
+      size: 18, color: on ? theme.btnText : theme.text, weight: '800'
+    });
+    var tName = tierName(def);
+    TXT(tName, x + w / 2, y + h - 14, {
+      size: 8.5, color: on ? theme.btnText : theme.muted, maxW: w - 4
+    });
+    HIT(id, x, y, w, h);
+  },
+
+  weaponChip: function (x, y, w, h, id) {
+    var theme = T();
+    var on = getWeaponId() === id;
+    var def = weaponDef(id);
+    if (!def) return;
+    fillRR(x, y, w, h, 8, on ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.04)');
+    strokeRR(x + 0.5, y + 0.5, w - 1, h - 1, 8, on ? theme.accent : rgba(theme.edge, 0.9), on ? 2.2 : 1.1);
+    TXT(weaponName(id), x + w / 2, y + 16, { size: 11, color: on ? theme.text : theme.muted, maxW: w - 6 });
+    /* the trade-off, drawn: window width vs counter power */
+    var barW = w - 22;
+    var barY = y + h - 22;
+    fillRR(x + 11, barY, barW, 4, 2, 'rgba(255,255,255,0.10)');
+    fillRR(x + 11, barY, barW * clamp((Number(def.perfectMul) || 1) / 1.3, 0.1, 1), 4, 2, theme.accent);
+    fillRR(x + 11, barY + 6, barW, 4, 2, 'rgba(255,255,255,0.10)');
+    fillRR(x + 11, barY + 6, barW * clamp((Number(def.damageMul) || 1) / 1.5, 0.1, 1), 4, 2, theme.primary);
+    HIT('weapon:' + id, x, y, w, h);
+  },
+
+  actions: {
+    'lang': function () { setLang(getLang() === 'zh' ? 'en' : 'zh'); },
+    'sound': function () { SFX.setEnabled(!SFX.isEnabled()); cfgSet('audio.enabled', SFX.isEnabled()); },
+    'rules': function () { APP.go('rules'); },
+    'about': function () { APP.go('about'); },
+    'play': function () { APP.startRun(APP.settings.tier); }
+  }
+};
+
+/* A tower opens once the previous one has been cleared; tower 1 is always open. */
+function isTierUnlocked(index, stats) {
+  var s = stats || readStats();
+  return Number(index) <= (Number(s.cleared) || 0) + 1;
+}
+
+function handleHomePick(id) {
+  if (id.indexOf('tier:') === 0) {
+    var n = Number(id.slice(5));
+    if (isFinite(n) && n >= 1 && n <= tierCount() && isTierUnlocked(n)) {
+      APP.settings.tier = n;
+      SFX.click();
+    }
+    return true;
+  }
+  if (id.indexOf('weapon:') === 0) {
+    if (setWeaponId(id.slice(7))) SFX.click();
+    return true;
+  }
+  return false;
+}
+
+
+/* ===== 12-scene-play.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §12  SCENE · PLAY — the duel: beat clock, chart, parry/counter/dodge,
+        relic drafts, pause with audio resync, HUD and the brief card.
+        The scene is the only layer allowed to make noise or throw sparks;
+        the rules themselves live in 06-combat.js and are replayable in a
+        bare harness.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+var PLAY = {
+  world: null,
+  run: null,
+  briefT: 0,
+  paused: false,
+  over: false,
+  shake: 0,
+  shakeT: 0,
+  hitstop: 0,
+  flash: 0,
+  resultDelay: -1,
+  comboPopT: 0,
+  pendingTaps: [],
+  pendingSwipes: [],
+  pointers: {},
+  relics: [],
+  relicT: 0,
+  relicPick: -1,
+  judgePops: [],
+  strikeFx: [],
+  fx: { knightFlash: 0, knightLunge: 0, knightTilt: 0 },
+  lastSeqSound: -1,
+  _merged: false,
+  _musStarted: false,
+  _downConsumed: false,
+
+  enter: function (opts) {
+    var seed = (opts && opts.seed !== undefined) ? opts.seed : 1;
+    var tier = (opts && opts.tier) || 1;
+    PLAY.run = newRun(tier, seed, getWeaponId());
+    PLAY.buildFloor();
+    PLAY.pointers = {};
+    PLAY.judgePops = [];
+    PLAY.strikeFx = [];
+    PLAY.lastSeqSound = -1;
+  },
+
+  /* Every attempt is built here, so no combo, HP point, relic, chart cursor,
+     audio schedule, particle or seed can survive from the previous one. This
+     is the single reset point the platform spec requires. */
+  buildFloor: function () {
+    var r = PLAY.run;
+    PLAY.world = buildFloorWorld(r, r.tier, r.floor);
+    PLAY.world.rect = arenaRect();
+    PLAY.briefT = cfgGet('anim.briefSec', 1.25);
+    PLAY.paused = false;
+    PLAY.over = false;
+    PLAY.shake = 0;
+    PLAY.hitstop = 0;
+    PLAY.flash = 0;
+    PLAY.resultDelay = -1;
+    PLAY.comboPopT = 0;
+    PLAY.pendingTaps = [];
+    PLAY.pendingSwipes = [];
+    PLAY.pointers = {};
+    PLAY.relics = [];
+    PLAY.relicT = 0;
+    PLAY.relicPick = -1;
+    PLAY.fx = { knightFlash: 0, knightLunge: 0, knightTilt: 0 };
+    PLAY._merged = false;
+    PLAY._musStarted = false;
+    PLAY._downConsumed = false;
+    MUS.stop();
+  },
+
+  nextFloor: function () {
+    PLAY.run.floor += 1;
+    PLAY.run.hp = PLAY.world.hp;
+    PLAY.run.score = PLAY.world.score;
+    PLAY.buildFloor();
+  },
+
+  exit: function () {
+    MUS.stop();
+    PLAY.pendingTaps = [];
+    PLAY.pendingSwipes = [];
+  },
+
+  setPaused: function (on) {
+    if (PLAY.over) return false;
+    PLAY.paused = !!on;
+    /* the beat clock re-anchors on resume: the chart must not jump by the
+       whole pause (art bible pillar 1 - beat is truth) */
+    MUS.setPaused(PLAY.paused);
+    return PLAY.paused;
+  },
+
+  /* ── simulation ───────────────────────────────────────────────────────── */
+  update: function (dt) {
+    var w = PLAY.world;
+    if (!w) return;
+
+    if (PLAY.shake > 0) PLAY.shake = Math.max(0, PLAY.shake - dt * 30);
+    PLAY.shakeT += dt;
+    if (PLAY.flash > 0) PLAY.flash = Math.max(0, PLAY.flash - dt * 5);
+    if (PLAY.comboPopT > 0) PLAY.comboPopT -= dt;
+    if (PLAY.fx.knightFlash > 0) PLAY.fx.knightFlash -= dt;
+    if (PLAY.fx.knightLunge > 0) PLAY.fx.knightLunge = Math.max(0, PLAY.fx.knightLunge - dt * 6);
+    if (PLAY.fx.knightTilt) PLAY.fx.knightTilt *= Math.max(0, 1 - dt * 7);
+    stepParticles(PLAY.strikeFx, dt);
+    for (var jp = PLAY.judgePops.length - 1; jp >= 0; jp -= 1) {
+      var pop = PLAY.judgePops[jp];
+      pop.t += dt;
+      if (pop.t > pop.life) PLAY.judgePops.splice(jp, 1);
+    }
+
+    if (PLAY.paused) return;
+
+    if (PLAY.briefT > 0) {
+      PLAY.briefT -= dt;
+      return;
+    }
+
+    /* One grid per floor: whether the brief was skipped by a tap or simply
+       expired, the beat clock starts exactly once, here. */
+    if (!PLAY._musStarted) {
+      PLAY._musStarted = true;
+      MUS.start(PLAY.world.bpm, 0.08);
+    }
+
+    /* hitstop freezes the WORLD but never the beat: the clock keeps being the
+       audio clock, and queued judgements carry the beat they were pressed on */
+    if (PLAY.hitstop > 0) {
+      PLAY.hitstop -= dt;
+      MUS.tick();
+      return;
+    }
+
+    MUS.tick();
+    MUS.scheduleGrid();
+    var beatNow = MUS.info().pos;
+
+    var evs = PLAY.pendingTaps.concat(PLAY.pendingSwipes);
+    PLAY.pendingTaps = [];
+    PLAY.pendingSwipes = [];
+    stepWorld(w, dt, beatNow, evs);
+    PLAY.consume(w);
+
+    if (w.status === 'clear' && !PLAY._merged) {
+      PLAY._merged = true;
+      PLAY.over = true;
+      PLAY.mergeRun(w);
+      if (w.floor < floorCount()) {
+        /* between floors: the relic draft (pure parameter modifications) */
+        PLAY.relics = relicOffer(PLAY.run, Math.floor(w.time * 1000));
+        PLAY.relicT = 0;
+      } else {
+        PLAY.resultDelay = cfgGet('anim.resultDelaySec', 0.8);
+      }
+    } else if (w.status === 'fail' && !PLAY._merged) {
+      PLAY._merged = true;
+      PLAY.over = true;
+      PLAY.mergeRun(w);
+      PLAY.resultDelay = cfgGet('anim.resultDelaySec', 0.8);
+    }
+
+    if (PLAY.resultDelay > 0) {
+      PLAY.resultDelay -= dt;
+      if (PLAY.resultDelay <= 0) {
+        PLAY.mergeRun(w);
+        APP.go('result', { world: w, run: PLAY.run });
+      }
+    }
+  },
+
+  mergeRun: function (w) {
+    var r = PLAY.run;
+    r.score = w.score;
+    r.hp = w.hp;
+    if (w.bestCombo > r.bestCombo) r.bestCombo = w.bestCombo;
+    r.stats.perfect += w.stats.perfect;
+    r.stats.good += w.stats.good;
+    r.stats.miss += w.stats.miss;
+    r.stats.counters += w.stats.counters;
+    r.stats.dodges += w.stats.dodges;
+  },
+
+  /* Combat reports what happened; the scene turns it into sound, sparks,
+     hitstop and shake - the打击感三件套 from the art bible. */
+  consume: function (w) {
+    var spots = fighterSpots(w.rect);
+    for (var i = 0; i < w.events.length; i += 1) {
+      var e = w.events[i];
+      if (e.type === 'telegraph') {
+        /* schedule the enemy's刺音 on the landing beat - same chart, same clock */
+        var atT = MUS.audioTimeOfBeat(e.at);
+        var delay = atT - SFX.time();
+        if (delay > 0 && delay < 2) SFX.telegraph(e.tone, cfgGet('audio.telegraphVolume', 0.22), Math.max(0, delay - 0.0));
+      } else if (e.type === 'perfect') {
+        SFX.parryPerfect();
+        PLAY.hitstop = cfgGet('anim.hitstopPerfectSec', 0.09);
+        PLAY.shake = Math.min(10, PLAY.shake + cfgGet('anim.shakePerfectPx', 4.5));
+        PLAY.fx.knightFlash = 0.06;
+        PLAY.fx.knightLunge = 1;
+        PLAY.comboPopT = 0.25;
+        spawnParticles(PLAY.strikeFx, w.rect.cx, spots.groundY - 34, 22, T().accent, 210, 0.7, 3);
+        spawnParticles(PLAY.strikeFx, w.rect.cx, spots.groundY - 34, 8, '#FFFFFF', 130, 0.4, 2);
+        PLAY.judgePops.push({ text: tr('judge.perfect'), color: T().accent, t: 0, life: 0.7, x: w.rect.cx, y: spots.groundY - 96 });
+      } else if (e.type === 'good') {
+        SFX.parryGood();
+        PLAY.hitstop = cfgGet('anim.hitstopSec', 0.075);
+        PLAY.shake = Math.min(8, PLAY.shake + 2);
+        PLAY.comboPopT = 0.25;
+        spawnParticles(PLAY.strikeFx, w.rect.cx, spots.groundY - 34, 10, T().muted, 120, 0.5, 2.4);
+        PLAY.judgePops.push({ text: tr('judge.good'), color: T().text, t: 0, life: 0.6, x: w.rect.cx, y: spots.groundY - 96 });
+      } else if (e.type === 'whiff') {
+        SFX.miss();
+        PLAY.judgePops.push({ text: tr('judge.miss'), color: T().warn, t: 0, life: 0.6, x: w.rect.cx, y: spots.groundY - 96 });
+      } else if (e.type === 'strike') {
+        SFX.hurt();
+        SFX.strike(e.tone || 300);
+        PLAY.shake = cfgGet('anim.shakeHurtPx', 8);
+        PLAY.flash = 0.8;
+        PLAY.fx.knightFlash = 0.2;
+        PLAY.fx.knightTilt = -0.12;
+        spawnParticles(PLAY.strikeFx, spots.knightX, spots.groundY - 30, 16, T().primary, 170, 0.6, 2.6);
+        PLAY.judgePops.push({ text: tr('judge.miss'), color: T().warn, t: 0, life: 0.7, x: w.rect.cx, y: spots.groundY - 96 });
+      } else if (e.type === 'counter') {
+        SFX.counter();
+        PLAY.hitstop = cfgGet('anim.hitstopSec', 0.075);
+        PLAY.shake = Math.min(8, PLAY.shake + cfgGet('anim.shakeCounterPx', 3));
+        PLAY.fx.knightLunge = 1;
+        spawnParticles(PLAY.strikeFx, spots.foeX, spots.groundY - 30, 14, T().accent, 190, 0.55, 2.8);
+        PLAY.judgePops.push({ text: tr('judge.counter'), color: T().accent, t: 0, life: 0.5, x: spots.foeX, y: spots.groundY - 110 });
+      } else if (e.type === 'dodge') {
+        SFX.dodge();
+        PLAY.fx.knightTilt = 0.14;
+        spawnParticles(PLAY.strikeFx, spots.knightX, spots.groundY - 18, 10, T().muted, 90, 0.4, 2);
+        PLAY.judgePops.push({ text: tr('judge.dodge'), color: T().muted, t: 0, life: 0.5, x: spots.knightX, y: spots.groundY - 110 });
+      } else if (e.type === 'dodgedStrike') {
+        SFX.strike(e.tone || 300);
+      } else if (e.type === 'foeDown') {
+        SFX.foeDown();
+        PLAY.shake = 10;
+        spawnParticles(PLAY.strikeFx, spots.foeX, spots.groundY - 30, 30, T().primary, 220, 0.9, 3);
+        spawnParticles(PLAY.strikeFx, spots.foeX, spots.groundY - 30, 12, '#FFFFFF', 150, 0.5, 2.2);
+      } else if (e.type === 'enter') {
+        if (e.boss) SFX.telegraph(180, 0.3, 0);
+      } else if (e.type === 'clear') {
+        SFX.win();
+      } else if (e.type === 'fail') {
+        SFX.lose();
+        PLAY.flash = 1;
+      }
+    }
+    w.events.length = 0;
+  },
+
+  /* ── drawing ──────────────────────────────────────────────────────────── */
+  draw: function (dt, time) {
+    var w = PLAY.world;
+    if (!w) return;
+    var theme = T();
+    var rect = w.rect;
+
+    strokeRR(rect.x - 4, rect.y - 4, rect.w + 8, rect.h + 8, 8, rgba(theme.pitEdge, 0.85), 1.4);
+
+    CTX.save();
+    if (PLAY.shake > 0.2) {
+      CTX.translate(Math.sin(PLAY.shakeT * 61) * PLAY.shake, Math.cos(PLAY.shakeT * 53) * PLAY.shake);
+    }
+
+    var spots = fighterSpots(rect);
+    drawBeatPulse(rect, w.beatNow, time);
+    drawFighters(w, time, spots, PLAY.fx);
+
+    for (var s = 0; s < PLAY.strikeFx.length; s += 1) {
+      var p = PLAY.strikeFx[s];
+      CTX.globalAlpha = Math.max(0, p.life / p.max);
+      CTX.fillStyle = p.color;
+      CTX.fillRect(Math.round(p.x), Math.round(p.y), Math.max(1, p.size), Math.max(1, p.size));
+    }
+    CTX.globalAlpha = 1;
+
+    /* counter window glow under the knight while stagger is open */
+    if (canCounter(w)) {
+      CTX.save();
+      CTX.globalCompositeOperation = 'lighter';
+      CTX.strokeStyle = rgba(theme.accent, 0.5 + 0.3 * Math.sin(time * 12));
+      CTX.lineWidth = 2;
+      CTX.beginPath();
+      CTX.ellipse(spots.foeX, spots.groundY + 8, 30, 9, 0, 0, TAU);
+      CTX.stroke();
+      CTX.restore();
+    }
+
+    /* strike arcs */
+    for (var k = 0; k < PLAY.judgePops.length; k += 1) {
+      var pop = PLAY.judgePops[k];
+      var pa = 1 - pop.t / pop.life;
+      PXT(pop.text, pop.x, pop.y - (1 - pa) * 22, {
+        scale: 2, color: pop.color, alpha: clamp(pa * 1.6, 0, 1)
+      });
+    }
+    CTX.restore();
+
+    if (PLAY.flash > 0) {
+      CTX.fillStyle = rgba(theme.warn, PLAY.flash * 0.25);
+      CTX.fillRect(-LAY.stageX / LAY.scale, -LAY.stageY / LAY.scale, VIEW.vw / LAY.scale, VIEW.vh / LAY.scale);
+    }
+
+    PLAY.drawHud(w, time);
+    PLAY.drawHint(w);
+    if (PLAY.briefT > 0) PLAY.drawBrief(w);
+    else if (w.beatNow < w.countInBeats && w.status === 'fight') PLAY.drawCountIn(w, time);
+    if (PLAY.relics.length && !PLAY.paused) PLAY.drawRelics(dt, time);
+    if (PLAY.paused) PLAY.drawPause();
+  },
+
+  drawHud: function (w, time) {
+    var theme = T();
+    var L = LAY.contentLeft;
+    var R = LAY.contentRight;
+    var top = LAY.contentTop + 4;
+
+    /* row 1: floor on the left, score on the right, pause between them */
+    PXT('FLOOR ' + w.floor + '/' + floorCount(), L + 1, top + 4, { scale: 2, color: theme.muted, align: 'left' });
+    PXT(String(w.score), R - 1, top + 4, { scale: 2, color: theme.text, align: 'right' });
+    drawRoundButton('pause', R - 15, top + 26, 13, 'II', { size: 10.5 });
+
+    /* row 2: the HP bar - the one linear resource, full width, same place */
+    var barX = L;
+    var barW = R - L;
+    var barY = top + 24;
+    var barH = 12;
+    var ratio = w.hpMax > 0 ? Math.max(0, w.hp / w.hpMax) : 0;
+    var low = ratio <= 0.25 && ratio > 0;
+    var pulse = low ? (0.55 + 0.45 * Math.sin(time * 7)) : 1;
+    fillRR(barX, barY, barW, barH, 3, 'rgba(255,255,255,0.08)');
+    if (ratio > 0) {
+      CTX.save();
+      roundRectPath(barX, barY, barW, barH, 3);
+      CTX.clip();
+      CTX.globalAlpha = pulse;
+      fillRR(barX, barY, Math.max(barH * 0.5, barW * ratio), barH, 3, vGrad(barX, barY, barW * ratio, barH, theme.primary, rgba(theme.primary, 0.6)));
+      CTX.restore();
+    }
+    strokeRR(barX + 0.5, barY + 0.5, barW - 1, barH - 1, 3, rgba(theme.edge, 0.95), 1.1);
+    TXT(tr('hud.hp'), barX + 6, barY + barH / 2 + 0.5, {
+      size: 9, align: 'left', color: 'rgba(255,255,255,0.85)', maxW: 34
+    });
+    TXT(Math.ceil(w.hp) + '/' + w.hpMax, barX + barW - 6, barY + barH / 2 + 0.5, {
+      size: 9.5, align: 'right', color: '#FFFFFF', maxW: 60
+    });
+
+    /* combo: the visible competence meter */
+    if (w.combo >= 2) {
+      var pop = 1 + Math.max(0, PLAY.comboPopT) * 1.6;
+      PXT(w.combo + ' COMBO', (L + R) / 2, barY + barH + 10, {
+        scale: Math.round(2 * pop), color: theme.accent
+      });
+    }
+
+    /* relic pips */
+    var owned = PLAY.run.relics || [];
+    for (var i = 0; i < owned.length; i += 1) {
+      fillRR(L + i * 10, barY + barH + 6, 6, 6, 1, theme.accent);
+    }
+  },
+
+  drawHint: function (w) {
+    if (PLAY.briefT > 0) return;
+    if (w.status !== 'fight') return;
+    var y = LAY.contentBottom - cfgGet('arena.hintHeight', 28) / 2;
+    var txt = canCounter(w) ? tr('play.hint.counter') : tr('play.hint.tap');
+    TXT(txt, (LAY.contentLeft + LAY.contentRight) / 2, y, {
+      size: 10.5, color: rgba(T().muted, 0.95), maxW: LAY.contentRight - LAY.contentLeft - 8
+    });
+  },
+
+  drawCountIn: function (w, time) {
+    var theme = T();
+    var cx = w.rect.cx;
+    var cy = w.rect.groundY - 70;
+    var beatsLeft = w.countInBeats - w.beatNow;
+    var n = Math.ceil(beatsLeft);
+    var frac = beatsLeft - Math.floor(beatsLeft);
+    if (n > 0 && n <= w.countInBeats) {
+      PXT(String(n), cx, cy, {
+        scale: 4, color: theme.accent, alpha: clamp(0.35 + frac, 0, 1)
+      });
+    }
+    PXT(tr('play.countin').toUpperCase(), cx, cy + 40, { scale: 1, color: theme.muted });
+  },
+
+  drawBrief: function (w) {
+    var theme = T();
+    var L = LAY.contentLeft, R = LAY.contentRight;
+    var W = R - L;
+    var p = clamp(1 - PLAY.briefT / cfgGet('anim.briefSec', 1.25), 0, 1);
+    var alpha = Math.min(1, p * 3.2) * Math.min(1, PLAY.briefT / 0.25);
+    var h = 150;
+    var y = (LAY.contentTop + LAY.contentBottom) / 2 - h / 2;
+    CTX.save();
+    CTX.globalAlpha = alpha;
+    CTX.fillStyle = 'rgba(5,5,8,0.60)';
+    CTX.fillRect(-LAY.stageX / LAY.scale, -LAY.stageY / LAY.scale, VIEW.vw / LAY.scale, VIEW.vh / LAY.scale);
+    var pop = easeOutBack(p);
+    CTX.translate((L + R) / 2, y + h / 2);
+    CTX.scale(0.92 + 0.08 * pop, 0.92 + 0.08 * pop);
+    CTX.translate(-(L + R) / 2, -(y + h / 2));
+    drawCard(L, y, W, h, 10, { shadowBlur: 20 });
+    PXT(tr('brief.tier', { n: w.tier, f: w.floor }), (L + R) / 2, y + 20, {
+      scale: 2, color: theme.muted
+    });
+    PXT(tierName(w.tierDef).toUpperCase(), (L + R) / 2, y + 42, {
+      scale: 3, color: theme.titleGrad[0]
+    });
+    TXT(tr('hud.floor', { n: w.floor, m: floorCount() }) + '   ·   BPM ' + w.bpm + (w.fdef.boss ? '   ·   ' + tr('hud.boss') : ''), (L + R) / 2, y + 74, {
+      size: 11.5, color: theme.text, maxW: W - 40
+    });
+    var pulse = 0.6 + 0.4 * Math.sin(PLAY.shakeT * 6);
+    PXT(tr('brief.tap').toUpperCase(), (L + R) / 2, y + h - 26, {
+      scale: 2, color: theme.accent, alpha: pulse
+    });
+    CTX.restore();
+  },
+
+  drawRelics: function (dt, time) {
+    var theme = T();
+    PLAY.relicT += dt;
+    var W = LAY.contentRight - LAY.contentLeft;
+    var cardW = Math.min(118, (W - 20) / 3);
+    var gap = (W - cardW * 3) / 2;
+    var h = 118;
+    var y = (LAY.contentTop + LAY.contentBottom) / 2 - h / 2 - 8;
+    PXT(tr('play.relic.title').toUpperCase(), (LAY.contentLeft + LAY.contentRight) / 2, y - 26, {
+      scale: 2, color: theme.accent
+    });
+    TXT(tr('play.relic.hint'), (LAY.contentLeft + LAY.contentRight) / 2, y - 10, {
+      size: 10.5, color: theme.muted, maxW: W - 20
+    });
+    for (var i = 0; i < PLAY.relics.length; i += 1) {
+      var def = relicDef(PLAY.relics[i]);
+      if (!def) continue;
+      var x = LAY.contentLeft + i * (cardW + gap);
+      var on = PLAY.relicPick === i;
+      CTX.save();
+      var s = on ? 1.06 : 1;
+      CTX.translate(x + cardW / 2, y + h / 2);
+      CTX.scale(s, s);
+      CTX.translate(-(x + cardW / 2), -(y + h / 2));
+      drawCard(x, y, cardW, h, 8, { shadowBlur: on ? 16 : 8 });
+      drawSpark(x + cardW / 2, y + 24, 9 + Math.sin(time * 4 + i) * 1.5, theme.accent, 0.9);
+      TXT(pickLocale(def.name, def.id), x + cardW / 2, y + 48, {
+        size: 11.5, color: theme.text, maxW: cardW - 10, weight: '800'
+      });
+      paragraph(pickLocale(def.desc, ''), x + 8, y + 60, cardW - 16, {
+        size: 9.5, color: theme.muted, align: 'center', lineHeight: 1.4
+      });
+      CTX.restore();
+      HIT('relic:' + i, x, y, cardW, h);
+    }
+  },
+
+  drawPause: function () {
+    var theme = T();
+    var L = LAY.contentLeft, R = LAY.contentRight;
+    var W = R - L;
+    var h = 220;
+    var card = drawModalCard(W, h, 0.2);
+    var x = card.x, y = card.y;
+    PXT(tr('play.paused').toUpperCase(), x + W / 2, y + 26, { scale: 3, color: theme.text });
+    TXT(tr('play.quit.hint'), x + W / 2, y + 52, { size: 11, color: theme.muted, maxW: W - 40 });
+    var bw = W - 44;
+    drawButton(x + 22, y + 66, bw, 46, tr('play.resume'), isPressed('resume'), { size: 17 });
+    HIT('resume', x + 22, y + 66, bw, 46);
+    drawChip(x + 22, y + 120, bw, 40, tr('play.restart'), isPressed('restart'), { size: 14 });
+    HIT('restart', x + 22, y + 120, bw, 40);
+    drawChip(x + 22, y + 166, bw, 40, tr('play.quit'), isPressed('quit'), { size: 14 });
+    HIT('quit', x + 22, y + 166, bw, 40);
+  },
+
+  /* ── input ────────────────────────────────────────────────────────────── */
+  /* Tap = parry (or counter while the foe staggers). The beat is sampled from
+     the audio clock AT THE PRESS, then the judgement carries that beat even
+     across a hitstop freeze. Swipe = dodge i-frames. */
+  down: function (x, y, pid) {
+    if (PLAY.paused) return;
+    if (PLAY.over) return;
+    var id = pid === undefined ? 'mouse' : pid;
+    if (PLAY.briefT > 0) {
+      /* the brief swallows the whole press: skipping it must never also press
+         whatever sits underneath (one tap, one effect) */
+      PLAY.briefT = 0;
+      PLAY._downConsumed = true;
+      return;
+    }
+    PLAY.pointers[id] = { x0: x, y0: y, t0: PLAY.world.time, swiped: false };
+    PLAY.pendingTaps.push({
+      type: 'tap', beat: MUS.info().pos, time: PLAY.world.time, x: x, y: y
+    });
+  },
+
+  move: function (x, y, pid) {
+    var id = pid === undefined ? 'mouse' : pid;
+    var p = PLAY.pointers[id];
+    if (!p || p.swiped) return;
+    var dx = x - p.x0, dy = y - p.y0;
+    if (Math.sqrt(dx * dx + dy * dy) > cfgGet('combat.swipeThresholdPx', 22)) {
+      p.swiped = true;
+      PLAY.pendingSwipes.push({
+        type: 'swipe', beat: MUS.info().pos, time: PLAY.world.time, x: x, y: y, dx: dx, dy: dy
+      });
+    }
+  },
+
+  up: function (x, y, pid) {
+    var id = pid === undefined ? 'mouse' : pid;
+    delete PLAY.pointers[id];
+    /* a press the scene already consumed (the brief) blocks the action layer */
+    var consumed = PLAY._downConsumed === true;
+    PLAY._downConsumed = false;
+    return consumed;
+  },
+
+  actions: {
+    'pause': function () { PLAY.setPaused(true); },
+    'resume': function () { PLAY.setPaused(false); },
+    'restart': function () { APP.restartRun(); },
+    'quit': function () { APP.go('home'); },
+    /* relic picks arrive through the value handler below */
+  }
+};
+
+/* Value-carrying picks (relic cards), validated before they touch the run. */
+function handlePlayPick(id) {
+  if (id.indexOf('relic:') === 0) {
+    var n = Number(id.slice(6));
+    if (isFinite(n) && n >= 0 && n < PLAY.relics.length) {
+      var relicId = PLAY.relics[n];
+      if (chooseRelic(PLAY.run, relicId)) {
+        SFX.relic();
+        PLAY.relics = [];
+        PLAY.over = false;
+        PLAY.nextFloor();
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+
+/* ===== 13-scene-result.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §13  SCENE · RESULT — outcome, breakdown, and the restart entry points.
+        The whole content box is a retry target (platform A-10: tapping
+        anywhere restarts); the buttons simply sit on top of it.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+var RS = {
+  data: null,
+  t: 0,
+  best: false,
+
+  enter: function (opts) {
+    var w = opts.world;
+    var run = opts.run;
+    var win = w.status === 'clear' && w.floor >= floorCount();
+    var stats = readStats();
+
+    RS.t = 0;
+    RS.best = false;
+
+    stats.runs = (stats.runs || 0) + 1;
+    if (win) {
+      if (run.tier > stats.cleared) stats.cleared = run.tier;
+    }
+    if (run.score > (stats.best || 0)) { stats.best = run.score; RS.best = true; }
+    writeStats(stats);
+
+    var perfectTotal = run.stats.perfect + run.stats.good + run.stats.miss;
+    RS.data = {
+      win: win,
+      tier: run.tier,
+      tierDef: tierDef(run.tier),
+      floor: win ? floorCount() : w.floor,
+      score: run.score,
+      bestCombo: run.bestCombo,
+      perfectRate: perfectTotal > 0 ? run.stats.perfect / perfectTotal : 0,
+      parries: run.stats.perfect + run.stats.good,
+      counters: run.stats.counters,
+      relics: run.relics.slice(),
+      stats: stats,
+      reason: w.reason
+    };
+
+    if (win) SFX.win();
+  },
+
+  exit: function () {},
+
+  headline: function () {
+    return RS.data.win ? tr('result.clear') : tr('result.fall');
+  },
+
+  reasonText: function () {
+    var d = RS.data;
+    return d.win ? tr('result.reason.clear') : tr('result.reason.hp');
+  },
+
+  draw: function (dt, time) {
+    RS.t += dt;
+    var d = RS.data;
+    var theme = T();
+    var L = LAY.contentLeft;
+    var R = LAY.contentRight;
+    var W = R - L;
+    var cx = (L + R) / 2;
+    var pop = clamp(RS.t / 0.3, 0, 1);
+
+    /* ── ribbon ── */
+    var ribY = LAY.contentTop + 6;
+    var ribH = 60;
+    CTX.save();
+    CTX.translate(cx, ribY + ribH / 2);
+    var s = 0.9 + 0.1 * easeOutBack(pop);
+    CTX.scale(s, s);
+    CTX.translate(-cx, -(ribY + ribH / 2));
+    var grad = d.win ? [theme.btnGrad[0], theme.btnGrad[1]] : ['rgba(84,80,90,1)', 'rgba(42,30,36,1)'];
+    withShadow('rgba(0,0,0,0.42)', 18, 0, 6, function () {
+      fillRR(L - 2, ribY, W + 4, ribH, 8, vGrad(L, ribY, W + 4, ribH, grad[0], grad[1]));
+    });
+    roundRectPath(L + 1, ribY + 1, W - 2, ribH * 0.44, 6);
+    CTX.strokeStyle = 'rgba(255,255,255,0.25)';
+    CTX.lineWidth = 1.4;
+    CTX.stroke();
+    PXT(RS.headline(), cx, ribY + ribH / 2 - 10, { scale: 3, color: '#FFFFFF' });
+    TXT(RS.reasonText(), cx, ribY + ribH / 2 + 16, {
+      size: 11, color: 'rgba(255,255,255,0.92)', maxW: W - 26
+    });
+    CTX.restore();
+
+    var y = ribY + ribH + 12;
+
+    /* ── score panel ── */
+    var panelH = 168;
+    drawCard(L, y, W, panelH, 8, { shadowBlur: 10 });
+
+    PXT(tr('result.score').toUpperCase(), cx, y + 16, { scale: 1, color: theme.muted });
+    PXT(String(d.score), cx, y + 30, {
+      scale: 4, color: d.win ? theme.accent : theme.text
+    });
+    if (RS.best) {
+      PXT(tr('result.newbest'), cx, y + 62, {
+        scale: 1, color: theme.accent, alpha: 0.6 + 0.4 * Math.sin(time * 6)
+      });
+    } else {
+      PXT(tr('result.best', { n: d.stats.best }), cx, y + 62, { scale: 1, color: theme.muted });
+    }
+
+    var rows = [
+      [tr('result.floor'), d.tier + ' - ' + d.floor + '/' + floorCount()],
+      [tr('result.stat.combo'), String(d.bestCombo)],
+      [tr('result.stat.perfect'), Math.round(d.perfectRate * 100) + '%'],
+      [tr('result.stat.parries', { n: d.parries }), String(d.counters)]
+    ];
+    var rowTop = y + 84;
+    for (var k = 0; k < rows.length; k += 1) {
+      var ry = rowTop + k * 18;
+      TXT(rows[k][0], L + 14, ry, { size: 11.5, align: 'left', color: theme.muted, maxW: W * 0.5 });
+      TXT(rows[k][1], R - 14, ry, { size: 12, align: 'right', color: theme.text });
+    }
+    y += panelH + 10;
+
+    /* relic trophy line */
+    if (d.relics.length) {
+      var names = [];
+      for (var i = 0; i < d.relics.length; i += 1) {
+        var rd = relicDef(d.relics[i]);
+        if (rd) names.push(pickLocale(rd.name, rd.id));
+      }
+      TXT(names.join(' · '), cx, y + 6, { size: 10.5, color: theme.accent, maxW: W - 16 });
+      y += 22;
+    }
+
+    /* unlock note */
+    if (d.win && d.tier < tierCount()) {
+      var next = tierDef(d.tier + 1);
+      if (next) {
+        TXT(tr('result.unlocked', { name: tierName(next) }), cx, y + 6, {
+          size: 11, color: theme.muted, maxW: W - 16
+        });
+        y += 22;
+      }
+    }
+
+    /* ── actions: the whole content box retries first, buttons sit on top ── */
+    var btnH = 48;
+    var chipH = 36;
+    var gap = 8;
+    var needed = btnH + gap + chipH + (d.win && d.tier < tierCount() ? gap + chipH : 0);
+    var top = Math.min(y + 8, LAY.contentBottom - needed - 18);
+    HIT('retryAny', L, LAY.contentTop, W, LAY.contentBottom - LAY.contentTop);
+
+    if (d.win && d.tier < tierCount()) {
+      drawButton(L, top, W, btnH, tr('result.next'), isPressed('next'), { size: 18 });
+      HIT('next', L, top, W, btnH);
+      drawChip(L, top + btnH + gap, W, chipH, tr('result.retry'), isPressed('retry'), { size: 13 });
+      HIT('retry', L, top + btnH + gap, W, chipH);
+      drawChip(L, top + btnH + gap + chipH + gap, W, chipH, tr('result.home'), isPressed('home'), { size: 13 });
+      HIT('home', L, top + btnH + gap + chipH + gap, W, chipH);
+    } else {
+      drawButton(L, top, W, btnH, tr('result.retry'), isPressed('retry'), { size: 18 });
+      HIT('retry', L, top, W, btnH);
+      drawChip(L, top + btnH + gap, W, chipH, tr('result.home'), isPressed('home'), { size: 13 });
+      HIT('home', L, top + btnH + gap, W, chipH);
+    }
+
+    PXT(tr('result.tapretry').toUpperCase(), cx, LAY.contentBottom - 8, {
+      scale: 1, color: theme.muted, alpha: 0.5 + 0.4 * Math.sin(time * 3)
+    });
+  },
+
+  actions: {
+    'retry': function () { APP.restartRun(); },
+    'retryAny': function () { APP.restartRun(); },
+    'next': function () { APP.startRun(Math.min(tierCount(), RS.data.tier + 1)); },
+    'home': function () { APP.go('home'); }
+  }
+};
+
+
+/* ===== 14-scene-legal.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §14  SCENE · RULES / ABOUT + the first-launch agreement
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* A miniature of the real thing: the knight facing a foe whose telegraph ring
+   is closing in, drawn with the same functions the arena uses, so the diagram
+   can never drift away from how the game actually looks. */
+function drawRulesDiagram(x, y, w, h, time) {
+  var theme = T();
+  drawCard(x, y, w, h, 8, { shadowBlur: 8 });
+  CTX.save();
+  roundRectPath(x, y, w, h, 8);
+  CTX.clip();
+
+  var ground = y + h * 0.78;
+  var kx = x + w * 0.26;
+  var fx0 = x + w * 0.74;
+
+  /* beat ripples on the floor */
+  var frac = time % 1;
+  CTX.save();
+  CTX.globalAlpha = (1 - frac) * 0.4;
+  CTX.strokeStyle = theme.accent;
+  CTX.beginPath();
+  CTX.ellipse((kx + fx0) / 2, ground + 8, w * 0.4 * (0.5 + 0.5 * frac), 8 * (0.5 + 0.5 * frac), 0, 0, TAU);
+  CTX.stroke();
+  CTX.restore();
+
+  /* telegraph ring closing on the foe */
+  var urg = 0.5 + 0.5 * Math.sin(time * 2.2);
+  CTX.save();
+  CTX.strokeStyle = rgba(theme.warn, 0.3 + 0.5 * urg);
+  CTX.lineWidth = 2;
+  CTX.beginPath();
+  CTX.arc(fx0, ground - 24, 30 * (1.45 - 0.55 * urg), 0, TAU);
+  CTX.stroke();
+  CTX.restore();
+
+  drawFighter('knight', kx, ground, { scale: 2 });
+  drawFighter('slash', fx0, ground, { scale: 2, flip: true });
+
+  /* tap marker on the beat */
+  var tapY = y + h * 0.30 + Math.sin(time * 4) * 2;
+  CTX.strokeStyle = theme.accent;
+  CTX.lineWidth = 2;
+  CTX.beginPath();
+  CTX.arc((kx + fx0) / 2, tapY, 7, 0, TAU);
+  CTX.stroke();
+  CTX.beginPath();
+  CTX.arc((kx + fx0) / 2, tapY, 2, 0, TAU);
+  CTX.fillStyle = theme.accent;
+  CTX.fill();
+  CTX.restore();
+}
+
+var RULES = {
+  draw: function (dt, time) {
+    var theme = T();
+    var L = LAY.contentLeft;
+    var R = LAY.contentRight;
+    var W = R - L;
+    var y = drawHeader(tr('rules.title'), 'back', time) + 20;
+
+    var dh = 84;
+    drawRulesDiagram(L, y, W, dh, time);
+    y += dh + 10;
+
+    var sections = [
+      [tr('rules.goal.h'), [tr('rules.goal.b')]],
+      [tr('rules.beat.h'), [tr('rules.beat.b')]],
+      [tr('rules.judge.h'), [tr('rules.judge.b')]],
+      [tr('rules.counter.h'), [tr('rules.counter.b')]],
+      [tr('rules.dodge.h'), [tr('rules.dodge.b')]],
+      [tr('rules.relic.h'), [tr('rules.relic.b')]]
+    ];
+    var bodySize = 11;
+    var headStep = 18;
+    var maxW = W - 30;
+    var avail = LAY.contentBottom - 62 - y;
+    var total = 0;
+    var i, pi;
+    for (i = 0; i < sections.length; i += 1) {
+      var bodyH = 0;
+      for (pi = 0; pi < sections[i][1].length; pi += 1) {
+        bodyH += paragraphHeight(sections[i][1][pi], maxW, bodySize, '500', 1.42);
+      }
+      total += headStep + bodyH + 6;
+    }
+    total += paragraphHeight(tr('rules.tip'), maxW, 10.5, '700', 1.42) + 12;
+    /* Shrink rather than clip if the copy runs long in either language. */
+    var scale = total > avail ? Math.max(0.62, avail / total) : 1;
+
+    var cardH = total * scale + 16;
+    drawCard(L, y, W, cardH, 8, { shadowBlur: 8 });
+    var cursor = y + 6;
+    for (i = 0; i < sections.length; i += 1) {
+      drawSpark(L + 14, cursor + 9, 4.5, theme.primary, 0.95);
+      TXT(sections[i][0], L + 24, cursor + 9, {
+        size: 12 * scale, align: 'left', color: theme.text, maxW: maxW
+      });
+      cursor += headStep * scale;
+      for (pi = 0; pi < sections[i][1].length; pi += 1) {
+        cursor += paragraph(sections[i][1][pi], L + 14, cursor, maxW, {
+          size: bodySize * scale, color: theme.muted, lineHeight: 1.42
+        });
+      }
+      cursor += 6 * scale;
+    }
+    cursor += paragraph(tr('rules.tip'), L + 14, cursor, maxW, {
+      size: 10.5 * scale, weight: '700', color: theme.accent, lineHeight: 1.42
+    });
+    y += cardH + 10;
+
+    var by = Math.min(y, LAY.contentBottom - 46);
+    drawButton(L, by, W, 44, tr('rules.back'), isPressed('back'), { size: 16 });
+    HIT('back', L, by, W, 44);
+  },
+  actions: { 'back': function () { APP.go('home'); } }
+};
+
+var ABOUT = {
+  draw: function (dt, time) {
+    var theme = T();
+    var L = LAY.contentLeft;
+    var R = LAY.contentRight;
+    var W = R - L;
+    var cx = (L + R) / 2;
+    var y = drawHeader(tr('about.title'), 'back', time) + 22;
+
+    /* app icon + store cover, both loaded through window.lib.getAsset */
+    var ih = 64;
+    var icon = assetImage('icon');
+    var poster = assetImage('poster');
+    var pw = poster ? ih * (9 / 16) : 0;
+    var totalW = ih + (poster ? pw + 10 : 0);
+    var ix = cx - totalW / 2;
+    CTX.save();
+    roundRectPath(ix, y, ih, ih, 8);
+    CTX.clip();
+    if (icon) {
+      CTX.imageSmoothingEnabled = false;
+      CTX.drawImage(icon, ix, y, ih, ih);
+    } else {
+      CTX.fillStyle = vGrad(ix, y, ih, ih, theme.bg[0], theme.bg[1]);
+      CTX.fillRect(ix, y, ih, ih);
+      drawMark(ix + ih / 2, y + ih / 2, ih * 0.9, time);
+    }
+    CTX.restore();
+    strokeRR(ix, y, ih, ih, 8, rgba(theme.edge, 0.95), 1.4);
+    if (poster) {
+      var px = ix + ih + 10;
+      CTX.save();
+      roundRectPath(px, y, pw, ih, 6);
+      CTX.clip();
+      CTX.drawImage(poster, px, y, pw, ih);
+      CTX.restore();
+      strokeRR(px, y, pw, ih, 6, rgba(theme.edge, 0.95), 1.2);
+    }
+
+    var tx = ix + totalW + 12;
+    PXT(tr('game.title').toUpperCase(), tx, y + 16, { scale: 2, color: theme.text, align: 'left' });
+    TXT(tr('game.subtitle'), tx, y + 36, { size: 11, align: 'left', color: theme.muted, maxW: R - tx });
+    TXT(tr('about.version', { v: APP_VERSION }), tx, y + 52, {
+      size: 10.5, align: 'left', color: theme.muted, maxW: R - tx
+    });
+    y += ih + 14;
+
+    var blocks = [
+      [tr('about.original.h'), tr('about.original.b')],
+      [tr('about.offline.h'), tr('about.offline.b')],
+      [tr('about.save.h'), tr('about.save.b')]
+    ];
+    var bodySize = 11;
+    var maxW = W - 30;
+    var avail = LAY.contentBottom - 68 - y;
+    var total = 0;
+    for (var i = 0; i < blocks.length; i += 1) {
+      total += 20 + paragraphHeight(blocks[i][1], maxW, bodySize, '500', 1.42) + 7;
+    }
+    var scale = total > avail ? Math.max(0.62, avail / total) : 1;
+    var cardH = total * scale + 18;
+    drawCard(L, y, W, cardH, 8, { shadowBlur: 8 });
+    var cursor = y + 7;
+    for (var b = 0; b < blocks.length; b += 1) {
+      drawSpark(L + 14, cursor + 10, 4.5, theme.primary, 0.95);
+      TXT(blocks[b][0], L + 24, cursor + 10, {
+        size: 12 * scale, align: 'left', color: theme.text, maxW: maxW
+      });
+      cursor += 20 * scale;
+      cursor += paragraph(blocks[b][1], L + 14, cursor, maxW, {
+        size: bodySize * scale, color: theme.muted, lineHeight: 1.42
+      });
+      cursor += 7 * scale;
+    }
+    y += cardH + 12;
+
+    var wipeY = Math.min(y, LAY.contentBottom - 46 - 38);
+    drawChip(L, wipeY, W, 32, tr('about.wipe'), isPressed('wipe'), { size: 12 });
+    HIT('wipe', L, wipeY, W, 32);
+    drawButton(L, wipeY + 38, W, 44, tr('about.back'), isPressed('back'), { size: 16 });
+    HIT('back', L, wipeY + 38, W, 44);
+  },
+  actions: {
+    'back': function () { APP.go('home'); },
+    'wipe': function () {
+      STORE.set('stats', null);
+      STORE.set('lang', '');
+      STORE.set('weapon', '');
+      _lang = null;
+      _weaponId = null;
+      resetDeco();
+      toast(tr('about.wiped'));
+    }
+  }
+};
+
+/* ── first-launch agreement (compliance: modal, explicit consent) ────────── */
+function drawAgreement(dt, time) {
+  var theme = T();
+  var W = Math.min(312, LAY.contentRight - LAY.contentLeft);
+  var body = [tr('agree.body1'), tr('agree.body2'), tr('agree.body3'), tr('agree.body4')];
+  var maxW = W - 32;
+  var size = 11;
+  var total = 0;
+  var i;
+  for (i = 0; i < body.length; i += 1) total += paragraphHeight(body[i], maxW, size, '500', 1.5) + 8;
+  var H = 70 + total + 58;
+  var card = drawModalCard(W, H, APP.agreeT);
+  var x = card.x;
+  var y = card.y;
+
+  PXT(tr('agree.title').toUpperCase(), x + W / 2, y + 20, { scale: 2, color: theme.text });
+  var rule = CTX.createLinearGradient(x + 24, 0, x + W - 24, 0);
+  rule.addColorStop(0, rgba(theme.primary, 0));
+  rule.addColorStop(0.5, rgba(theme.primary, 0.85));
+  rule.addColorStop(1, rgba(theme.primary, 0));
+  CTX.fillStyle = rule;
+  CTX.fillRect(x + 24, y + 38, W - 48, 1.6);
+
+  var cursor = y + 48;
+  for (i = 0; i < body.length; i += 1) {
+    cursor += paragraph(body[i], x + 16, cursor, maxW, { size: size, color: theme.muted, lineHeight: 1.5 });
+    cursor += 8;
+  }
+  var by = y + H - 52;
+  drawButton(x + 20, by, W - 40, 42, tr('agree.ok'), isPressed('agree'), { size: 17 });
+  HIT('agree', x + 20, by, W - 40, 42);
+}
+
+
+/* ===== 15-app.js ===== */
+/* ═══════════════════════════════════════════════════════════════════════════
+   §15  APP — scenes, input routing, main loop, saved progress, boot
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+var APP_VERSION = "1.0.1";
+
+/* ── saved progress (only ever a handful of numbers) ─────────────────────── */
+function readStats() {
+  var s = STORE.get('stats', null);
+  var out = { best: 0, cleared: 0, runs: 0 };
+  if (isObj(s)) {
+    for (var k in out) {
+      if (Object.prototype.hasOwnProperty.call(s, k) && typeof s[k] === 'number' && isFinite(s[k]) && s[k] >= 0) {
+        out[k] = Math.floor(s[k]);
+      }
+    }
+  }
+  /* A stored cleared count can never exceed the tiers that exist: if the tier
+     list shrinks in a later build, an out-of-range value would unlock nothing
+     and strand the player on the home screen. */
+  var total = tierCount();
+  if (out.cleared > total) out.cleared = total;
+  return out;
+}
+function writeStats(s) { return STORE.set('stats', s); }
+
+/* ── app ────────────────────────────────────────────────────────────────── */
+var SCENES = { home: HOME, play: PLAY, result: RS, rules: RULES, about: ABOUT };
+
+var APP = {
+  scene: 'home',
+  settings: { tier: 1 },
+  agree: true,
+  agreeT: 0,
+  time: 0,
+  ready: false,
+
+  init: function () {
+    var agreed = STORE.get('agreed', false);
+    APP.agree = agreed !== true;
+    APP.agreeT = 0;
+    APP.scene = 'home';
+    APP.applyTitle();
+  },
+
+  applyTitle: function () {
+    try { document.title = tr('game.title'); } catch (e) { /* no document */ }
+  },
+
+  go: function (name, opts) {
+    var cur = SCENES[APP.scene];
+    if (cur && cur.exit) cur.exit();
+    APP.scene = name;
+    if (name === 'play' && opts) {
+      PLAY.enter(opts);
+    } else if (name === 'result' && opts) {
+      RS.enter(opts);
+    }
+  },
+
+  /* Every run is built here with an explicit seed, so no combo, HP point,
+     relic, chart cursor or audio schedule can survive from the previous one.
+     This is the single reset point the platform spec requires ("restart must
+     fully reinitialise"). */
+  startRun: function (tier) {
+    var t = clamp(Number(tier) || 1, 1, tierCount());
+    APP.settings.tier = t;
+    var seed = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
+    APP.go('play', { tier: t, seed: seed });
+  },
+
+  restartRun: function () {
+    var tier = PLAY.run ? PLAY.run.tier : APP.settings.tier;
+    APP.startRun(tier);
+  },
+
+  update: function (dt) {
+    APP.time += dt;
+    if (APP.agree) APP.agreeT += dt;
+    var s = SCENES[APP.scene];
+    if (s && s.update) s.update(dt);
+  },
+
+  draw: function (dt) {
+    var s = SCENES[APP.scene];
+    if (s && s.draw) s.draw(dt, APP.time);
+    drawToast(dt);
+    if (APP.agree) drawAgreement(dt, APP.time);
+  },
+
+  /* ── input ────────────────────────────────────────────────────────────── */
+  down: function (x, y, pid) {
+    SFX.unlock();
+    PRESS.x = x;
+    PRESS.y = y;
+    PRESS.moved = false;
+    PRESS.id = pickHit(x, y);
+    /* The agreement is modal: while it is open nothing else may receive input. */
+    if (APP.agree) return;
+    var s = SCENES[APP.scene];
+    if (s && s.down) s.down(x, y, pid);
+  },
+
+  move: function (x, y, pid) {
+    if (Math.abs(x - PRESS.x) > 6 || Math.abs(y - PRESS.y) > 6) PRESS.moved = true;
+    var s = SCENES[APP.scene];
+    if (s && s.move) s.move(x, y, pid);
+  },
+
+  up: function (x, y, pid) {
+    if (APP.agree) {
+      if (pickHit(x, y) === 'agree' && !PRESS.moved) {
+        APP.agree = false;
+        STORE.set('agreed', true);
+      }
+      PRESS.id = null;
+      PRESS.moved = false;
+      return;
+    }
+    var s = SCENES[APP.scene];
+    /* A scene may consume the tap outright (the level brief is modal). If it
+       did, the hit regions underneath must not also fire. */
+    var consumed = false;
+    if (s && s.up) consumed = s.up(x, y, pid) === true;
+    var id = pickHit(x, y);
+    if (!consumed && id && id === PRESS.id && !PRESS.moved && s) {
+      if (s.actions && s.actions[id]) s.actions[id]();
+      else if (!handlePlayPick(id)) handleHomePick(id);
+    }
+    PRESS.id = null;
+    PRESS.moved = false;
+  },
+
+  /* Called when the page goes to the background: the platform spec asks for an
+     automatic pause, and a beat must not be judged while hidden. */
+  onHidden: function () {
+    if (APP.scene === 'play') PLAY.setPaused(true);
+  }
+};
+
+/* ── main loop ──────────────────────────────────────────────────────────── */
+var _last = 0;
+
+function frame(now) {
+  /* Schedule the next frame FIRST: an exception anywhere below must never
+     stop the loop permanently (a frozen canvas with live input handlers is
+     the worst failure this package can ship). Loop errors surface on
+     window.__FRAME_ERRS__ for the test harness and for auditors. */
+  requestAnimationFrame(frame);
+  var raw = _last ? now - _last : 1000 / 60;
+  var dt = _last ? clamp(raw / 1000, 0, 0.05) : 1 / 60;
+  _last = now;
+  /* Feed the real elapsed time to the quality policy (dt above is clamped for
+     simulation stability, which would hide a slow device from the sampler). */
+  if (APP.ready) sampleFrame(raw);
+
+  try {
+    CTX.setTransform(VIEW.dpr, 0, 0, VIEW.dpr, 0, 0);
+    /* One background blit per frame; in the arena the pre-composed bitmap also
+       carries the pit, wall bricks and grain, so the scene draws only what moves. */
+    drawGameBackground((APP.scene === 'play' && PLAY.world) ? PLAY.world.rect : null, APP.time);
+
+    resetHits();
+    CTX.save();
+    CTX.translate(LAY.stageX, LAY.stageY);
+    CTX.scale(LAY.scale, LAY.scale);
+    APP.update(dt);
+    APP.draw(dt);
+    CTX.restore();
+  } catch (loopErr) {
+    if (!window.__FRAME_ERRS__) window.__FRAME_ERRS__ = [];
+    if (window.__FRAME_ERRS__.length < 20) {
+      window.__FRAME_ERRS__.push(String(loopErr && loopErr.message ? loopErr.message : loopErr));
+    }
+  }
+}
+
+/* ── boot ───────────────────────────────────────────────────────────────── */
+function bindInput() {
+  var canvas = document.getElementById('stage');
+
+  function pt(e) {
+    var rect = canvas.getBoundingClientRect();
+    var src = e;
+    if (e.touches && e.touches.length) src = e.touches[0];
+    else if (e.changedTouches && e.changedTouches.length) src = e.changedTouches[0];
+    return {
+      x: ux((src.clientX || 0) - rect.left),
+      y: uy((src.clientY || 0) - rect.top)
+    };
+  }
+
+  if (window.PointerEvent) {
+    canvas.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      var p = pt(e);
+      APP.down(p.x, p.y, e.pointerId);
+    }, { passive: false });
+    canvas.addEventListener('pointermove', function (e) {
+      var p = pt(e);
+      APP.move(p.x, p.y, e.pointerId);
+    }, { passive: true });
+    canvas.addEventListener('pointerup', function (e) {
+      var p = pt(e);
+      APP.up(p.x, p.y, e.pointerId);
+    }, { passive: true });
+    canvas.addEventListener('pointercancel', function (e) {
+      APP.up(-1, -1, e.pointerId);
+    }, { passive: true });
+  } else {
+    canvas.addEventListener('touchstart', function (e) {
+      e.preventDefault();
+      var rect = canvas.getBoundingClientRect();
+      for (var i = 0; i < e.changedTouches.length; i += 1) {
+        var t = e.changedTouches[i];
+        APP.down(ux(t.clientX - rect.left), uy(t.clientY - rect.top), t.identifier);
+      }
+    }, { passive: false });
+    canvas.addEventListener('touchmove', function (e) {
+      e.preventDefault();
+      var rect = canvas.getBoundingClientRect();
+      for (var i = 0; i < e.changedTouches.length; i += 1) {
+        var t = e.changedTouches[i];
+        APP.move(ux(t.clientX - rect.left), uy(t.clientY - rect.top), t.identifier);
+      }
+    }, { passive: false });
+    canvas.addEventListener('touchend', function (e) {
+      e.preventDefault();
+      var rect = canvas.getBoundingClientRect();
+      for (var i = 0; i < e.changedTouches.length; i += 1) {
+        var t = e.changedTouches[i];
+        APP.up(ux(t.clientX - rect.left), uy(t.clientY - rect.top), t.identifier);
+      }
+    }, { passive: false });
+    canvas.addEventListener('mousedown', function (e) {
+      var p = pt(e);
+      APP.down(p.x, p.y, 'mouse');
+    });
+    canvas.addEventListener('mousemove', function (e) {
+      var p = pt(e);
+      APP.move(p.x, p.y, 'mouse');
+    });
+    canvas.addEventListener('mouseup', function (e) {
+      var p = pt(e);
+      APP.up(p.x, p.y, 'mouse');
+    });
+  }
+  /* Block the OS-level long-press menu and double-tap zoom inside the play area. */
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+}
+
+function boot() {
+  refreshConfigFromSidecar();
+  relayout();
+  APP.init();
+  loadAssets();
+  bindInput();
+
+  window.addEventListener('resize', function () { relayout(); resetDeco(); });
+  window.addEventListener('orientationchange', function () {
+    setTimeout(function () { relayout(); resetDeco(); }, 120);
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) APP.onHidden();
+  });
+  window.addEventListener('blur', function () { APP.onHidden(); });
+
+  requestAnimationFrame(frame);
+  APP.ready = true;
+}
+
+/* Debug / automation handle. Read-only surface used by the test harness. */
+window.__RHYTHM__ = {
+  APP: APP, PLAY: PLAY, RS: RS, HOME: HOME,
+  config: CONFIG,
+  assets: ASSETS,
+  layout: LAY,
+  quality: QUALITY,
+  sfx: SFX,
+  mus: MUS,
+  hits: HITS,          /* live hit regions, rebuilt every frame (design units) */
+  version: APP_VERSION,
+  api: {
+    /* rules (pure, replayable) */
+    buildFloorWorld: buildFloorWorld,
+    newRun: newRun,
+    stepWorld: stepWorld,
+    botInputs: botInputs,
+    simulateFloor: simulateFloor,
+    stateSig: stateSig,
+    validateTiers: validateTiers,
+    parryWindows: parryWindows,
+    comboMult: comboMult,
+    perfectRate: perfectRate,
+    tierDef: tierDef,
+    tierCount: tierCount,
+    floorCount: floorCount,
+    floorDef: floorDef,
+    relicOffer: relicOffer,
+    chooseRelic: chooseRelic,
+    newMods: newMods,
+    isTierUnlocked: isTierUnlocked,
+    /* platform */
+    readStats: readStats,
+    writeStats: writeStats,
+    getLang: getLang,
+    setLang: setLang,
+    tr: tr,
+    dict: DICT,
+    langs: cfgGet('locale.supported', ['zh', 'en']),
+    fallbackLang: cfgGet('locale.fallback', 'en'),
+    pickLocale: pickLocale,
+    cfgGet: cfgGet,
+    cfgSet: cfgSet,
+    getWeaponId: getWeaponId,
+    setWeaponId: setWeaponId,
+    weaponDef: weaponDef,
+    weaponIds: weaponIds,
+    weaponName: weaponName,
+    relicDef: relicDef,
+    tierName: tierName,
+    enemyName: enemyName,
+    themeIds: themeIds,
+    effectivePixelRatio: effectivePixelRatio,
+    medianOf: medianOf,
+    shouldDowngrade: shouldDowngrade,
+    applyQualityStep: applyQualityStep,
+    /* fx (decorative only) */
+    spawnParticles: spawnParticles,
+    stepParticles: stepParticles,
+    /* app */
+    startRun: function (t) { APP.startRun(t); },
+    restartRun: function () { APP.restartRun(); },
+    setPaused: function (v) { return PLAY.setPaused(v); },
+    arenaRect: arenaRect,
+    fighterSpots: fighterSpots
+  }
+};
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
+
+})();
+</script>
+</body>
+</html>

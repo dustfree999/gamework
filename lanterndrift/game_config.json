@@ -1,0 +1,403 @@
+{
+  "_comment": "Lantern Drift (H5 offline) operational parameters. Single source of truth: build_h5_lanterndrift.py inlines this object into window.gameConfig, so no business value is hardcoded in the game code. Wind mechanics, the seven-night river LEVELS table, firefly rates, the shrine bell scale and the smoothness formula all live here.",
+  "meta": {
+    "gameId": "lanterndrift",
+    "title": { "zh": "灯笼夜河", "en": "Lantern Drift" },
+    "subtitle": { "zh": "一阵风，送灯归家", "en": "One gust at a time, the lantern goes home." }
+  },
+  "viewport": {
+    "designWidth": 402,
+    "designHeight": 619,
+    "guardTopPct": 0.05,
+    "guardBottomPct": 0.05,
+    "cornerClearPx": 26,
+    "minTapSizePx": 40,
+    "_maxPixelRatio": "render at the screen native density so pixel rows stay crisp; the adaptive block only kicks in if a device cannot hold the frame budget.",
+    "maxPixelRatio": 3,
+    "_adaptiveQuality": "sampleFrames = ring buffer size; minFrames = frames before judging; slowFrameMs = median budget; steps = successive caps to fall back to.",
+    "adaptiveQuality": {
+      "enabled": true,
+      "sampleFrames": 60,
+      "minFrames": 90,
+      "checkEvery": 30,
+      "slowFrameMs": 22,
+      "steps": [2, 1.5]
+    }
+  },
+  "locale": {
+    "supported": ["zh", "en"],
+    "fallback": "en",
+    "_followSystem": "false = always start in English and let the player switch; true = sniff the device locale. English remains the fallback either way.",
+    "followSystem": false
+  },
+  "arena": {
+    "_comment": "The river channel is inset from the safe content box. hudHeight is the top HUD band, hintHeight the bottom hint band.",
+    "hudHeight": 46,
+    "hintHeight": 26,
+    "levelInsetTop": 6,
+    "levelInsetBottom": 6
+  },
+  "river": {
+    "_comment": "Geometry and flow. The river is a vertical strip: y counts downstream from 0 (source) to totalLength (sea gate). The lantern always rides the current, so a night can never stall.",
+    "rowSpacing": 24,
+    "bankPad": 9,
+    "lanternRadius": 6,
+    "maxOffset": 74,
+    "_halfWidthByType": "river half-width in design units per segment type; lake is wide, gorge and reeds are narrow.",
+    "halfWidthByType": { "bends": 88, "lake": 122, "reeds": 66, "gorge": 64, "fork": 96, "mouth": 118 },
+    "_currentFloor": "even a head-wind can never slow the lantern below currentFloor of the segment current - the zero-fail guarantee.",
+    "currentFloor": 0.55,
+    "idle": { "boostAfterSec": 6, "boostPct": 0.18 },
+    "collide": {
+      "_comment": "Never punish: a bump spins and slows the lantern, scatters nearby fireflies and is then done. No death, no damage.",
+      "slowFactor": 0.45,
+      "slowSec": 1.1,
+      "cooldownSec": 0.9,
+      "spinImpulse": 3.4,
+      "spinDecay": 2.2,
+      "bumpPush": 26,
+      "scatterRadius": 44
+    },
+    "bankRestitution": 0.3,
+    "cameraLead": 0.62,
+    "camLerp": 5.0,
+    "dangerRange": 150,
+    "shrineOffset": 40
+  },
+  "wind": {
+    "_comment": "Drag anywhere = a directional gust. Distance maps to strength; endurance is a soft anti-spam valve (panting), never a punishment: it only weakens the gust, it never blocks or kills.",
+    "force": 330,
+    "maxDragPx": 120,
+    "deadZonePx": 14,
+    "activeMin": 0.12,
+    "dragPerSec": 2.0,
+    "speedCap": 110,
+    "enduranceMax": 3.0,
+    "drainPerSec": 1.0,
+    "regenPerSec": 0.6,
+    "pantFactor": 0.35,
+    "pantRecoverRatio": 0.6,
+    "strokeMinStrength": 0.2,
+    "lerpSec": 0.12
+  },
+  "fireflies": {
+    "_comment": "Fireflies sit in clusters near the centerline; the lantern gathers one by brushing its shade against it.",
+    "collectRadius": 16,
+    "clusterSpread": 26,
+    "clusterMin": 2,
+    "clusterMax": 4,
+    "centerPull": 0.55,
+    "wobbleAmp": 5,
+    "wobbleFreq": 1.7,
+    "glowRadius": 15,
+    "scatterBurst": 7
+  },
+  "flock": {
+    "_comment": "Lantern-group moments: a boids convoy joins the drift for a while. While it is present the wind meets no resistance (a force bonus) and the music gains a second voice.",
+    "minNight": 1,
+    "sizeMin": 5,
+    "sizeMax": 8,
+    "durationSec": 22,
+    "windBonus": 0.25,
+    "boidMaxSpeed": 46,
+    "sepRadius": 14,
+    "joinSpread": 60,
+    "roostAhead": -52,
+    "wanderAmp": 9,
+    "wanderFreq": 0.6
+  },
+  "bells": {
+    "_comment": "The shrine settlement: one FM bell per gathered firefly, capped, ringing down a pentatonic table. More fireflies, more complete a melody.",
+    "maxBells": 12,
+    "intervalSec": 0.55,
+    "scale": [261.6, 293.7, 329.6, 392.0, 440.0, 523.3, 587.3, 659.3, 784.0, 880.0, 1046.5, 1174.7],
+    "fmRatio": 3.01,
+    "fmIndex": 2.2,
+    "fmIndexDecay": 4.0,
+    "decaySec": 2.6,
+    "volume": 0.4,
+    "ceremonyDelaySec": 0.9
+  },
+  "smoothness": {
+    "_comment": "Gentle-hand score: fewer strokes per distance and fewer bumps make a smoother night. Purely a seal on the settlement screen; nothing is lost by being wild.",
+    "idealStrokesPer1000": 7.0,
+    "strokePenalty": 4.5,
+    "collidePenalty": 6.0,
+    "gradePerfect": 85,
+    "gradeGood": 65,
+    "gradeFair": 40
+  },
+  "reachability": {
+    "_comment": "The zero-input gate: with no input at all the lantern must still reach the shrine. T is derived by the e2e harness as length/minSegmentCurrent + idleSlackSec; currentFloor above guarantees the head-wind case.",
+    "idleSlackSec": 45
+  },
+  "audio": {
+    "_comment": "The soundtrack is a calm map: pad loudness and detune rise continuously with dangerAt() (closeness to the nearest hazard). Muted players read the same signal from ripple density, driven by the same function.",
+    "enabled": true,
+    "masterVolume": 0.42,
+    "ambientVolume": 0.14,
+    "padVolume": 0.09,
+    "dangerPadGain": 0.13,
+    "dangerDetuneCents": 26,
+    "dangerNoiseGain": 0.11,
+    "windVolume": 0.26,
+    "collectVolume": 0.22,
+    "bellVolume": 0.4,
+    "cricketVolume": 0.045,
+    "flockVoiceVolume": 0.085,
+    "cricketEverySec": 4.0
+  },
+  "anim": {
+    "briefSec": 1.4,
+    "resultDelaySec": 1.2,
+    "particleCap": 220,
+    "rippleBase": 2.2,
+    "rippleDangerBonus": 5.0,
+    "highlightCount": 26,
+    "flameFrameSec": 0.28,
+    "sparkleEverySec": 0.5,
+    "trailMax": 26,
+    "collectFlashSec": 0.5
+  },
+  "storage": {
+    "prefix": "lantern_",
+    "keys": { "lang": "lang", "night": "night", "best": "best", "sound": "sound", "agreed": "agreed", "week": "week" },
+    "maxValueBytes": 262144
+  },
+  "uiTheme": {
+    "text": "#F2E8D5",
+    "muted": "#8C93B8",
+    "accent": "#FFB65C",
+    "accentDeep": "#C4731E",
+    "edge": "#2A3860",
+    "cardBg": "rgba(10,14,32,0.93)",
+    "hudBg": "rgba(7,10,24,0.66)",
+    "btnGrad": ["#FFB65C", "#B96A1E"],
+    "btnText": "#1A0F04",
+    "titleGrad": ["#FFF3DC", "#FFB65C"],
+    "titleEdge": "#0A0E1E",
+    "subtitle": "#9FA8D8",
+    "warn": "#FF7A5C"
+  },
+  "palettes": [
+    {
+      "id": "n1",
+      "name": { "zh": "溯源", "en": "Source Spring" },
+      "_16": "pixel palette: 0 ink, 1 water-deep, 2 water-mid, 3 water-hi, 4 bank, 5 rock, 6 rock-hi, 7 reed, 8 reed-hi, 9 paper, 10 paper-shade, 11 flame, 12 flame-hi, 13 glow, 14 firefly, 15 white",
+      "palette": ["#060914", "#0E1B3A", "#16274E", "#24365F", "#0A0E1C", "#232A42", "#3D4560", "#14281E", "#25523A", "#E8D9BC", "#B49B74", "#FFC257", "#FFE9B0", "#5C6EA8", "#B8E86A", "#FFFFFF"],
+      "water": ["#0B1228", "#101B3E", "#182750"],
+      "waterHi": "#2C3D6E",
+      "bank": "#080C18",
+      "bankHi": "#10182E",
+      "mountain": ["#0C1226", "#111932", "#182242"],
+      "glow": "#FFB65C",
+      "firefly": "#B8E86A",
+      "moon": "#D8E2FF"
+    },
+    {
+      "id": "n2",
+      "name": { "zh": "萤泽", "en": "Firefly Marsh" },
+      "palette": ["#050F10", "#0A2320", "#0F3230", "#1B4A44", "#07120F", "#1E2C36", "#38505C", "#16321E", "#2C5C38", "#E8D9BC", "#B49B74", "#FFC257", "#FFE9B0", "#4E8878", "#C0F078", "#FFFFFF"],
+      "water": ["#081A18", "#0C2A26", "#123B34"],
+      "waterHi": "#1E5A50",
+      "bank": "#050E0C",
+      "bankHi": "#0C1A16",
+      "mountain": ["#081512", "#0C201C", "#122C24"],
+      "glow": "#FFC257",
+      "firefly": "#C0F078",
+      "moon": "#CFE8D8"
+    },
+    {
+      "id": "n3",
+      "name": { "zh": "苇荡", "en": "Reed Sea" },
+      "palette": ["#0C0A08", "#1E1A10", "#2C2618", "#463C24", "#120E08", "#2E2A20", "#4C4636", "#2E3A18", "#4E6428", "#EFE0C0", "#BCA476", "#FFC257", "#FFE9B0", "#8A7A4A", "#D8E878", "#FFFFFF"],
+      "water": ["#161208", "#241E10", "#342C18"],
+      "waterHi": "#4A4026",
+      "bank": "#0C0A06",
+      "bankHi": "#181408",
+      "mountain": ["#141008", "#1E1810", "#2A2216"],
+      "glow": "#FFC257",
+      "firefly": "#D8E878",
+      "moon": "#EFE0C0"
+    },
+    {
+      "id": "n4",
+      "name": { "zh": "峡口", "en": "The Gorge" },
+      "palette": ["#060712", "#0F1228", "#171C38", "#262E52", "#07080F", "#242840", "#3E4460", "#122038", "#22405C", "#E4DCC8", "#AC9878", "#FFB65C", "#FFE2A8", "#5C64A0", "#90C8E8", "#FFFFFF"],
+      "water": ["#0A0E20", "#101630", "#182044"],
+      "waterHi": "#2A3462",
+      "bank": "#05060C",
+      "bankHi": "#0C1020",
+      "mountain": ["#080A16", "#0E1224", "#161C36"],
+      "glow": "#FFB65C",
+      "firefly": "#90C8E8",
+      "moon": "#C8D2F8"
+    },
+    {
+      "id": "n5",
+      "name": { "zh": "双汊", "en": "The Fork" },
+      "palette": ["#080614", "#140F30", "#1E1844", "#302864", "#0A0814", "#282044", "#443A68", "#1A2438", "#2C4860", "#E8DCC8", "#B09878", "#FFC257", "#FFE9B0", "#7868B8", "#C8A8F0", "#FFFFFF"],
+      "water": ["#0E0A24", "#161040", "#201858"],
+      "waterHi": "#382C7A",
+      "bank": "#070510",
+      "bankHi": "#100C22",
+      "mountain": ["#0C081C", "#120E2C", "#1C163E"],
+      "glow": "#FFC257",
+      "firefly": "#C8A8F0",
+      "moon": "#E0D8FF"
+    },
+    {
+      "id": "n6",
+      "name": { "zh": "潮前", "en": "Before the Tide" },
+      "palette": ["#04060E", "#0A1428", "#101E40", "#1C3058", "#05070D", "#20263C", "#3A4258", "#0E2428", "#1E4248", "#F0E4C8", "#BCA47C", "#FFC257", "#FFEDB8", "#6C7AB0", "#A8D8E0", "#FFFFFF"],
+      "water": ["#060C1A", "#0C162C", "#122244"],
+      "waterHi": "#28406E",
+      "bank": "#04060A",
+      "bankHi": "#0A101E",
+      "mountain": ["#060A14", "#0A1220", "#101C34"],
+      "glow": "#FFC257",
+      "firefly": "#A8D8E0",
+      "moon": "#E8F0FF"
+    },
+    {
+      "id": "n7",
+      "name": { "zh": "满潮", "en": "Full Tide" },
+      "palette": ["#02040A", "#060C1E", "#0A142E", "#142448", "#020308", "#1A2038", "#303A58", "#0C1E30", "#183850", "#F2E8D0", "#C0A880", "#FFD27A", "#FFF2C8", "#8090C8", "#E8F4B0", "#FFFFFF"],
+      "water": ["#030612", "#071024", "#0C1A38"],
+      "waterHi": "#22345E",
+      "bank": "#02030A",
+      "bankHi": "#060A18",
+      "mountain": ["#04060F", "#080C1A", "#0E1628"],
+      "glow": "#FFD27A",
+      "firefly": "#E8F4B0",
+      "moon": "#F4F8FF"
+    }
+  ],
+  "defaultPalette": "n1",
+  "freeNight": {
+    "_comment": "Free night: one endless drift on a random seed with a random palette, offered after the full-tide ending.",
+    "seedSalt": 90210,
+    "segmentPool": ["bends", "lake", "reeds", "gorge", "fork", "mouth"],
+    "lenMin": 480,
+    "lenMax": 760
+  },
+  "levels": [
+    {
+      "index": 1,
+      "id": "sourcespring",
+      "name": { "zh": "溯源", "en": "Source Spring" },
+      "teach": { "zh": "山泉汇成的第一段夜河。拖动 = 一阵风，送灯顺流而下。", "en": "The first reach, fed from a mountain spring. Drag = a gust; carry the lantern home." },
+      "seed": 20260901,
+      "flocks": 2,
+      "palette": "n1",
+      "segments": [
+        { "type": "bends", "len": 900, "curve": 0.55, "current": 26, "hazardDensity": 0.9, "fireflyDensity": 0.9 },
+        { "type": "lake", "len": 620, "curve": 0.15, "current": 24, "hazardDensity": 0.35, "fireflyDensity": 1.7 },
+        { "type": "bends", "len": 780, "curve": 0.7, "current": 27, "hazardDensity": 1.0, "fireflyDensity": 0.8 },
+        { "type": "reeds", "len": 560, "curve": 0.4, "current": 25, "hazardDensity": 1.5, "fireflyDensity": 1.2 },
+        { "type": "mouth", "len": 480, "curve": 0.12, "current": 23, "hazardDensity": 0.3, "fireflyDensity": 1.0 }
+      ]
+    },
+    {
+      "index": 2,
+      "id": "fireflymarsh",
+      "name": { "zh": "萤泽", "en": "Firefly Marsh" },
+      "teach": { "zh": "沼泽的夏夜，萤火虫贴着水面起舞。让灯罩轻轻掠过它们。", "en": "A marsh summer night. Fireflies dance low over the water - let the shade brush them." },
+      "seed": 20260902,
+      "flocks": 2,
+      "palette": "n2",
+      "segments": [
+        { "type": "lake", "len": 640, "curve": 0.2, "current": 24, "hazardDensity": 0.4, "fireflyDensity": 2.2 },
+        { "type": "reeds", "len": 720, "curve": 0.5, "current": 25, "hazardDensity": 1.6, "fireflyDensity": 1.6 },
+        { "type": "fork", "len": 700, "curve": 0.3, "current": 27, "hazardDensity": 1.1, "fireflyDensity": 1.4 },
+        { "type": "lake", "len": 560, "curve": 0.15, "current": 24, "hazardDensity": 0.4, "fireflyDensity": 2.4 },
+        { "type": "mouth", "len": 500, "curve": 0.12, "current": 23, "hazardDensity": 0.3, "fireflyDensity": 1.0 }
+      ]
+    },
+    {
+      "index": 3,
+      "id": "reedsea",
+      "name": { "zh": "苇荡", "en": "Reed Sea" },
+      "teach": { "zh": "芦苇把河道挤成一条细巷。慢一点，苇丛也只是让你打旋。", "en": "Reeds squeeze the river into a lane. Take it slow - a reed only spins the lantern." },
+      "seed": 20260903,
+      "flocks": 3,
+      "palette": "n3",
+      "segments": [
+        { "type": "bends", "len": 760, "curve": 0.6, "current": 26, "hazardDensity": 1.1, "fireflyDensity": 1.0 },
+        { "type": "reeds", "len": 860, "curve": 0.45, "current": 25, "hazardDensity": 1.9, "fireflyDensity": 1.5 },
+        { "type": "lake", "len": 520, "curve": 0.18, "current": 24, "hazardDensity": 0.4, "fireflyDensity": 2.0 },
+        { "type": "reeds", "len": 700, "curve": 0.55, "current": 25, "hazardDensity": 1.7, "fireflyDensity": 1.4 },
+        { "type": "bends", "len": 620, "curve": 0.65, "current": 26, "hazardDensity": 1.0, "fireflyDensity": 0.9 },
+        { "type": "mouth", "len": 480, "curve": 0.12, "current": 23, "hazardDensity": 0.3, "fireflyDensity": 0.9 }
+      ]
+    },
+    {
+      "index": 4,
+      "id": "thegorge",
+      "name": { "zh": "峡口", "en": "The Gorge" },
+      "teach": { "zh": "水声变急的地方，礁石也变多。听：声音越紧，礁石越近。", "en": "Where the water grows loud, the rocks grow close. Listen - the tighter the sound, the nearer the rocks." },
+      "seed": 20260904,
+      "flocks": 2,
+      "palette": "n4",
+      "segments": [
+        { "type": "gorge", "len": 820, "curve": 0.4, "current": 33, "hazardDensity": 1.8, "fireflyDensity": 0.9 },
+        { "type": "lake", "len": 540, "curve": 0.2, "current": 25, "hazardDensity": 0.5, "fireflyDensity": 1.9 },
+        { "type": "gorge", "len": 780, "curve": 0.5, "current": 34, "hazardDensity": 2.0, "fireflyDensity": 0.9 },
+        { "type": "fork", "len": 640, "curve": 0.35, "current": 28, "hazardDensity": 1.2, "fireflyDensity": 1.3 },
+        { "type": "mouth", "len": 500, "curve": 0.12, "current": 23, "hazardDensity": 0.3, "fireflyDensity": 0.9 }
+      ]
+    },
+    {
+      "index": 5,
+      "id": "thefork",
+      "name": { "zh": "双汊", "en": "The Fork" },
+      "teach": { "zh": "河心长出一座苇洲。左边清，右边萤多——选一条，或来回都走走。", "en": "A reed islet splits the channel. Left is clear, right is full of fireflies - or weave between both." },
+      "seed": 20260905,
+      "flocks": 3,
+      "palette": "n5",
+      "segments": [
+        { "type": "bends", "len": 700, "curve": 0.6, "current": 26, "hazardDensity": 1.0, "fireflyDensity": 1.0 },
+        { "type": "fork", "len": 900, "curve": 0.4, "current": 28, "hazardDensity": 1.4, "fireflyDensity": 1.6 },
+        { "type": "reeds", "len": 620, "curve": 0.5, "current": 25, "hazardDensity": 1.6, "fireflyDensity": 1.3 },
+        { "type": "lake", "len": 560, "curve": 0.15, "current": 24, "hazardDensity": 0.4, "fireflyDensity": 2.0 },
+        { "type": "gorge", "len": 620, "curve": 0.45, "current": 32, "hazardDensity": 1.7, "fireflyDensity": 0.9 },
+        { "type": "mouth", "len": 520, "curve": 0.12, "current": 23, "hazardDensity": 0.3, "fireflyDensity": 0.9 }
+      ]
+    },
+    {
+      "index": 6,
+      "id": "beforethetide",
+      "name": { "zh": "潮前", "en": "Before the Tide" },
+      "teach": { "zh": "入海口近了，水面宽而缓。所有的钟都在等这最后一夜之后。", "en": "The sea gate is near; the water runs wide and slow. Every bell waits beyond this night." },
+      "seed": 20260906,
+      "flocks": 2,
+      "palette": "n6",
+      "segments": [
+        { "type": "mouth", "len": 640, "curve": 0.2, "current": 23, "hazardDensity": 0.5, "fireflyDensity": 1.2 },
+        { "type": "gorge", "len": 720, "curve": 0.45, "current": 32, "hazardDensity": 1.7, "fireflyDensity": 1.0 },
+        { "type": "fork", "len": 780, "curve": 0.4, "current": 28, "hazardDensity": 1.3, "fireflyDensity": 1.5 },
+        { "type": "reeds", "len": 600, "curve": 0.5, "current": 25, "hazardDensity": 1.5, "fireflyDensity": 1.3 },
+        { "type": "lake", "len": 600, "curve": 0.15, "current": 24, "hazardDensity": 0.4, "fireflyDensity": 2.1 },
+        { "type": "mouth", "len": 560, "curve": 0.1, "current": 22, "hazardDensity": 0.3, "fireflyDensity": 1.0 }
+      ]
+    },
+    {
+      "index": 7,
+      "id": "fulltide",
+      "name": { "zh": "满潮", "en": "Full Tide" },
+      "teach": { "zh": "满潮之夜，河与海交换颜色。渡完这一夜，钟会响成完整的一支曲。", "en": "The night of the full tide, when river and sea trade colours. Cross it and the bells ring a whole melody." },
+      "seed": 20260907,
+      "flocks": 3,
+      "palette": "n7",
+      "segments": [
+        { "type": "bends", "len": 780, "curve": 0.65, "current": 27, "hazardDensity": 1.1, "fireflyDensity": 1.1 },
+        { "type": "gorge", "len": 860, "curve": 0.5, "current": 34, "hazardDensity": 2.0, "fireflyDensity": 1.1 },
+        { "type": "fork", "len": 820, "curve": 0.4, "current": 29, "hazardDensity": 1.4, "fireflyDensity": 1.6 },
+        { "type": "reeds", "len": 680, "curve": 0.5, "current": 25, "hazardDensity": 1.7, "fireflyDensity": 1.4 },
+        { "type": "lake", "len": 640, "curve": 0.18, "current": 25, "hazardDensity": 0.4, "fireflyDensity": 2.2 },
+        { "type": "bends", "len": 600, "curve": 0.6, "current": 26, "hazardDensity": 1.0, "fireflyDensity": 1.0 },
+        { "type": "mouth", "len": 560, "curve": 0.1, "current": 22, "hazardDensity": 0.3, "fireflyDensity": 1.0 }
+      ]
+    }
+  ]
+}

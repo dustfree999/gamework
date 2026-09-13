@@ -1,0 +1,370 @@
+{
+  "_comment": "Strata Dig (H5 offline) operational parameters. Single source of truth: build_h5_stratadig.py inlines this object into window.gameConfig, so no business value is hardcoded in the game code. The dig wall is a grid: cols x rows cells of cellPx; the five strata bands are strataRows tall each. Relics occupy one 3x3-cell block each; their positions are listed per day in 'days' (the LEVELS table), so every find is deterministic and inferable, never random.",
+  "meta": {
+    "gameId": "stratadig",
+    "title": { "zh": "地层探掘", "en": "Strata Dig" },
+    "subtitle": { "zh": "扫回声，拂尘土，唤回一座城", "en": "Sweep the echoes. Brush the soil. Wake a city." }
+  },
+  "viewport": {
+    "designWidth": 402,
+    "designHeight": 619,
+    "guardTopPct": 0.05,
+    "guardBottomPct": 0.05,
+    "cornerClearPx": 26,
+    "minTapSizePx": 40,
+    "maxPixelRatio": 3,
+    "adaptiveQuality": {
+      "enabled": true,
+      "sampleFrames": 60,
+      "minFrames": 90,
+      "checkEvery": 30,
+      "slowFrameMs": 22,
+      "steps": [2, 1.5]
+    }
+  },
+  "locale": {
+    "supported": ["zh", "en"],
+    "fallback": "en",
+    "_followSystem": "false = always start in English and let the player switch; true = sniff the device locale. English remains the fallback either way.",
+    "followSystem": false
+  },
+  "wall": {
+    "_comment": "The vertical cross-section. Relic blocks are 3x3 cells (blockCells); a 24x24-pixel sprite is painted at spritePx per pixel, so a block is 96x96 design units. Strata bands are strataRows tall each, top to bottom: topsoil, oxidised red, dark brown, wet blue-gray, city-heart black-gold.",
+    "cols": 11,
+    "rows": 25,
+    "cellPx": 32,
+    "blockCells": 3,
+    "strataRows": 5,
+    "spritePx": 4,
+    "hudHeight": 54,
+    "toolbarHeight": 62,
+    "junkDensity": 0.055,
+    "speckleDensity": 0.30,
+    "ditherAlpha": 0.55,
+    "strata": [
+      { "id": "topsoil",  "name": { "zh": "表土", "en": "Topsoil" },   "base": "#9C7A44", "dark": "#7A5C33", "light": "#B8955C" },
+      { "id": "oxide",    "name": { "zh": "氧化红", "en": "Oxide Red" }, "base": "#A55B33", "dark": "#7E4123", "light": "#C07848" },
+      { "id": "loam",     "name": { "zh": "深褐", "en": "Dark Loam" },  "base": "#5D4630", "dark": "#463423", "light": "#77593C" },
+      { "id": "wetblue",  "name": { "zh": "湿蓝灰", "en": "Wet Blue-Grey" }, "base": "#4E5A66", "dark": "#3A444E", "light": "#66747F" },
+      { "id": "cityheart","name": { "zh": "城心黑金", "en": "City Heart" }, "base": "#26221C", "dark": "#17140F", "light": "#3A342A" }
+    ]
+  },
+  "scan": {
+    "_comment": "echoRadius must cover the whole wall from the solver lattice (2 columns at 25%/75% width, 5 rows at 10%..90% height): worst-case distance is sqrt((w/4)^2+(h/10)^2) ~= 118.8 <= 130. The e2e gate re-checks this per day. hintNoise jitter is clamped so a hint always lands inside its relic block - that is the fairness guarantee the naive solver proves.",
+    "echoRadius": 130,
+    "hintNoise": 12,
+    "emptyHintAfter": 3,
+    "ringSec": 0.55,
+    "toneHigh": 880,
+    "toneMid": 440,
+    "toneLow": 220
+  },
+  "brush": {
+    "cellBrushSec": 0.32,
+    "drainPerSec": 1.0,
+    "brushRadius": 26,
+    "knockSpeedPx": 300,
+    "knockPenalty": 12,
+    "knockCooldownSec": 0.5,
+    "conditionStart": 100,
+    "conditionFloor": 25,
+    "outlineAtPct": 60
+  },
+  "scoring": {
+    "_comment": "rpPerTier is indexed by condition tier (1..3): worn, intact, pristine. allRelicsBonus applies when every relic of the day is exhumed.",
+    "rpPerTier": [12, 25, 40],
+    "allRelicsBonus": 20,
+    "conditionTiers": [60, 85],
+    "tierNames": { "1": { "zh": "磨损", "en": "Worn" }, "2": { "zh": "完好", "en": "Intact" }, "3": { "zh": "无瑕", "en": "Pristine" } }
+  },
+  "upgrades": {
+    "_comment": "Four research upgrades, three levels each. Prices are per next level; effects stack linearly. The solvability gate always runs on BASE values, so upgrades are comfort, never a requirement.",
+    "items": [
+      {
+        "id": "scanband",
+        "name": { "zh": "扫描带宽", "en": "Scanner Band" },
+        "desc": { "zh": "回声环半径 +18", "en": "Echo radius +18" },
+        "maxLevel": 3,
+        "prices": [30, 60, 100],
+        "effect": { "key": "scan.echoRadius", "perLevel": 18 }
+      },
+      {
+        "id": "battery",
+        "name": { "zh": "电池容量", "en": "Scan Battery" },
+        "desc": { "zh": "每日扫描点 +2", "en": "Scan points +2 per day" },
+        "maxLevel": 3,
+        "prices": [30, 60, 100],
+        "effect": { "key": "day.scanPointsBonus", "perLevel": 2 }
+      },
+      {
+        "id": "bristles",
+        "name": { "zh": "细刷毛", "en": "Fine Bristles" },
+        "desc": { "zh": "磕碰速度阈值 +60", "en": "Knock speed threshold +60" },
+        "maxLevel": 3,
+        "prices": [30, 60, 100],
+        "effect": { "key": "brush.knockSpeedPx", "perLevel": 60 }
+      },
+      {
+        "id": "notes",
+        "name": { "zh": "田野笔记", "en": "Field Notes" },
+        "desc": { "zh": "空扫触发放松提示更早", "en": "Loose-soil hint after fewer empty scans" },
+        "maxLevel": 3,
+        "prices": [30, 60, 100],
+        "effect": { "key": "scan.emptyHintAfter", "perLevel": -1 }
+      }
+    ],
+    "minEmptyHintAfter": 1
+  },
+  "materials": {
+    "_comment": "audio class maps material -> echo pitch band: metal rings high, bone and stone sit mid, clay and wood sound low.",
+    "metal":     { "audio": "high", "light": "#E5C558", "base": "#C9A227", "dark": "#8A6D1D" },
+    "blackgold": { "audio": "high", "light": "#E8C96A", "base": "#A98A2E", "dark": "#5C4A18" },
+    "stone":     { "audio": "mid",  "light": "#B5B5AA", "base": "#8D8D84", "dark": "#63635C" },
+    "bone":      { "audio": "mid",  "light": "#F0E8D2", "base": "#D8CDB4", "dark": "#A89D84" },
+    "clay":      { "audio": "low",  "light": "#CC8058", "base": "#B0603C", "dark": "#8A4830" },
+    "wood":      { "audio": "low",  "light": "#9A6C42", "base": "#7A5230", "dark": "#5C3C22" }
+  },
+  "palette": {
+    "sky": ["#2A1B10", "#17100A"],
+    "paper": "#D8C29A",
+    "paperDark": "#C0A87C",
+    "paperEdge": "#8A7350",
+    "ink": "#2E2317",
+    "inkSoft": "#5C4A33",
+    "gold": "#C9A227",
+    "echo": "#7FD6C9",
+    "danger": "#C4522F",
+    "star": "#E8D9B0",
+    "text": "#F2E6C8",
+    "muted": "#A89272",
+    "btnGrad": ["#C9A227", "#8A6D1D"],
+    "btnText": "#241A0C"
+  },
+  "audio": {
+    "enabled": true,
+    "masterVolume": 0.4,
+    "windVolume": 0.05,
+    "brushVolume": 0.12
+  },
+  "anim": {
+    "briefSec": 1.4,
+    "resultDelaySec": 0.6,
+    "ringSec": 0.55,
+    "dustCap": 220,
+    "trailMax": 16,
+    "sunsetCountSec": 0.5,
+    "dripEverySec": 7,
+    "shineSec": 0.7
+  },
+  "storage": {
+    "prefix": "stratadig_",
+    "keys": { "lang": "lang", "agreed": "agreed", "save": "save", "stats": "stats" },
+    "maxValueBytes": 262144
+  },
+  "endless": {
+    "_comment": "After the campaign, endless digs reuse the day table with a fresh seed per day and slightly richer supplies.",
+    "scanPointsMul": 1.25,
+    "staminaMul": 1.25,
+    "seedSpin": 7919
+  },
+  "parts": {
+    "_comment": "24-part library: 6 handles, 6 bodies, 6 ornaments, 6 inscription sets. Bodies are half-profiles: 24 half-widths (0..12) from the top row down, mirrored around the vertical centre line. Everything is painted on a 24x24 pixel grid at wall.spritePx per pixel.",
+    "handles": [
+      { "id": "h_none", "kind": "none" },
+      { "id": "h_ring", "kind": "ring", "cy": 4, "r": 5 },
+      { "id": "h_grip", "kind": "grip", "row0": 6, "row1": 11 },
+      { "id": "h_twin", "kind": "twin", "row0": 6, "row1": 12 },
+      { "id": "h_stem", "kind": "stem", "row1": 6 },
+      { "id": "h_knob", "kind": "knob", "rows": 3 }
+    ],
+    "bodies": [
+      { "id": "b_vase",  "kind": "profile", "profile": [2,2,2,3,5,7,8,9,9,9,9,8,7,6,5,4,3,3,3,3,3,4,4,5] },
+      { "id": "b_plate", "kind": "profile", "profile": [10,10,10,10,10,9,8,7,6,5,4,3,3,2,2,2,2,2,2,3,3,4,4,4] },
+      { "id": "b_blade", "kind": "profile", "profile": [1,2,3,4,5,6,7,8,8,8,8,8,7,6,5,4,3,3,2,2,2,1,1,1] },
+      { "id": "b_idol",  "kind": "profile", "profile": [3,3,3,3,3,3,7,8,8,6,6,6,5,5,5,5,6,6,8,8,8,8,7,7] },
+      { "id": "b_lamp",  "kind": "profile", "profile": [2,2,6,9,9,9,8,7,5,3,2,2,2,2,2,2,2,2,2,2,3,4,5,6] },
+      { "id": "b_tile",  "kind": "profile", "profile": [9,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,9] }
+    ],
+    "ornaments": [
+      { "id": "o_none",   "kind": "none" },
+      { "id": "o_band",   "kind": "band", "row": 9 },
+      { "id": "o_spout",  "kind": "spout", "row": 7 },
+      { "id": "o_wings",  "kind": "wings", "row": 8 },
+      { "id": "o_gems",   "kind": "gems", "row": 6 },
+      { "id": "o_crack",  "kind": "crack" }
+    ],
+    "inscriptions": [
+      { "id": "i_a", "kind": "glyphs", "n": 4, "row": 13 },
+      { "id": "i_b", "kind": "glyphs", "n": 3, "row": 14 },
+      { "id": "i_c", "kind": "glyphs", "n": 5, "row": 12 },
+      { "id": "i_d", "kind": "glyphs", "n": 3, "row": 16 },
+      { "id": "i_e", "kind": "glyphs", "n": 4, "row": 15 },
+      { "id": "i_f", "kind": "glyphs", "n": 2, "row": 13 }
+    ]
+  },
+  "recipes": {
+    "_comment": "30 finished relics = handle + body + ornament + inscription set + material. Index i (1-based) belongs to act ceil(i/10) of the journal and is exhumed on day ceil(i/3).",
+    "list": [
+      { "id": "r01", "name": { "zh": "数洪石", "en": "Flood Count Stone" },       "parts": { "h": "h_none", "b": "b_tile",  "o": "o_crack",  "i": "i_a" }, "material": "stone" },
+      { "id": "r02", "name": { "zh": "窑工陶罐", "en": "Kilner's Jar" },          "parts": { "h": "h_grip", "b": "b_vase",  "o": "o_band",   "i": "i_b" }, "material": "clay" },
+      { "id": "r03", "name": { "zh": "谷仓大罐", "en": "Granary Jar" },           "parts": { "h": "h_twin", "b": "b_vase",  "o": "o_gems",   "i": "i_c" }, "material": "clay" },
+      { "id": "r04", "name": { "zh": "行渠板", "en": "Canal Walker's Plank" },    "parts": { "h": "h_none", "b": "b_blade", "o": "o_band",   "i": "i_d" }, "material": "wood" },
+      { "id": "r05", "name": { "zh": "纸船范", "en": "Paper Boat Mold" },         "parts": { "h": "h_none", "b": "b_tile",  "o": "o_spout",  "i": "i_e" }, "material": "clay" },
+      { "id": "r06", "name": { "zh": "调钟磬", "en": "Bell-Tuner's Chime" },      "parts": { "h": "h_ring", "b": "b_blade", "o": "o_gems",   "i": "i_f" }, "material": "stone" },
+      { "id": "r07", "name": { "zh": "空心神像", "en": "Hollow Idol" },           "parts": { "h": "h_knob", "b": "b_idol",  "o": "o_band",   "i": "i_a" }, "material": "clay" },
+      { "id": "r08", "name": { "zh": "绘星砖", "en": "Star Mapper's Tile" },      "parts": { "h": "h_none", "b": "b_tile",  "o": "o_wings",  "i": "i_c" }, "material": "stone" },
+      { "id": "r09", "name": { "zh": "匠记砖", "en": "Mason's Mark Brick" },      "parts": { "h": "h_none", "b": "b_tile",  "o": "o_crack",  "i": "i_d" }, "material": "stone" },
+      { "id": "r10", "name": { "zh": "涨水警示碑", "en": "Rise-Stone Warning" },  "parts": { "h": "h_none", "b": "b_plate", "o": "o_crack",  "i": "i_e" }, "material": "wood" },
+      { "id": "r11", "name": { "zh": "封门钥匙", "en": "Sealed Door Key" },       "parts": { "h": "h_ring", "b": "b_blade", "o": "o_gems",   "i": "i_b" }, "material": "bone" },
+      { "id": "r12", "name": { "zh": "渡灯", "en": "Ferry Lamp" },                "parts": { "h": "h_stem", "b": "b_lamp",  "o": "o_band",   "i": "i_f" }, "material": "metal" },
+      { "id": "r13", "name": { "zh": "计数板", "en": "Counting Board" },          "parts": { "h": "h_none", "b": "b_tile",  "o": "o_crack",  "i": "i_c" }, "material": "stone" },
+      { "id": "r14", "name": { "zh": "待归铲", "en": "Waiting Spade" },           "parts": { "h": "h_stem", "b": "b_blade", "o": "o_wings",  "i": "i_a" }, "material": "wood" },
+      { "id": "r15", "name": { "zh": "断账册", "en": "Broken Ledger" },           "parts": { "h": "h_none", "b": "b_plate", "o": "o_crack",  "i": "i_d" }, "material": "clay" },
+      { "id": "r16", "name": { "zh": "井誓罐", "en": "Well Ballot Jar" },         "parts": { "h": "h_twin", "b": "b_vase",  "o": "o_band",   "i": "i_e" }, "material": "stone" },
+      { "id": "r17", "name": { "zh": "倒埋街牌", "en": "Upturned Street Sign" },  "parts": { "h": "h_stem", "b": "b_plate", "o": "o_crack",  "i": "i_b" }, "material": "bone" },
+      { "id": "r18", "name": { "zh": "义犬像", "en": "Loyal Dog Figurine" },      "parts": { "h": "h_none", "b": "b_idol",  "o": "o_wings",  "i": "i_f" }, "material": "clay" },
+      { "id": "r19", "name": { "zh": "盐蚀砖", "en": "Salt-Etched Brick" },       "parts": { "h": "h_none", "b": "b_tile",  "o": "o_crack",  "i": "i_a" }, "material": "stone" },
+      { "id": "r20", "name": { "zh": "长明灯", "en": "Everburning Lamp" },        "parts": { "h": "h_stem", "b": "b_lamp",  "o": "o_gems",   "i": "i_c" }, "material": "metal" },
+      { "id": "r21", "name": { "zh": "河流谜石", "en": "River Riddle Stone" },    "parts": { "h": "h_none", "b": "b_tile",  "o": "o_wings",  "i": "i_d" }, "material": "bone" },
+      { "id": "r22", "name": { "zh": "播种号角", "en": "Sower's Horn" },          "parts": { "h": "h_grip", "b": "b_blade", "o": "o_spout",  "i": "i_e" }, "material": "bone" },
+      { "id": "r23", "name": { "zh": "无花果钟舌", "en": "Fig-Hidden Bell Tongue" }, "parts": { "h": "h_ring", "b": "b_blade", "o": "o_band", "i": "i_f" }, "material": "metal" },
+      { "id": "r24", "name": { "zh": "城门钱", "en": "Gate Coin Set" },           "parts": { "h": "h_none", "b": "b_plate", "o": "o_gems",   "i": "i_b" }, "material": "metal" },
+      { "id": "r25", "name": { "zh": "奠基石", "en": "Foundation Stone" },        "parts": { "h": "h_none", "b": "b_tile",  "o": "o_band",   "i": "i_c" }, "material": "stone" },
+      { "id": "r26", "name": { "zh": "归来神像", "en": "Returning Idol" },        "parts": { "h": "h_knob", "b": "b_idol",  "o": "o_gems",   "i": "i_e" }, "material": "bone" },
+      { "id": "r27", "name": { "zh": "掘者手铲", "en": "Digger's Trowel" },       "parts": { "h": "h_stem", "b": "b_blade", "o": "o_band",   "i": "i_a" }, "material": "wood" },
+      { "id": "r28", "name": { "zh": "塔落星盘", "en": "Fallen-Tower Astrolabe" }, "parts": { "h": "h_ring", "b": "b_plate", "o": "o_wings",  "i": "i_d" }, "material": "metal" },
+      { "id": "r29", "name": { "zh": "博物馆基石", "en": "Museum Keystone" },     "parts": { "h": "h_none", "b": "b_tile",  "o": "o_band",   "i": "i_e" }, "material": "stone" },
+      { "id": "r30", "name": { "zh": "城心之钟", "en": "City-Heart Bell" },       "parts": { "h": "h_knob", "b": "b_vase",  "o": "o_band",   "i": "i_f" }, "material": "blackgold", "bell": true }
+    ]
+  },
+  "inscriptions": {
+    "_comment": "30 fragments, act 1 Before the Flood / act 2 The Leaving / act 3 The Return, ten each. English kept under 14 words so both locales fit the fixed journal plate.",
+    "list": [
+      { "id": "g01", "act": 1, "order": 1,  "text": { "zh": "我们在这块石头上数过每一场雨。", "en": "We counted the rains on this stone." } },
+      { "id": "g02", "act": 1, "order": 2,  "text": { "zh": "窑烟升起，就说明有人在家。", "en": "Kiln smoke meant someone was home." } },
+      { "id": "g03", "act": 1, "order": 3,  "text": { "zh": "满罐够一条街吃一周。", "en": "A full jar fed a street for a week." } },
+      { "id": "g04", "act": 1, "order": 4,  "text": { "zh": "看渠人清晨走过这些木板。", "en": "Canal keepers walked these planks at dawn." } },
+      { "id": "g05", "act": 1, "order": 5,  "text": { "zh": "孩子们放纸船，一直赛到下城门。", "en": "Children raced paper boats to the lower gates." } },
+      { "id": "g06", "act": 1, "order": 6,  "text": { "zh": "钟声调到与平静的河水同音。", "en": "The bell was tuned to the river's calmest note." } },
+      { "id": "g07", "act": 1, "order": 7,  "text": { "zh": "祖母把甜梅藏进空心神像。", "en": "Grandmother hid sweet plums in the hollow idol." } },
+      { "id": "g08", "act": 1, "order": 8,  "text": { "zh": "我们在东塔上绘制星图。", "en": "We mapped the stars from the east tower." } },
+      { "id": "g09", "act": 1, "order": 9,  "text": { "zh": "石匠每砌五块砖签一次名。", "en": "The mason signed every fifth brick." } },
+      { "id": "g10", "act": 1, "order": 10, "text": { "zh": "雨从地底漫上来，而非天空。", "en": "Rain rose from the ground, not the sky." } },
+      { "id": "g11", "act": 2, "order": 1,  "text": { "zh": "我们带走了钥匙，却带不走门。", "en": "We carried the keys, not the doors." } },
+      { "id": "g12", "act": 2, "order": 2,  "text": { "zh": "末班渡船离开时灯还亮着。", "en": "The last ferry left with its lamps lit." } },
+      { "id": "g13", "act": 2, "order": 3,  "text": { "zh": "数一数：一百四十颗心。", "en": "Count us: one hundred and forty hearts." } },
+      { "id": "g14", "act": 2, "order": 4,  "text": { "zh": "母亲种下我们等不到的果林。", "en": "Mother planted orchards we could not wait for." } },
+      { "id": "g15", "act": 2, "order": 5,  "text": { "zh": "账册停在一个词的中间。", "en": "The ledger ends mid-word. Right here." } },
+      { "id": "g16", "act": 2, "order": 6,  "text": { "zh": "井边表决：第九场洪水前离开。", "en": "We voted at the well: leave before the ninth flood." } },
+      { "id": "g17", "act": 2, "order": 7,  "text": { "zh": "有人把街牌朝下埋了起来。", "en": "Someone buried the street sign facing down." } },
+      { "id": "g18", "act": 2, "order": 8,  "text": { "zh": "狗不肯上船。我们记得它们。", "en": "The dogs would not board. We remember." } },
+      { "id": "g19", "act": 2, "order": 9,  "text": { "zh": "盐水一夜吞掉下城巷弄。", "en": "Salt took the lower lanes in one night." } },
+      { "id": "g20", "act": 2, "order": 10, "text": { "zh": "让灯亮着，别让城害怕。", "en": "Leave the lamps lit, so the city is not afraid." } },
+      { "id": "g21", "act": 3, "order": 1,  "text": { "zh": "孙辈们问河水当年流向何方。", "en": "Our grandchildren ask which way the river ran." } },
+      { "id": "g22", "act": 3, "order": 2,  "text": { "zh": "我们带着种子和钟舌回来。", "en": "We returned with seeds and the bell's tongue." } },
+      { "id": "g23", "act": 3, "order": 3,  "text": { "zh": "钟舌就藏在无花果树下。", "en": "The tongue was hidden under the fig tree." } },
+      { "id": "g24", "act": 3, "order": 4,  "text": { "zh": "城门钱就在当初放的地方。", "en": "The gate coins waited where we left them." } },
+      { "id": "g25", "act": 3, "order": 5,  "text": { "zh": "新墙立在旧基上，朋友更老。", "en": "New walls on old foundations, older friends." } },
+      { "id": "g26", "act": 3, "order": 6,  "text": { "zh": "神像里的甜梅依然是甜的。", "en": "The idol kept the plums. Sweet still." } },
+      { "id": "g27", "act": 3, "order": 7,  "text": { "zh": "我们小心挖掘：城是某人的记忆。", "en": "We dig gently. The city is someone's memory." } },
+      { "id": "g28", "act": 3, "order": 8,  "text": { "zh": "东塔倒了，星图还在。", "en": "The tower fell, but its stars remain." } },
+      { "id": "g29", "act": 3, "order": 9,  "text": { "zh": "基石落在第九条洪水线上。", "en": "The keystone lies on the ninth flood line." } },
+      { "id": "g30", "act": 3, "order": 10, "text": { "zh": "敲响钟吧。城重新有了人。", "en": "Ring the bell. The city is inhabited again." } }
+    ]
+  },
+  "days": {
+    "_comment": "The LEVELS table: 10 working days. Each day lists its three relic placements (recipe id + block top-left cell); the stratum follows from the row. seed drives soil speckle, junk stones and echo jitter - all deterministic, so a re-dug day is the same dig. scanPoints must stay >= 10 (the solver lattice) and brushStamina must cover the naive solver's full-exhumation cost; both gates run at build time and in e2e.",
+    "list": [
+      {
+        "index": 1, "id": "topsoil-walk", "name": { "zh": "表土踏查", "en": "Topsoil Walk" },
+        "seed": 40211, "scanPoints": 12, "brushStamina": 26,
+        "relics": [
+          { "recipe": "r01", "col": 2, "row": 1 },
+          { "recipe": "r02", "col": 6, "row": 2 },
+          { "recipe": "r03", "col": 4, "row": 6 }
+        ]
+      },
+      {
+        "index": 2, "id": "first-oxide", "name": { "zh": "初见氧化层", "en": "First Oxide" },
+        "seed": 40212, "scanPoints": 12, "brushStamina": 27,
+        "relics": [
+          { "recipe": "r04", "col": 0, "row": 0 },
+          { "recipe": "r05", "col": 7, "row": 5 },
+          { "recipe": "r06", "col": 2, "row": 7 }
+        ]
+      },
+      {
+        "index": 3, "id": "kiln-row", "name": { "zh": "窑列", "en": "Kiln Row" },
+        "seed": 40213, "scanPoints": 12, "brushStamina": 28,
+        "relics": [
+          { "recipe": "r07", "col": 5, "row": 6 },
+          { "recipe": "r08", "col": 1, "row": 8 },
+          { "recipe": "r09", "col": 7, "row": 11 }
+        ]
+      },
+      {
+        "index": 4, "id": "warning-line", "name": { "zh": "警戒线", "en": "Warning Line" },
+        "seed": 40214, "scanPoints": 13, "brushStamina": 29,
+        "relics": [
+          { "recipe": "r10", "col": 3, "row": 1 },
+          { "recipe": "r11", "col": 8, "row": 10 },
+          { "recipe": "r12", "col": 1, "row": 12 }
+        ]
+      },
+      {
+        "index": 5, "id": "deep-loam", "name": { "zh": "深褐层", "en": "Deep Loam" },
+        "seed": 40215, "scanPoints": 13, "brushStamina": 30,
+        "relics": [
+          { "recipe": "r13", "col": 6, "row": 7 },
+          { "recipe": "r14", "col": 3, "row": 13 },
+          { "recipe": "r15", "col": 0, "row": 10 }
+        ]
+      },
+      {
+        "index": 6, "id": "well-square", "name": { "zh": "井台广场", "en": "Well Square" },
+        "seed": 40216, "scanPoints": 13, "brushStamina": 31,
+        "relics": [
+          { "recipe": "r16", "col": 0, "row": 5 },
+          { "recipe": "r17", "col": 7, "row": 16 },
+          { "recipe": "r18", "col": 4, "row": 11 }
+        ]
+      },
+      {
+        "index": 7, "id": "wet-lane", "name": { "zh": "湿巷", "en": "Wet Lane" },
+        "seed": 40217, "scanPoints": 14, "brushStamina": 32,
+        "relics": [
+          { "recipe": "r19", "col": 2, "row": 10 },
+          { "recipe": "r20", "col": 5, "row": 15 },
+          { "recipe": "r21", "col": 8, "row": 18 }
+        ]
+      },
+      {
+        "index": 8, "id": "salt-stratum", "name": { "zh": "盐层", "en": "Salt Stratum" },
+        "seed": 40218, "scanPoints": 14, "brushStamina": 33,
+        "relics": [
+          { "recipe": "r22", "col": 6, "row": 12 },
+          { "recipe": "r23", "col": 1, "row": 16 },
+          { "recipe": "r24", "col": 4, "row": 17 }
+        ]
+      },
+      {
+        "index": 9, "id": "return-trench", "name": { "zh": "归来探沟", "en": "Return Trench" },
+        "seed": 40219, "scanPoints": 14, "brushStamina": 34,
+        "relics": [
+          { "recipe": "r25", "col": 8, "row": 13 },
+          { "recipe": "r26", "col": 3, "row": 15 },
+          { "recipe": "r27", "col": 0, "row": 19 }
+        ]
+      },
+      {
+        "index": 10, "id": "city-heart", "name": { "zh": "城心", "en": "City Heart" },
+        "seed": 40220, "scanPoints": 14, "brushStamina": 36,
+        "relics": [
+          { "recipe": "r28", "col": 7, "row": 8 },
+          { "recipe": "r29", "col": 2, "row": 16 },
+          { "recipe": "r30", "col": 4, "row": 21 }
+        ]
+      }
+    ]
+  }
+}

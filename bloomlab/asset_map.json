@@ -1,0 +1,104 @@
+{
+  "_comment": "Resource manifest for Bloom Lab (H5 offline package). 'url' is the shipped relative path, or null when the item is generated procedurally at runtime and therefore has no file. Every id below is requested at boot through window.lib.getAsset(assetId), per the platform spec.",
+  "assets": [
+    {
+      "id": "icon",
+      "url": "icon.png",
+      "type": "image",
+      "subtype": "icon",
+      "aspect_ratio": "1:1",
+      "size": "512x512",
+      "prompt": "App icon: one pixel-art flower with star-shaped rose-red petals and a white picotee rim in a mint-green wooden arch of a greenhouse, a tiny butterfly above it, pastel mint and cream background; flat bold pixel shapes, no text."
+    },
+    {
+      "id": "poster",
+      "url": "cover/poster.jpg",
+      "type": "image",
+      "subtype": "cover",
+      "aspect_ratio": "9:16",
+      "size": "720x1280",
+      "prompt": "Store cover art, portrait 9:16: a pastel glass greenhouse floating on a turf island, wooden shelf rows of pixel flowers in mint, cream, pink, lemon, lilac and sky hues, butterflies fluttering between them, open pastel curtains and a soft spotlight; cozy flat pixel style, no text."
+    },
+    {
+      "id": "grain",
+      "url": "assets/grain.png",
+      "type": "image",
+      "subtype": "texture",
+      "aspect_ratio": "1:1",
+      "size": "128x128",
+      "prompt": "Seamless tileable monochrome paper-grain noise, very low contrast, used as a 6 percent overlay to stop large pastel gradients from banding."
+    },
+    {
+      "id": "flower_set",
+      "url": null,
+      "type": "image",
+      "subtype": "sprite-sheet",
+      "aspect_ratio": "1:1",
+      "prompt": "Pixel flower sprites on a 20x20 grid: six petal silhouettes (round, star, daisy, tulip, bell, fan) in eight pastel hues with six surface patterns. Generated procedurally per genotype from the gene tables instead of shipped as a file."
+    },
+    {
+      "id": "butterfly_set",
+      "url": null,
+      "type": "image",
+      "subtype": "sprite-sheet",
+      "aspect_ratio": "1:1",
+      "prompt": "Eight species of 6x6 two-frame pixel butterflies (wings spread and wings folded) in mint, lemon, pink, lilac, cream, sky and plum tones. Generated procedurally from the species table."
+    },
+    {
+      "id": "greenhouse_skin",
+      "url": null,
+      "type": "image",
+      "subtype": "background",
+      "aspect_ratio": "2:3",
+      "prompt": "Pastel conservatory backdrop: soft mint-to-cream sky, glass roof ribs, drifting clouds, a floating turf island with hanging roots. Composed live on canvas each boot."
+    },
+    {
+      "id": "curtain_skin",
+      "url": null,
+      "type": "image",
+      "subtype": "effect",
+      "aspect_ratio": "9:16",
+      "prompt": "Two pastel rose stage curtains with a scalloped hem and fold shading, plus a matching valance, drawn as vector shapes for the show opening."
+    },
+    {
+      "id": "fx_sparkle",
+      "url": null,
+      "type": "animation",
+      "subtype": "particle",
+      "aspect_ratio": "1:1",
+      "prompt": "Petal-dust sparkle burst: a dozen soft round motes in flower-petal colours that drift downward and fade in under a second."
+    },
+    {
+      "id": "sfx_water",
+      "url": null,
+      "type": "audio",
+      "subtype": "sfx",
+      "aspect_ratio": "n/a",
+      "prompt": "Watering can: three falling sine droplets with downward pitch bends over a soft band-passed noise splash. Synthesised live with Web Audio."
+    },
+    {
+      "id": "sfx_bloom",
+      "url": null,
+      "type": "audio",
+      "subtype": "sfx",
+      "aspect_ratio": "n/a",
+      "prompt": "A bloom opening: quick major arpeggio on triangle waves with a tiny bell overtone on top; brighter variant for first-time dex discoveries. Synthesised live with Web Audio."
+    },
+    {
+      "id": "sfx_waltz",
+      "url": null,
+      "type": "audio",
+      "subtype": "sfx-loop",
+      "aspect_ratio": "n/a",
+      "prompt": "Music-box waltz in 3/4: pentatonic triangle melody over plucked sine bass at 132 bpm, scheduled measure-ahead during shows. Synthesised live with Web Audio."
+    },
+    {
+      "id": "sfx_chime",
+      "url": null,
+      "type": "audio",
+      "subtype": "sfx",
+      "aspect_ratio": "n/a",
+      "prompt": "Butterfly landing chime: two pure sine partials a twelfth apart, short decay, added once per visit so the show's music grows with the arrangement."
+    }
+  ]
+}
