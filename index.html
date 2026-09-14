@@ -8,12 +8,13 @@
   * { margin:0; padding:0; box-sizing:border-box; }
   body {
     min-height:100vh; background:#0a0d24; color:#eef2ff;
-    font-family: ui-rounded, 'Segoe UI', system-ui, sans-serif;
+    font-family: ui-rounded, 'Segoe UI', system-ui, sans-serif,
+      'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', 'Noto Sans SC';
     display:flex; flex-direction:column; align-items:center; justify-content:center;
-    gap:28px; padding:40px 20px;
+    gap:28px; padding:64px 20px 40px;
   }
   h1 { font-size:34px; letter-spacing:6px; font-weight:700; text-shadow:0 0 26px rgba(82,233,255,.4); }
-  p.sub { opacity:.55; font-size:14px; letter-spacing:1px; margin-top:-16px; }
+  p.sub { opacity:.55; font-size:14px; letter-spacing:1px; margin-top:-16px; text-align:center; }
   .cards { display:flex; flex-direction:column; gap:16px; width:min(420px, 92vw); }
   a.card {
     display:block; text-decoration:none; color:inherit;
@@ -24,7 +25,7 @@
   a.card:active { transform:scale(.97); }
   a.card:hover { border-color:rgba(110,243,222,.5); background:rgba(255,255,255,.08); }
   .card b { font-size:22px; letter-spacing:2px; display:block; margin-bottom:4px; }
-  .card span { font-size:13px; opacity:.6; line-height:1.5; display:block; }
+  .card span { font-size:13px; opacity:.6; line-height:1.6; display:block; }
   .tag { display:inline-block; font-size:11px; letter-spacing:1px; padding:2px 10px; border-radius:999px; margin-bottom:8px; }
   .t1 { background:rgba(110,243,222,.15); color:#6ef3de; }
   .t2 { background:rgba(82,233,255,.15); color:#52e9ff; }
@@ -32,66 +33,123 @@
   .t4 { background:rgba(255,196,84,.16); color:#ffc454; }
   .sec { width:min(420px, 92vw); font-size:12px; letter-spacing:2px; opacity:.45;
     margin:6px 0 -4px; text-transform:uppercase; }
-  footer { font-size:12px; opacity:.35; letter-spacing:1px; }
+  footer { font-size:12px; opacity:.35; letter-spacing:1px; text-align:center; }
+  #lang {
+    position:fixed; top:16px; right:16px; z-index:9;
+    font:inherit; font-size:13px; letter-spacing:1px; cursor:pointer;
+    color:#eef2ff; background:rgba(255,255,255,.08);
+    border:1px solid rgba(140,160,255,.28); border-radius:999px;
+    padding:7px 16px; -webkit-tap-highlight-color:transparent;
+    transition:background .12s ease, border-color .12s ease;
+  }
+  #lang:hover { background:rgba(255,255,255,.14); border-color:rgba(110,243,222,.5); }
+  #lang:active { transform:scale(.96); }
 </style>
 </head>
 <body>
+  <button id="lang" type="button" data-en="中文" data-zh="EN">中文</button>
   <h1>DUSTFREE · GAMES</h1>
-  <p class="sub">handmade HTML5 mini-games · all art &amp; sound generated in code</p>
+  <p class="sub" data-en="handmade HTML5 mini-games · all art &amp; sound generated in code" data-zh="手写 HTML5 小游戏 · 全部美术与音效由代码生成">handmade HTML5 mini-games · all art &amp; sound generated in code</p>
   <div class="cards">
-    <div class="sec">Pixel Series · one game per kind of feeling</div>
+    <div class="sec" data-en="Pixel Series · one game per kind of feeling" data-zh="像素系列 · 一款游戏一种感受">Pixel Series · one game per kind of feeling</div>
     <a class="card" href="rhythmsteel/">
-      <span class="tag t4">PIXEL · ACTION · CHALLENGE</span>
+      <span class="tag t4" data-en="PIXEL · ACTION · CHALLENGE" data-zh="像素 · 动作 · 挑战">PIXEL · ACTION · CHALLENGE</span>
       <b>RHYTHM STEEL</b>
-      <span>Duel to a synthesized beat: the enemy's every attack lands on the drum line, and its pulse is your warning. Tap exactly on the strike to parry &mdash; a perfect parry staggers the foe, and a tap inside the stagger counters. Climb five towers, 4 floors each.</span>
+      <span data-en="Duel to a synthesized beat: the enemy's every attack lands on the drum line, and its pulse is your warning. Tap exactly on the strike to parry &mdash; a perfect parry staggers the foe, and a tap inside the stagger counters. Climb five towers, 4 floors each." data-zh="跟着合成器鼓点决斗：敌人的每一次攻击都落在鼓点上，出招前的脉冲就是预警。卡在命中的那一拍轻触屏幕弹反——完美弹反打开敌方硬直，硬直内再点一下反击。五座高塔，每座四层。">Duel to a synthesized beat: the enemy's every attack lands on the drum line, and its pulse is your warning. Tap exactly on the strike to parry &mdash; a perfect parry staggers the foe, and a tap inside the stagger counters. Climb five towers, 4 floors each.</span>
     </a>
     <a class="card" href="stratadig/">
-      <span class="tag t4">PIXEL · PUZZLE · DISCOVERY</span>
+      <span class="tag t4" data-en="PIXEL · PUZZLE · DISCOVERY" data-zh="像素 · 解谜 · 探索">PIXEL · PUZZLE · DISCOVERY</span>
       <b>STRATA DIG</b>
-      <span>A city sleeps under five strata. Scan the wall and read the echoes &mdash; material, depth, shape &mdash; then brush the soil away cell by cell. Too fast and you knock the relic's condition. Reassemble a drowned city's story from 30 inscriptions.</span>
+      <span data-en="A city sleeps under five strata. Scan the wall and read the echoes &mdash; material, depth, shape &mdash; then brush the soil away cell by cell. Too fast and you knock the relic's condition. Reassemble a drowned city's story from 30 inscriptions." data-zh="一座城沉睡在五层地层之下。扫描剖面、读取回声（材质、深度、形状），再一格格刷开泥土——手太快会磕碰遗物。用三十条铭文拼回这座沉城的故事。">A city sleeps under five strata. Scan the wall and read the echoes &mdash; material, depth, shape &mdash; then brush the soil away cell by cell. Too fast and you knock the relic's condition. Reassemble a drowned city's story from 30 inscriptions.</span>
     </a>
     <a class="card" href="bloomlab/">
-      <span class="tag t4">PIXEL · SIM · EXPRESSION</span>
+      <span class="tag t4" data-en="PIXEL · SIM · EXPRESSION" data-zh="像素 · 模拟 · 表达">PIXEL · SIM · EXPRESSION</span>
       <b>BLOOM LAB</b>
-      <span>Breed pixel flowers whose genes you can see: cross two blooms and the 2x2 preview shows exactly what may grow. Arrange them on the greenhouse shelf and stage a show &mdash; butterflies arrive by colour harmony, height rhythm and theme. Your garden, your palette.</span>
+      <span data-en="Breed pixel flowers whose genes you can see: cross two blooms and the 2x2 preview shows exactly what may grow. Arrange them on the greenhouse shelf and stage a show &mdash; butterflies arrive by colour harmony, height rhythm and theme. Your garden, your palette." data-zh="培育基因看得见的像素花：杂交时 2×2 预览直接展示可能长出的后代。把花摆上花房层架、拉幕演出——蝴蝶按色彩和谐、高低节奏与主题到访。你的花园，你的调色盘。">Breed pixel flowers whose genes you can see: cross two blooms and the 2x2 preview shows exactly what may grow. Arrange them on the greenhouse shelf and stage a show &mdash; butterflies arrive by colour harmony, height rhythm and theme. Your garden, your palette.</span>
     </a>
     <a class="card" href="lanterndrift/">
-      <span class="tag t4">PIXEL · CASUAL · FLOW</span>
+      <span class="tag t4" data-en="PIXEL · CASUAL · FLOW" data-zh="像素 · 休闲 · 心流">PIXEL · CASUAL · FLOW</span>
       <b>LANTERN DRIFT</b>
-      <span>Set a paper lantern on a night river and steer it home with soft gusts of wind. No enemies, no timer &mdash; just current, fireflies, and a soundtrack that quietly maps how near the next rapid is. Reach the sea-gate and the bells ring once per firefly you gathered.</span>
+      <span data-en="Set a paper lantern on a night river and steer it home with soft gusts of wind. No enemies, no timer &mdash; just current, fireflies, and a soundtrack that quietly maps how near the next rapid is. Reach the sea-gate and the bells ring once per firefly you gathered." data-zh="把纸灯笼放上夜河，用一阵阵柔风送它归家。没有敌人、没有倒计时——只有水流、萤火虫，和一段悄悄提示「离险滩还有多远」的配乐。抵达海门，钟会为你收集的每一只萤火虫敲响一次。">Set a paper lantern on a night river and steer it home with soft gusts of wind. No enemies, no timer &mdash; just current, fireflies, and a soundtrack that quietly maps how near the next rapid is. Reach the sea-gate and the bells ring once per firefly you gathered.</span>
     </a>
-    <div class="sec">Earlier Works</div>
+    <div class="sec" data-en="Earlier Works" data-zh="早期作品">Earlier Works</div>
     <a class="card" href="gravityputt/">
-      <span class="tag t2">ORIGINAL · SPORTS · 12 HOLES</span>
+      <span class="tag t2" data-en="ORIGINAL · SPORTS · 12 HOLES" data-zh="原创 · 体育 · 12 洞">ORIGINAL · SPORTS · 12 HOLES</span>
       <b>GRAVITY PUTT</b>
-      <span>Mini-golf in a planetary system. Drag back from the ball and release &mdash; the preview shows only the first half of the flight, and the planets' gravity bends the rest. Black holes swallow a stroke, wormholes teleport it, repulsors shove it away.</span>
+      <span data-en="Mini-golf in a planetary system. Drag back from the ball and release &mdash; the preview shows only the first half of the flight, and the planets' gravity bends the rest. Black holes swallow a stroke, wormholes teleport it, repulsors shove it away." data-zh="行星系里的小高尔夫。从球后拖拽蓄力再松手——预览只显示前半段飞行，后半段由行星引力改写。黑洞吞掉一杆，虫洞传送它，斥力器把它推开。">Mini-golf in a planetary system. Drag back from the ball and release &mdash; the preview shows only the first half of the flight, and the planets' gravity bends the rest. Black holes swallow a stroke, wormholes teleport it, repulsors shove it away.</span>
     </a>
     <a class="card" href="twinburn/">
-      <span class="tag t2">ORIGINAL · ARCADE · 8 LEVELS</span>
+      <span class="tag t2" data-en="ORIGINAL · ARCADE · 8 LEVELS" data-zh="原创 · 街机 · 8 关">ORIGINAL · ARCADE · 8 LEVELS</span>
       <b>TWIN BURN</b>
-      <span>Two ships, one fuel tank. Hold the screen and a tractor beam pulls the nearest hull toward your finger &mdash; releasing never brakes, so plan the burn. Fly both ships into their own docks before the shared tank runs dry.</span>
+      <span data-en="Two ships, one fuel tank. Hold the screen and a tractor beam pulls the nearest hull toward your finger &mdash; releasing never brakes, so plan the burn. Fly both ships into their own docks before the shared tank runs dry." data-zh="两艘船，一箱油。按住屏幕，牵引光束会把最近的一艘拉向你的手指——松手不会刹车，所以要提前规划。在共用的油箱烧干前，把两艘船都开进各自的船坞。">Two ships, one fuel tank. Hold the screen and a tractor beam pulls the nearest hull toward your finger &mdash; releasing never brakes, so plan the burn. Fly both ships into their own docks before the shared tank runs dry.</span>
     </a>
     <a class="card" href="polarclash/">
-      <span class="tag t1">ORIGINAL · PUZZLE · 2-4P</span>
+      <span class="tag t1" data-en="ORIGINAL · PUZZLE · 2-4P" data-zh="原创 · 解谜 · 2-4 人">ORIGINAL · PUZZLE · 2-4P</span>
       <b>POLAR CLASH</b>
-      <span>A turn-based magnet duel. One bead per turn &mdash; land inside another bead&rsquo;s field and the whole connected chain snaps back into your hand. Play solo against up to three AI rivals, or take the survival run.</span>
+      <span data-en="A turn-based magnet duel. One bead per turn &mdash; land inside another bead's field and the whole connected chain snaps back into your hand. Play solo against up to three AI rivals, or take the survival run." data-zh="回合制磁力对决。每回合放一颗珠子——落进别人的磁场，整条连着的珠子都会被吸回你手里。可单人挑战最多三名 AI，也可玩生存模式。">A turn-based magnet duel. One bead per turn &mdash; land inside another bead's field and the whole connected chain snaps back into your hand. Play solo against up to three AI rivals, or take the survival run.</span>
     </a>
     <a class="card" href="paradox/">
-      <span class="tag t1">ORIGINAL · ARCADE</span>
+      <span class="tag t1" data-en="ORIGINAL · ARCADE" data-zh="原创 · 街机">ORIGINAL · ARCADE</span>
       <b>PARADOX</b>
-      <span>Revolve a dying star and dodge debris — but the real threat is a ghost of your own past replaying every move. Skim past it for PARADOX bonuses.</span>
+      <span data-en="Revolve a dying star and dodge debris &mdash; but the real threat is a ghost of your own past replaying every move. Skim past it for PARADOX bonuses." data-zh="环绕一颗垂死的恒星躲避碎屑——但真正的威胁是你自己过去的影子，它回放着你的每一个动作。贴着它掠过可得 PARADOX 加分。">Revolve a dying star and dodge debris &mdash; but the real threat is a ghost of your own past replaying every move. Skim past it for PARADOX bonuses.</span>
     </a>
     <a class="card" href="comet-dash/">
-      <span class="tag t2">ARCADE · 5 CHAPTERS</span>
+      <span class="tag t2" data-en="ARCADE · 5 CHAPTERS" data-zh="街机 · 5 章">ARCADE · 5 CHAPTERS</span>
       <b>COMET DASH</b>
-      <span>One-tap flight through five asteroid chapters — drifting gates, serpent pairs, solar wind and gravity wells.</span>
+      <span data-en="One-tap flight through five asteroid chapters &mdash; drifting gates, serpent pairs, solar wind and gravity wells." data-zh="单指飞行穿越五章小行星带——漂移门、双蛇、太阳风与引力井。">One-tap flight through five asteroid chapters &mdash; drifting gates, serpent pairs, solar wind and gravity wells.</span>
     </a>
     <a class="card" href="gem-merge/">
-      <span class="tag t3">PUZZLE · 7 LEVELS</span>
+      <span class="tag t3" data-en="PUZZLE · 7 LEVELS" data-zh="解谜 · 7 关">PUZZLE · 7 LEVELS</span>
       <b>GEM FUSION</b>
-      <span>Slide to merge gems and forge each level target under a move budget — frost, stone, prism and time mechanics await.</span>
+      <span data-en="Slide to merge gems and forge each level target under a move budget &mdash; frost, stone, prism and time mechanics await." data-zh="滑动合成宝石，在步数预算内达成每关目标——冰霜、岩石、棱镜与时间机制等着你。">Slide to merge gems and forge each level target under a move budget &mdash; frost, stone, prism and time mechanics await.</span>
     </a>
   </div>
-  <footer>tap a card to play · works offline once loaded</footer>
+  <footer data-en="tap a card to play · works offline once loaded" data-zh="点卡片即玩 · 加载后可离线游玩">tap a card to play · works offline once loaded</footer>
+<script>
+(function () {
+  var KEY = 'folio.lang';
+  var TITLES = { en: 'Dustfree · Games', zh: 'Dustfree · 游戏作品集' };
+
+  /* English first, like the games themselves; a Chinese device that has never
+     chosen a language starts in Chinese. The choice is remembered locally. */
+  function read() {
+    try {
+      var saved = localStorage.getItem(KEY);
+      if (saved === 'zh' || saved === 'en') return saved;
+    } catch (e) { /* private mode: fall through to detection */ }
+    try {
+      if (/^zh\b/i.test(String(navigator.language || navigator.userLanguage || ''))) return 'zh';
+    } catch (e) { /* no navigator: stay English */ }
+    return 'en';
+  }
+  function save(lang) {
+    try { localStorage.setItem(KEY, lang); } catch (e) { /* not fatal */ }
+  }
+
+  function apply(lang) {
+    var nodes = document.querySelectorAll('[data-en]');
+    for (var i = 0; i < nodes.length; i += 1) {
+      var text = nodes[i].getAttribute('data-' + lang);
+      if (text !== null) nodes[i].textContent = text;
+    }
+    document.documentElement.lang = (lang === 'zh') ? 'zh-CN' : 'en';
+    var title = document.querySelector('title');
+    if (title) title.textContent = TITLES[lang] || TITLES.en;
+    var btn = document.getElementById('lang');
+    if (btn) btn.setAttribute('aria-label', (lang === 'zh') ? 'Switch to English' : '切换到中文');
+  }
+
+  var current = read();
+  apply(current);
+  var button = document.getElementById('lang');
+  if (button) {
+    button.addEventListener('click', function () {
+      current = (current === 'zh') ? 'en' : 'zh';
+      save(current);
+      apply(current);
+    });
+  }
+})();
+</script>
 </body>
 </html>
