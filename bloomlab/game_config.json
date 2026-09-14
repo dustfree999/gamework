@@ -2,8 +2,14 @@
   "_comment": "Bloom Lab (H5 offline) operational parameters. Single source of truth: build_h5_bloomlab.py inlines this object into window.gameConfig, so no business value is hardcoded in the game code. Genotype strings are six digits: shape1 shape2 hue1 hue2 pattern1 pattern2 (allele indexes into the channel lists below).",
   "meta": {
     "gameId": "bloomlab",
-    "title": { "zh": "花房基因工坊", "en": "Bloom Lab" },
-    "subtitle": { "zh": "你的花园，你的调色盘", "en": "Your garden, your palette." }
+    "title": {
+      "zh": "花房基因工坊",
+      "en": "Bloom Lab"
+    },
+    "subtitle": {
+      "zh": "你的花园，你的调色盘",
+      "en": "Your garden, your palette."
+    }
   },
   "viewport": {
     "designWidth": 402,
@@ -20,11 +26,17 @@
       "minFrames": 90,
       "checkEvery": 30,
       "slowFrameMs": 22,
-      "steps": [2, 1.5]
+      "steps": [
+        2,
+        1.5
+      ]
     }
   },
   "locale": {
-    "supported": ["zh", "en"],
+    "supported": [
+      "zh",
+      "en"
+    ],
     "fallback": "en",
     "_followSystem": "false = always start in English and let the player switch; true = sniff the device locale. English remains the fallback either way.",
     "followSystem": false
@@ -37,83 +49,274 @@
   },
   "storage": {
     "prefix": "bloomlab_",
-    "keys": { "lang": "lang", "theme": "theme", "save": "save", "agreed": "agreed" },
+    "keys": {
+      "lang": "lang",
+      "theme": "theme",
+      "save": "save",
+      "agreed": "agreed"
+    },
     "maxValueBytes": 262144
   },
   "genes": {
     "_comment": "Three visible channels. dominance lists the alleles strongest-first: a child expresses whichever of its two alleles sits earliest in the dominance order. heights drive the show's rhythm score (taller shapes read as higher notes).",
     "growTicks": 4,
     "shape": {
-      "list": ["round", "star", "daisy", "tulip", "bell", "fan"],
-      "dominance": ["daisy", "star", "tulip", "bell", "fan", "round"],
-      "heights": { "round": 0.45, "star": 0.6, "daisy": 0.5, "tulip": 0.68, "bell": 0.38, "fan": 0.55 },
+      "list": [
+        "round",
+        "star",
+        "daisy",
+        "tulip",
+        "bell",
+        "fan"
+      ],
+      "dominance": [
+        "daisy",
+        "star",
+        "tulip",
+        "bell",
+        "fan",
+        "round"
+      ],
+      "heights": {
+        "round": 0.45,
+        "star": 0.6,
+        "daisy": 0.5,
+        "tulip": 0.68,
+        "bell": 0.38,
+        "fan": 0.55
+      },
       "names": {
-        "round": { "zh": "圆瓣", "en": "Round" },
-        "star": { "zh": "星瓣", "en": "Star" },
-        "daisy": { "zh": "雏菊", "en": "Daisy" },
-        "tulip": { "zh": "郁金香", "en": "Tulip" },
-        "bell": { "zh": "铃兰", "en": "Bell" },
-        "fan": { "zh": "扇瓣", "en": "Fan" }
+        "round": {
+          "zh": "圆瓣",
+          "en": "Round"
+        },
+        "star": {
+          "zh": "星瓣",
+          "en": "Star"
+        },
+        "daisy": {
+          "zh": "雏菊",
+          "en": "Daisy"
+        },
+        "tulip": {
+          "zh": "郁金香",
+          "en": "Tulip"
+        },
+        "bell": {
+          "zh": "铃兰",
+          "en": "Bell"
+        },
+        "fan": {
+          "zh": "扇瓣",
+          "en": "Fan"
+        }
       }
     },
     "hue": {
-      "list": ["mint", "cream", "pink", "lemon", "apricot", "lilac", "sky", "rose"],
-      "dominance": ["rose", "lilac", "sky", "apricot", "lemon", "pink", "cream", "mint"],
+      "list": [
+        "mint",
+        "cream",
+        "pink",
+        "lemon",
+        "apricot",
+        "lilac",
+        "sky",
+        "rose"
+      ],
+      "dominance": [
+        "rose",
+        "lilac",
+        "sky",
+        "apricot",
+        "lemon",
+        "pink",
+        "cream",
+        "mint"
+      ],
       "_wheel": "position on the pastel colour wheel, used by the harmony score (adjacent = neighbours, complement = opposite).",
-      "wheel": { "mint": 0, "sky": 1, "lilac": 2, "rose": 3, "pink": 4, "apricot": 5, "lemon": 6, "cream": 7 },
+      "wheel": {
+        "mint": 0,
+        "sky": 1,
+        "lilac": 2,
+        "rose": 3,
+        "pink": 4,
+        "apricot": 5,
+        "lemon": 6,
+        "cream": 7
+      },
       "palettes": {
-        "mint": { "petal": "#9FE3C0", "dark": "#5CB892", "light": "#E2FBEE" },
-        "cream": { "petal": "#FBF3D5", "dark": "#D9C48E", "light": "#FFFBEE" },
-        "pink": { "petal": "#F7B8CB", "dark": "#DE8AA8", "light": "#FDE8F0" },
-        "lemon": { "petal": "#F9DE7A", "dark": "#DBB44A", "light": "#FEF6CE" },
-        "apricot": { "petal": "#F6B87E", "dark": "#D88E4E", "light": "#FEE7D0" },
-        "lilac": { "petal": "#C9A8E8", "dark": "#9E78C8", "light": "#EBDDFA" },
-        "sky": { "petal": "#A8D8F0", "dark": "#6FAFD8", "light": "#DFF2FC" },
-        "rose": { "petal": "#F08CA0", "dark": "#C85A78", "light": "#FAD4DC" }
+        "mint": {
+          "petal": "#9FE3C0",
+          "dark": "#5CB892",
+          "light": "#E2FBEE"
+        },
+        "cream": {
+          "petal": "#FBF3D5",
+          "dark": "#D9C48E",
+          "light": "#FFFBEE"
+        },
+        "pink": {
+          "petal": "#F7B8CB",
+          "dark": "#DE8AA8",
+          "light": "#FDE8F0"
+        },
+        "lemon": {
+          "petal": "#F9DE7A",
+          "dark": "#DBB44A",
+          "light": "#FEF6CE"
+        },
+        "apricot": {
+          "petal": "#F6B87E",
+          "dark": "#D88E4E",
+          "light": "#FEE7D0"
+        },
+        "lilac": {
+          "petal": "#C9A8E8",
+          "dark": "#9E78C8",
+          "light": "#EBDDFA"
+        },
+        "sky": {
+          "petal": "#A8D8F0",
+          "dark": "#6FAFD8",
+          "light": "#DFF2FC"
+        },
+        "rose": {
+          "petal": "#F08CA0",
+          "dark": "#C85A78",
+          "light": "#FAD4DC"
+        }
       },
       "names": {
-        "mint": { "zh": "薄荷", "en": "Mint" },
-        "cream": { "zh": "奶油", "en": "Cream" },
-        "pink": { "zh": "花粉粉", "en": "Petal Pink" },
-        "lemon": { "zh": "柠檬", "en": "Lemon" },
-        "apricot": { "zh": "杏色", "en": "Apricot" },
-        "lilac": { "zh": "丁香紫", "en": "Lilac" },
-        "sky": { "zh": "天蓝", "en": "Sky" },
-        "rose": { "zh": "蔷薇红", "en": "Rose" }
+        "mint": {
+          "zh": "薄荷",
+          "en": "Mint"
+        },
+        "cream": {
+          "zh": "奶油",
+          "en": "Cream"
+        },
+        "pink": {
+          "zh": "花粉粉",
+          "en": "Petal Pink"
+        },
+        "lemon": {
+          "zh": "柠檬",
+          "en": "Lemon"
+        },
+        "apricot": {
+          "zh": "杏色",
+          "en": "Apricot"
+        },
+        "lilac": {
+          "zh": "丁香紫",
+          "en": "Lilac"
+        },
+        "sky": {
+          "zh": "天蓝",
+          "en": "Sky"
+        },
+        "rose": {
+          "zh": "蔷薇红",
+          "en": "Rose"
+        }
       }
     },
     "pattern": {
-      "list": ["plain", "blush", "stripe", "speckle", "picotee", "streak"],
-      "dominance": ["picotee", "stripe", "speckle", "streak", "blush", "plain"],
+      "list": [
+        "plain",
+        "blush",
+        "stripe",
+        "speckle",
+        "picotee",
+        "streak"
+      ],
+      "dominance": [
+        "picotee",
+        "stripe",
+        "speckle",
+        "streak",
+        "blush",
+        "plain"
+      ],
       "names": {
-        "plain": { "zh": "纯色", "en": "Plain" },
-        "blush": { "zh": "晕染", "en": "Blush" },
-        "stripe": { "zh": "条纹", "en": "Stripe" },
-        "speckle": { "zh": "斑点", "en": "Speckle" },
-        "picotee": { "zh": "滚边", "en": "Picotee" },
-        "streak": { "zh": "喷线", "en": "Streak" }
+        "plain": {
+          "zh": "纯色",
+          "en": "Plain"
+        },
+        "blush": {
+          "zh": "晕染",
+          "en": "Blush"
+        },
+        "stripe": {
+          "zh": "条纹",
+          "en": "Stripe"
+        },
+        "speckle": {
+          "zh": "斑点",
+          "en": "Speckle"
+        },
+        "picotee": {
+          "zh": "滚边",
+          "en": "Picotee"
+        },
+        "streak": {
+          "zh": "喷线",
+          "en": "Streak"
+        }
       }
     }
   },
   "campaign": {
     "_comment": "bedStart/bankStart are genotype strings; bankStart ships as seed packets in the satchel, bedStart blooms on the nursery bed of a brand-new campaign.",
     "startSeeds": 6,
-    "bedStart": ["000000", "112211"],
-    "bankStart": ["223322", "334433", "445544", "551155"],
+    "bedStart": [
+      "000000",
+      "112211"
+    ],
+    "bankStart": [
+      "223322",
+      "334433",
+      "445544",
+      "551155"
+    ],
     "maxCrossDepth": 3,
     "solverPoolCap": 400
   },
   "catalog": {
     "_comment": "Wild seeds a grower can buy with seed currency; each unlocks alleles (or allele pairs) not shipped in the starter kit.",
     "entries": [
-      { "g": "006600", "price": 3 },
-      { "g": "007700", "price": 4 },
-      { "g": "006604", "price": 6 },
-      { "g": "117744", "price": 7 },
-      { "g": "221111", "price": 3 },
-      { "g": "334422", "price": 4 },
-      { "g": "551144", "price": 4 },
-      { "g": "446611", "price": 5 }
+      {
+        "g": "006600",
+        "price": 3
+      },
+      {
+        "g": "007700",
+        "price": 4
+      },
+      {
+        "g": "006604",
+        "price": 6
+      },
+      {
+        "g": "117744",
+        "price": 7
+      },
+      {
+        "g": "221111",
+        "price": 3
+      },
+      {
+        "g": "334422",
+        "price": 4
+      },
+      {
+        "g": "551144",
+        "price": 4
+      },
+      {
+        "g": "446611",
+        "price": 5
+      }
     ]
   },
   "layout": {
@@ -152,7 +355,12 @@
     "affinityComplement": 0.8,
     "affinityOther": 0.4,
     "idealSpread": 0.55,
-    "freeThemeScore": 1.0
+    "freeThemeScore": 1.0,
+    "rhythmBaseH": 0.45,
+    "rhythmShapeWeight": 0.35,
+    "rhythmRowWeight": 0.2,
+    "rhythmSoloScore": 0.3,
+    "harmonySoloScore": 0.6
   },
   "scoring": {
     "rewardBase": 2,
@@ -164,20 +372,32 @@
   "themes": [
     {
       "id": "mintday",
-      "name": { "zh": "薄荷白昼", "en": "Mint Day" },
+      "name": {
+        "zh": "薄荷白昼",
+        "en": "Mint Day"
+      },
       "dark": false,
-      "bg": ["#DFF3E7", "#FDF6E4"],
+      "bg": [
+        "#DFF3E7",
+        "#FDF6E4"
+      ],
       "starA": "#FFFFFF",
       "starB": "#FFE9B0",
       "text": "#3E5A4C",
       "muted": "#7E9A8B",
-      "titleGrad": ["#FFFFFF", "#8FE0C0"],
+      "titleGrad": [
+        "#FFFFFF",
+        "#8FE0C0"
+      ],
       "titleEdge": "#2E5A46",
       "subtitle": "#4E9C7C",
       "primary": "#5FC9A2",
       "accent": "#F7C948",
       "warn": "#E8907E",
-      "btnGrad": ["#7BD8B4", "#3BA47E"],
+      "btnGrad": [
+        "#7BD8B4",
+        "#3BA47E"
+      ],
       "btnText": "#0E3B2A",
       "cardBg": "rgba(255,252,244,0.94)",
       "hudBg": "rgba(255,252,244,0.85)",
@@ -187,27 +407,42 @@
       "soil": "#A9744F",
       "soilDark": "#7C4F33",
       "glass": "rgba(255,255,255,0.42)",
-      "curtain": ["#F7C9D8", "#E88AA8"],
+      "curtain": [
+        "#F7C9D8",
+        "#E88AA8"
+      ],
       "spot": "rgba(255,244,200,0.55)",
       "flowerA": "#9FE3C0",
       "flowerB": "#F7B8CB"
     },
     {
       "id": "dusk",
-      "name": { "zh": "暮色温室", "en": "Dusk House" },
+      "name": {
+        "zh": "暮色温室",
+        "en": "Dusk House"
+      },
       "dark": true,
-      "bg": ["#46517A", "#8A7A9E"],
+      "bg": [
+        "#46517A",
+        "#8A7A9E"
+      ],
       "starA": "#FFE9B0",
       "starB": "#9FE3C0",
       "text": "#F4ECF8",
       "muted": "#B4A8CC",
-      "titleGrad": ["#FFF6E8", "#C9A8E8"],
+      "titleGrad": [
+        "#FFF6E8",
+        "#C9A8E8"
+      ],
       "titleEdge": "#2A2E52",
       "subtitle": "#D8C8F0",
       "primary": "#8FD8B7",
       "accent": "#F7C948",
       "warn": "#E8907E",
-      "btnGrad": ["#8FD8B7", "#4E9C7C"],
+      "btnGrad": [
+        "#8FD8B7",
+        "#4E9C7C"
+      ],
       "btnText": "#10301F",
       "cardBg": "rgba(46,44,82,0.92)",
       "hudBg": "rgba(40,38,72,0.85)",
@@ -217,7 +452,10 @@
       "soil": "#6E5A6E",
       "soilDark": "#4A3A4E",
       "glass": "rgba(255,255,255,0.18)",
-      "curtain": ["#C9A8E8", "#8A6AB8"],
+      "curtain": [
+        "#C9A8E8",
+        "#8A6AB8"
+      ],
       "spot": "rgba(255,230,180,0.45)",
       "flowerA": "#F7B8CB",
       "flowerB": "#A8D8F0"
@@ -228,23 +466,168 @@
     "_comment": "Eight species; each prefers some tags and visits flowers that carry them more often. size scales the 6x6 sprite.",
     "flapSec": 0.22,
     "species": [
-      { "id": "mintwing", "name": { "zh": "薄荷翼", "en": "Mintwing" }, "size": 1.0, "wing": "#7BD8B4", "wingLight": "#E8FFF4", "prefer": { "hues": ["mint", "sky"], "shapes": [], "pats": [] } },
-      { "id": "sunspot", "name": { "zh": "日斑蝶", "en": "Sunspot" }, "size": 1.15, "wing": "#F7C948", "wingLight": "#FFF3C8", "prefer": { "hues": ["lemon", "apricot"], "shapes": [], "pats": [] } },
-      { "id": "rosevein", "name": { "zh": "粉纹蝶", "en": "Rosevein" }, "size": 1.0, "wing": "#F0A0BC", "wingLight": "#FFE0EA", "prefer": { "hues": ["pink", "rose"], "shapes": [], "pats": [] } },
-      { "id": "duskcap", "name": { "zh": "暮翅蝶", "en": "Duskcap" }, "size": 1.2, "wing": "#B39AE0", "wingLight": "#EDE4FF", "prefer": { "hues": ["lilac", "sky"], "shapes": [], "pats": [] } },
-      { "id": "creamtail", "name": { "zh": "奶尾蝶", "en": "Creamtail" }, "size": 0.9, "wing": "#F2E6C8", "wingLight": "#FFFBEE", "prefer": { "hues": ["cream"], "shapes": [], "pats": [] } },
-      { "id": "starlet", "name": { "zh": "星点客", "en": "Starlet" }, "size": 0.95, "wing": "#9AC8E8", "wingLight": "#EAF6FF", "prefer": { "hues": [], "shapes": ["star", "daisy"], "pats": [] } },
-      { "id": "bellhop", "name": { "zh": "铃兰客", "en": "Bellhop" }, "size": 1.25, "wing": "#F0B8A0", "wingLight": "#FFE9DD", "prefer": { "hues": [], "shapes": ["bell", "tulip"], "pats": [] } },
-      { "id": "pintail", "name": { "zh": "纹尾蝶", "en": "Pintail" }, "size": 1.05, "wing": "#C8B8E8", "wingLight": "#F2ECFF", "prefer": { "hues": [], "shapes": [], "pats": ["picotee", "stripe", "speckle"] } }
+      {
+        "id": "mintwing",
+        "name": {
+          "zh": "薄荷翼",
+          "en": "Mintwing"
+        },
+        "size": 1.0,
+        "wing": "#7BD8B4",
+        "wingLight": "#E8FFF4",
+        "prefer": {
+          "hues": [
+            "mint",
+            "sky"
+          ],
+          "shapes": [],
+          "pats": []
+        }
+      },
+      {
+        "id": "sunspot",
+        "name": {
+          "zh": "日斑蝶",
+          "en": "Sunspot"
+        },
+        "size": 1.15,
+        "wing": "#F7C948",
+        "wingLight": "#FFF3C8",
+        "prefer": {
+          "hues": [
+            "lemon",
+            "apricot"
+          ],
+          "shapes": [],
+          "pats": []
+        }
+      },
+      {
+        "id": "rosevein",
+        "name": {
+          "zh": "粉纹蝶",
+          "en": "Rosevein"
+        },
+        "size": 1.0,
+        "wing": "#F0A0BC",
+        "wingLight": "#FFE0EA",
+        "prefer": {
+          "hues": [
+            "pink",
+            "rose"
+          ],
+          "shapes": [],
+          "pats": []
+        }
+      },
+      {
+        "id": "duskcap",
+        "name": {
+          "zh": "暮翅蝶",
+          "en": "Duskcap"
+        },
+        "size": 1.2,
+        "wing": "#B39AE0",
+        "wingLight": "#EDE4FF",
+        "prefer": {
+          "hues": [
+            "lilac",
+            "sky"
+          ],
+          "shapes": [],
+          "pats": []
+        }
+      },
+      {
+        "id": "creamtail",
+        "name": {
+          "zh": "奶尾蝶",
+          "en": "Creamtail"
+        },
+        "size": 0.9,
+        "wing": "#F2E6C8",
+        "wingLight": "#FFFBEE",
+        "prefer": {
+          "hues": [
+            "cream"
+          ],
+          "shapes": [],
+          "pats": []
+        }
+      },
+      {
+        "id": "starlet",
+        "name": {
+          "zh": "星点客",
+          "en": "Starlet"
+        },
+        "size": 0.95,
+        "wing": "#9AC8E8",
+        "wingLight": "#EAF6FF",
+        "prefer": {
+          "hues": [],
+          "shapes": [
+            "star",
+            "daisy"
+          ],
+          "pats": []
+        }
+      },
+      {
+        "id": "bellhop",
+        "name": {
+          "zh": "铃兰客",
+          "en": "Bellhop"
+        },
+        "size": 1.25,
+        "wing": "#F0B8A0",
+        "wingLight": "#FFE9DD",
+        "prefer": {
+          "hues": [],
+          "shapes": [
+            "bell",
+            "tulip"
+          ],
+          "pats": []
+        }
+      },
+      {
+        "id": "pintail",
+        "name": {
+          "zh": "纹尾蝶",
+          "en": "Pintail"
+        },
+        "size": 1.05,
+        "wing": "#C8B8E8",
+        "wingLight": "#F2ECFF",
+        "prefer": {
+          "hues": [],
+          "shapes": [],
+          "pats": [
+            "picotee",
+            "stripe",
+            "speckle"
+          ]
+        }
+      }
     ]
   },
   "commissions": [
     {
       "index": 1,
       "id": "firstbloom",
-      "name": { "zh": "初 绽", "en": "First Bloom" },
-      "teach": { "zh": "把两株清晨色系的花摆上花架，拉开幕布试试蝴蝶的口味。", "en": "Put two fresh morning-toned blooms on the shelf and raise the curtain." },
-      "tags": ["hue:mint", "hue:cream"],
+      "name": {
+        "zh": "初 绽",
+        "en": "First Bloom"
+      },
+      "teach": {
+        "zh": "把两株清晨色系的花摆上花架，拉开幕布试试蝴蝶的口味。",
+        "en": "Put two fresh morning-toned blooms on the shelf and raise the curtain."
+      },
+      "tags": [
+        "hue:mint",
+        "hue:cream"
+      ],
       "mode": "any",
       "minFlowers": 2,
       "reward": 3
@@ -252,9 +635,19 @@
     {
       "index": 2,
       "id": "sunset",
-      "name": { "zh": "晚霞暖调", "en": "Sunset Warm" },
-      "teach": { "zh": "蝴蝶想在温室里看一场日落：杏色、柠檬与蔷薇红。", "en": "Butterflies want a sunset indoors: apricot, lemon and rose." },
-      "tags": ["hue:apricot", "hue:lemon", "hue:rose"],
+      "name": {
+        "zh": "晚霞暖调",
+        "en": "Sunset Warm"
+      },
+      "teach": {
+        "zh": "蝴蝶想在温室里看一场日落：杏色、柠檬与蔷薇红。",
+        "en": "Butterflies want a sunset indoors: apricot, lemon and rose."
+      },
+      "tags": [
+        "hue:apricot",
+        "hue:lemon",
+        "hue:rose"
+      ],
       "mode": "any",
       "minFlowers": 3,
       "reward": 4
@@ -262,9 +655,19 @@
     {
       "index": 3,
       "id": "moonlight",
-      "name": { "zh": "月光冷调", "en": "Moonlight Cool" },
-      "teach": { "zh": "天蓝、丁香与薄荷——夜里发光的那一挂。", "en": "Sky, lilac and mint - the ones that glow after dark." },
-      "tags": ["hue:sky", "hue:lilac", "hue:mint"],
+      "name": {
+        "zh": "月光冷调",
+        "en": "Moonlight Cool"
+      },
+      "teach": {
+        "zh": "天蓝、丁香与薄荷——夜里发光的那一挂。",
+        "en": "Sky, lilac and mint - the ones that glow after dark."
+      },
+      "tags": [
+        "hue:sky",
+        "hue:lilac",
+        "hue:mint"
+      ],
       "mode": "any",
       "minFlowers": 3,
       "reward": 4
@@ -272,9 +675,17 @@
     {
       "index": 4,
       "id": "daisymarket",
-      "name": { "zh": "雏菊市集", "en": "Daisy Market" },
-      "teach": { "zh": "形状也是基因。摆出两株雏菊形的花。", "en": "Shape is a gene too. Two daisy-shaped blooms, any colour." },
-      "tags": ["shape:daisy"],
+      "name": {
+        "zh": "雏菊市集",
+        "en": "Daisy Market"
+      },
+      "teach": {
+        "zh": "形状也是基因。摆出两株雏菊形的花。",
+        "en": "Shape is a gene too. Two daisy-shaped blooms, any colour."
+      },
+      "tags": [
+        "shape:daisy"
+      ],
       "mode": "any",
       "minFlowers": 2,
       "reward": 3
@@ -282,9 +693,17 @@
     {
       "index": 5,
       "id": "bellchoir",
-      "name": { "zh": "铃兰唱诗", "en": "Bell Choir" },
-      "teach": { "zh": "三株铃铛形的花，让蝴蝶听一次钟声。", "en": "Three bell-shaped blooms - let the butterflies hear the chimes." },
-      "tags": ["shape:bell"],
+      "name": {
+        "zh": "铃兰唱诗",
+        "en": "Bell Choir"
+      },
+      "teach": {
+        "zh": "三株铃铛形的花，让蝴蝶听一次钟声。",
+        "en": "Three bell-shaped blooms - let the butterflies hear the chimes."
+      },
+      "tags": [
+        "shape:bell"
+      ],
       "mode": "any",
       "minFlowers": 3,
       "reward": 4
@@ -292,9 +711,18 @@
     {
       "index": 6,
       "id": "specklepicnic",
-      "name": { "zh": "星点野餐", "en": "Speckled Picnic" },
-      "teach": { "zh": "带斑点和滚边纹样的花最适合野餐日。", "en": "Speckled and picotee patterns are the picnic favourites." },
-      "tags": ["pat:speckle", "pat:picotee"],
+      "name": {
+        "zh": "星点野餐",
+        "en": "Speckled Picnic"
+      },
+      "teach": {
+        "zh": "带斑点和滚边纹样的花最适合野餐日。",
+        "en": "Speckled and picotee patterns are the picnic favourites."
+      },
+      "tags": [
+        "pat:speckle",
+        "pat:picotee"
+      ],
       "mode": "any",
       "minFlowers": 3,
       "reward": 4
@@ -302,9 +730,19 @@
     {
       "index": 7,
       "id": "creamdessert",
-      "name": { "zh": "奶油甜心", "en": "Cream Dessert" },
-      "teach": { "zh": "奶油、花粉粉，或者任何带晕染纹的甜心。", "en": "Cream, petal pink, or anything with a blush." },
-      "tags": ["hue:cream", "hue:pink", "pat:blush"],
+      "name": {
+        "zh": "奶油甜心",
+        "en": "Cream Dessert"
+      },
+      "teach": {
+        "zh": "奶油、花粉粉，或者任何带晕染纹的甜心。",
+        "en": "Cream, petal pink, or anything with a blush."
+      },
+      "tags": [
+        "hue:cream",
+        "hue:pink",
+        "pat:blush"
+      ],
       "mode": "any",
       "minFlowers": 3,
       "reward": 5
@@ -312,9 +750,19 @@
     {
       "index": 8,
       "id": "stripeparade",
-      "name": { "zh": "条纹巡游", "en": "Stripe Parade" },
-      "teach": { "zh": "条纹、喷线，或者郁金香形的花——排成一支巡游队。", "en": "Stripes, streaks, or tulip shapes - line up a parade." },
-      "tags": ["pat:stripe", "pat:streak", "shape:tulip"],
+      "name": {
+        "zh": "条纹巡游",
+        "en": "Stripe Parade"
+      },
+      "teach": {
+        "zh": "条纹、喷线，或者郁金香形的花——排成一支巡游队。",
+        "en": "Stripes, streaks, or tulip shapes - line up a parade."
+      },
+      "tags": [
+        "pat:stripe",
+        "pat:streak",
+        "shape:tulip"
+      ],
       "mode": "any",
       "minFlowers": 3,
       "reward": 5
@@ -322,9 +770,18 @@
     {
       "index": 9,
       "id": "skypicotee",
-      "name": { "zh": "晴空滚边", "en": "Sky Picotee" },
-      "teach": { "zh": "同一株花上既有天蓝色又有滚边纹——杂交出这个组合。", "en": "One bloom that is BOTH sky-hued AND picotee - breed the pair together." },
-      "tags": ["hue:sky", "pat:picotee"],
+      "name": {
+        "zh": "晴空滚边",
+        "en": "Sky Picotee"
+      },
+      "teach": {
+        "zh": "同一株花上既有天蓝色又有滚边纹——杂交出这个组合。",
+        "en": "One bloom that is BOTH sky-hued AND picotee - breed the pair together."
+      },
+      "tags": [
+        "hue:sky",
+        "pat:picotee"
+      ],
       "mode": "all",
       "minFlowers": 2,
       "reward": 6
@@ -332,9 +789,18 @@
     {
       "index": 10,
       "id": "starfireworks",
-      "name": { "zh": "星瓣焰火", "en": "Star Fireworks" },
-      "teach": { "zh": "蔷薇红的星瓣花，像结在枝头的焰火。", "en": "Rose-red star blooms, like fireworks caught on the stem." },
-      "tags": ["shape:star", "hue:rose"],
+      "name": {
+        "zh": "星瓣焰火",
+        "en": "Star Fireworks"
+      },
+      "teach": {
+        "zh": "蔷薇红的星瓣花，像结在枝头的焰火。",
+        "en": "Rose-red star blooms, like fireworks caught on the stem."
+      },
+      "tags": [
+        "shape:star",
+        "hue:rose"
+      ],
       "mode": "all",
       "minFlowers": 2,
       "reward": 6
@@ -342,22 +808,58 @@
     {
       "index": 11,
       "id": "prism",
-      "name": { "zh": "棱镜花房", "en": "Prism House" },
-      "teach": { "zh": "至少四种不同色相的花同台，玻璃棚会替你分光。", "en": "Four different hues on stage at once - the glass roof does the splitting." },
-      "tags": ["hue:mint", "hue:cream", "hue:pink", "hue:lemon", "hue:apricot", "hue:lilac", "hue:sky", "hue:rose"],
+      "name": {
+        "zh": "棱镜花房",
+        "en": "Prism House"
+      },
+      "teach": {
+        "zh": "至少四种不同色相的花同台，玻璃棚会替你分光。",
+        "en": "Four different hues on stage at once - the glass roof does the splitting."
+      },
+      "tags": [
+        "hue:mint",
+        "hue:cream",
+        "hue:pink",
+        "hue:lemon",
+        "hue:apricot",
+        "hue:lilac",
+        "hue:sky",
+        "hue:rose"
+      ],
       "mode": "any",
-      "variety": { "field": "hue", "need": 4 },
+      "variety": {
+        "field": "hue",
+        "need": 4
+      },
       "minFlowers": 4,
       "reward": 7
     },
     {
       "index": 12,
       "id": "finale",
-      "name": { "zh": "全彩谢幕", "en": "Grand Finale" },
-      "teach": { "zh": "五种色相、五株花——这是温室庆典前的最后一场。", "en": "Five blooms, five hues - the last show before the greenhouse gala." },
-      "tags": ["hue:mint", "hue:cream", "hue:pink", "hue:lemon", "hue:apricot", "hue:lilac", "hue:sky", "hue:rose"],
+      "name": {
+        "zh": "全彩谢幕",
+        "en": "Grand Finale"
+      },
+      "teach": {
+        "zh": "五种色相、五株花——这是温室庆典前的最后一场。",
+        "en": "Five blooms, five hues - the last show before the greenhouse gala."
+      },
+      "tags": [
+        "hue:mint",
+        "hue:cream",
+        "hue:pink",
+        "hue:lemon",
+        "hue:apricot",
+        "hue:lilac",
+        "hue:sky",
+        "hue:rose"
+      ],
       "mode": "any",
-      "variety": { "field": "hue", "need": 5 },
+      "variety": {
+        "field": "hue",
+        "need": 5
+      },
       "minFlowers": 5,
       "reward": 8
     }

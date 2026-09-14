@@ -2,8 +2,14 @@
   "_comment": "Rhythm Steel (H5 offline) operational parameters. Single source of truth: build_h5_rhythmsteel.py inlines this object into window.gameConfig, so no business value is hardcoded in the game code. Windows/bpm/enemies/tiers/palette all live here.",
   "meta": {
     "gameId": "rhythmsteel",
-    "title": { "zh": "节奏弹反", "en": "Rhythm Steel" },
-    "subtitle": { "zh": "敌人的出招就是乐谱", "en": "Every attack is the music chart." }
+    "title": {
+      "zh": "节奏弹反",
+      "en": "Rhythm Steel"
+    },
+    "subtitle": {
+      "zh": "敌人的出招就是乐谱",
+      "en": "Every attack is the music chart."
+    }
   },
   "viewport": {
     "designWidth": 402,
@@ -19,11 +25,17 @@
       "minFrames": 90,
       "checkEvery": 30,
       "slowFrameMs": 22,
-      "steps": [2, 1.5]
+      "steps": [
+        2,
+        1.5
+      ]
     }
   },
   "locale": {
-    "supported": ["zh", "en"],
+    "supported": [
+      "zh",
+      "en"
+    ],
     "fallback": "en",
     "_followSystem": "false = always start in English and let the player switch; true = sniff the device locale. English remains the fallback either way.",
     "followSystem": false
@@ -40,17 +52,20 @@
     "playerHp": 100,
     "countInBeats": 4,
     "minTelegraphBeats": 2,
+    "floorsPerTower": 4,
     "staggerBeats": 2,
-    "staggerBeatsHeavy": 3,
-    "restBetweenEnemiesBeats": 2,
+    "enemyGapBeats": 2.5,
+    "dodgeCooldownBeats": 1,
+    "counterCooldownBeats": 0.5,
+    "hurtFlashSec": 0.18,
+    "staggerGraceBeats": 0.25,
     "dodgeIframesSec": 0.35,
     "swipeThresholdPx": 22,
     "swipeMaxMs": 450,
     "easyWindowGateMs": 180,
     "normalWindowGateMs": 140,
     "hardWindowFloorMs": 110,
-    "counterDamage": 34,
-    "enemyGapBeats": 1
+    "counterDamage": 34
   },
   "scoring": {
     "parryPerfect": 100,
@@ -60,9 +75,7 @@
     "comboStep": 8,
     "comboInc": 0.1,
     "comboCap": 2.0,
-    "floorClearBonus": 400,
-    "tierClearBonus": 1500,
-    "perfectRateGoodFloor": 0.6
+    "floorClearBonus": 400
   },
   "audio": {
     "enabled": true,
@@ -78,35 +91,85 @@
     "hitstopSec": 0.075,
     "hitstopPerfectSec": 0.09,
     "shakePerfectPx": 4.5,
+    "shakeGoodPx": 2,
+    "shakeGoodCapPx": 8,
+    "shakeFoeDownPx": 10,
+    "lowHpPct": 0.25,
+    "shakeMaxPx": 10,
     "shakeHurtPx": 8,
     "shakeCounterPx": 3,
+    "shakeCounterCapPx": 8,
     "particleCap": 240,
     "flashSec": 0.18,
     "torchCount": 6,
-    "pulseRows": 3
+    "pulseRows": 3,
+    "fx": {
+      "perfectA": [22, 210, 0.7, 3],
+      "perfectB": [8, 130, 0.4, 2],
+      "good": [10, 120, 0.5, 2.4],
+      "hurt": [16, 170, 0.6, 2.6],
+      "counter": [14, 190, 0.55, 2.8],
+      "dodge": [10, 90, 0.4, 2],
+      "foeDownA": [30, 220, 0.9, 3],
+      "foeDownB": [12, 150, 0.5, 2.2]
+    }
   },
   "storage": {
     "prefix": "rhythmsteel_",
-    "keys": { "lang": "lang", "stats": "stats", "agreed": "agreed", "weapon": "weapon" },
+    "keys": {
+      "lang": "lang",
+      "stats": "stats",
+      "agreed": "agreed",
+      "weapon": "weapon"
+    },
     "maxValueBytes": 262144
   },
   "themes": [
     {
       "id": "obsidian",
-      "name": { "zh": "黑曜石斗兽场", "en": "Obsidian" },
+      "name": {
+        "zh": "黑曜石斗兽场",
+        "en": "Obsidian"
+      },
       "dark": true,
-      "bg": ["#0B0B10", "#1A1820"],
-      "palette": ["#0B0B10", "#15151D", "#23232E", "#3A3A49", "#6E6E80", "#C4283B", "#7E1626", "#F2B63C", "#FFE9A8", "#E8E4D8", "#9A968C", "#54505A", "#2A1E24", "#4A0F1A", "#FF7A4D", "#FFFFFF"],
+      "bg": [
+        "#0B0B10",
+        "#1A1820"
+      ],
+      "palette": [
+        "#0B0B10",
+        "#15151D",
+        "#23232E",
+        "#3A3A49",
+        "#6E6E80",
+        "#C4283B",
+        "#7E1626",
+        "#F2B63C",
+        "#FFE9A8",
+        "#E8E4D8",
+        "#9A968C",
+        "#54505A",
+        "#2A1E24",
+        "#4A0F1A",
+        "#FF7A4D",
+        "#FFFFFF"
+      ],
       "text": "#E8E4D8",
       "muted": "#9A968C",
-      "titleGrad": ["#FFE9A8", "#F2B63C"],
+      "titleGrad": [
+        "#FFE9A8",
+        "#F2B63C"
+      ],
       "titleEdge": "#0B0B10",
       "subtitle": "#F2B63C",
       "primary": "#C4283B",
       "accent": "#F2B63C",
       "warn": "#C4283B",
       "good": "#F2B63C",
-      "btnGrad": ["#C4283B", "#7E1626"],
+      "btnGrad": [
+        "#C4283B",
+        "#7E1626"
+      ],
       "btnText": "#FFE9A8",
       "cardBg": "rgba(21,21,29,0.94)",
       "hudBg": "rgba(11,11,16,0.78)",
@@ -115,25 +178,66 @@
       "pitEdge": "#3A3A49",
       "torch": "#FF7A4D",
       "glow": "#F2B63C",
-      "knight": ["#E8E4D8", "#9A968C", "#6E6E80", "#C4283B", "#F2B63C"],
-      "foe": ["#C4283B", "#7E1626", "#4A0F1A", "#E8E4D8", "#F2B63C"]
+      "knight": [
+        "#E8E4D8",
+        "#9A968C",
+        "#6E6E80",
+        "#C4283B",
+        "#F2B63C"
+      ],
+      "foe": [
+        "#C4283B",
+        "#7E1626",
+        "#4A0F1A",
+        "#E8E4D8",
+        "#F2B63C"
+      ]
     },
     {
       "id": "molten",
-      "name": { "zh": "熔铁深窟", "en": "Molten" },
+      "name": {
+        "zh": "熔铁深窟",
+        "en": "Molten"
+      },
       "dark": true,
-      "bg": ["#120C0A", "#241611"],
-      "palette": ["#120C0A", "#1D1310", "#2C1C15", "#46301F", "#7A5636", "#E06A2B", "#8F3A18", "#F2B63C", "#FFD98A", "#EFE0C2", "#A08A6E", "#5C4633", "#33221B", "#6E2A12", "#FF9A4D", "#FFFFFF"],
+      "bg": [
+        "#120C0A",
+        "#241611"
+      ],
+      "palette": [
+        "#120C0A",
+        "#1D1310",
+        "#2C1C15",
+        "#46301F",
+        "#7A5636",
+        "#E06A2B",
+        "#8F3A18",
+        "#F2B63C",
+        "#FFD98A",
+        "#EFE0C2",
+        "#A08A6E",
+        "#5C4633",
+        "#33221B",
+        "#6E2A12",
+        "#FF9A4D",
+        "#FFFFFF"
+      ],
       "text": "#EFE0C2",
       "muted": "#A08A6E",
-      "titleGrad": ["#FFD98A", "#E06A2B"],
+      "titleGrad": [
+        "#FFD98A",
+        "#E06A2B"
+      ],
       "titleEdge": "#120C0A",
       "subtitle": "#F2B63C",
       "primary": "#E06A2B",
       "accent": "#F2B63C",
       "warn": "#E06A2B",
       "good": "#F2B63C",
-      "btnGrad": ["#E06A2B", "#8F3A18"],
+      "btnGrad": [
+        "#E06A2B",
+        "#8F3A18"
+      ],
       "btnText": "#FFD98A",
       "cardBg": "rgba(29,19,16,0.94)",
       "hudBg": "rgba(18,12,10,0.78)",
@@ -142,16 +246,34 @@
       "pitEdge": "#46301F",
       "torch": "#FF9A4D",
       "glow": "#F2B63C",
-      "knight": ["#EFE0C2", "#A08A6E", "#7A5636", "#E06A2B", "#F2B63C"],
-      "foe": ["#E06A2B", "#8F3A18", "#6E2A12", "#EFE0C2", "#F2B63C"]
+      "knight": [
+        "#EFE0C2",
+        "#A08A6E",
+        "#7A5636",
+        "#E06A2B",
+        "#F2B63C"
+      ],
+      "foe": [
+        "#E06A2B",
+        "#8F3A18",
+        "#6E2A12",
+        "#EFE0C2",
+        "#F2B63C"
+      ]
     }
   ],
   "defaultTheme": "obsidian",
   "weapons": [
     {
       "id": "blade",
-      "name": { "zh": "制式铁刃", "en": "Steel Blade" },
-      "teach": { "zh": "标准判定窗口，标准威力。", "en": "Standard windows, standard power." },
+      "name": {
+        "zh": "制式铁刃",
+        "en": "Steel Blade"
+      },
+      "teach": {
+        "zh": "标准判定窗口，标准威力。",
+        "en": "Standard windows, standard power."
+      },
       "perfectMul": 1.0,
       "goodMul": 1.0,
       "damageMul": 1.0,
@@ -159,8 +281,14 @@
     },
     {
       "id": "rapier",
-      "name": { "zh": "细刺剑", "en": "Rapier" },
-      "teach": { "zh": "窗口更窄，反击伤害更高。", "en": "Tighter windows, harder counters." },
+      "name": {
+        "zh": "细刺剑",
+        "en": "Rapier"
+      },
+      "teach": {
+        "zh": "窗口更窄，反击伤害更高。",
+        "en": "Tighter windows, harder counters."
+      },
       "perfectMul": 0.85,
       "goodMul": 0.85,
       "damageMul": 1.35,
@@ -168,8 +296,14 @@
     },
     {
       "id": "greatblade",
-      "name": { "zh": "巨剑", "en": "Greatblade" },
-      "teach": { "zh": "窗口更宽，反击更慢。", "en": "Wider windows, softer counters." },
+      "name": {
+        "zh": "巨剑",
+        "en": "Greatblade"
+      },
+      "teach": {
+        "zh": "窗口更宽，反击更慢。",
+        "en": "Wider windows, softer counters."
+      },
       "perfectMul": 1.2,
       "goodMul": 1.2,
       "damageMul": 0.75,
@@ -180,137 +314,316 @@
   "relics": [
     {
       "id": "ironheart",
-      "name": { "zh": "铁心徽章", "en": "Iron Heart" },
-      "desc": { "zh": "生命上限 +25，并立刻回复 25。", "en": "+25 max HP and heal 25 now." },
-      "mods": { "hpMaxAdd": 25, "healNow": 25 }
+      "name": {
+        "zh": "铁心徽章",
+        "en": "Iron Heart"
+      },
+      "desc": {
+        "zh": "生命上限 +25，并立刻回复 25。",
+        "en": "+25 max HP and heal 25 now."
+      },
+      "mods": {
+        "hpMaxAdd": 25,
+        "healNow": 25
+      }
     },
     {
       "id": "tempoclock",
-      "name": { "zh": "节拍怀表", "en": "Tempo Clock" },
-      "desc": { "zh": "Perfect 窗口 +15%。", "en": "Perfect window +15%." },
-      "mods": { "perfectWinMul": 0.15 }
+      "name": {
+        "zh": "节拍怀表",
+        "en": "Tempo Clock"
+      },
+      "desc": {
+        "zh": "Perfect 窗口 +15%。",
+        "en": "Perfect window +15%."
+      },
+      "mods": {
+        "perfectWinMul": 0.15
+      }
     },
     {
       "id": "whetstone",
-      "name": { "zh": "磨刀石", "en": "Whetstone" },
-      "desc": { "zh": "反击伤害 +25%。", "en": "Counter damage +25%." },
-      "mods": { "counterMul": 0.25 }
+      "name": {
+        "zh": "磨刀石",
+        "en": "Whetstone"
+      },
+      "desc": {
+        "zh": "反击伤害 +25%。",
+        "en": "Counter damage +25%."
+      },
+      "mods": {
+        "counterMul": 0.25
+      }
     },
     {
       "id": "echobell",
-      "name": { "zh": "回响铜钟", "en": "Echo Bell" },
-      "desc": { "zh": "Good 窗口 +20%。", "en": "Good window +20%." },
-      "mods": { "goodWinMul": 0.2 }
+      "name": {
+        "zh": "回响铜钟",
+        "en": "Echo Bell"
+      },
+      "desc": {
+        "zh": "Good 窗口 +20%。",
+        "en": "Good window +20%."
+      },
+      "mods": {
+        "goodWinMul": 0.2
+      }
     },
     {
       "id": "phantomveil",
-      "name": { "zh": "幻影纱", "en": "Phantom Veil" },
-      "desc": { "zh": "闪避无敌帧 +0.4 秒。", "en": "Dodge i-frames +0.4s." },
-      "mods": { "iframesAdd": 0.4 }
+      "name": {
+        "zh": "幻影纱",
+        "en": "Phantom Veil"
+      },
+      "desc": {
+        "zh": "闪避无敌帧 +0.4 秒。",
+        "en": "Dodge i-frames +0.4s."
+      },
+      "mods": {
+        "iframesAdd": 0.4
+      }
     },
     {
       "id": "metronome",
-      "name": { "zh": "黄金节拍器", "en": "Gold Metronome" },
-      "desc": { "zh": "连击倍率涨得更快（每 6 连升一档）。", "en": "Combo multiplier ramps faster (every 6)." },
-      "mods": { "comboStepSub": 2 }
+      "name": {
+        "zh": "黄金节拍器",
+        "en": "Gold Metronome"
+      },
+      "desc": {
+        "zh": "连击倍率涨得更快（每 6 连升一档）。",
+        "en": "Combo multiplier ramps faster (every 6)."
+      },
+      "mods": {
+        "comboStepSub": 2
+      }
     },
     {
       "id": "gildedhand",
-      "name": { "zh": "镀金之手", "en": "Gilded Hand" },
-      "desc": { "zh": "得分 +15%。", "en": "All score +15%." },
-      "mods": { "scoreMul": 0.15 }
+      "name": {
+        "zh": "镀金之手",
+        "en": "Gilded Hand"
+      },
+      "desc": {
+        "zh": "得分 +15%。",
+        "en": "All score +15%."
+      },
+      "mods": {
+        "scoreMul": 0.15
+      }
     },
     {
       "id": "oathshield",
-      "name": { "zh": "誓言盾", "en": "Oath Shield" },
-      "desc": { "zh": "每层第一次失误不断连击。", "en": "The first slip each floor keeps the combo." },
-      "mods": { "comboShield": 1 }
+      "name": {
+        "zh": "誓言盾",
+        "en": "Oath Shield"
+      },
+      "desc": {
+        "zh": "每层第一次失误不断连击。",
+        "en": "The first slip each floor keeps the combo."
+      },
+      "mods": {
+        "comboShield": 1
+      }
     },
     {
       "id": "bloodchime",
-      "name": { "zh": "血琶音", "en": "Blood Chime" },
-      "desc": { "zh": "每次 Perfect 弹反回复 2 生命。", "en": "Heal 2 HP on every Perfect parry." },
-      "mods": { "healOnPerfect": 2 }
+      "name": {
+        "zh": "血琶音",
+        "en": "Blood Chime"
+      },
+      "desc": {
+        "zh": "每次 Perfect 弹反回复 2 生命。",
+        "en": "Heal 2 HP on every Perfect parry."
+      },
+      "mods": {
+        "healOnPerfect": 2
+      }
     }
   ],
   "enemies": {
     "_comment": "pattern rows are beat offsets inside one cycle: at = when the strike lands (the chart note), telegraph = pre-warning beats (>= combat.minTelegraphBeats), damage = HP lost if it lands. The chart generator cycles these with a seeded stream; syncopationChance lets high tiers shift a strike onto the offbeat.",
     "slash": {
-      "name": { "zh": "斩卫", "en": "Slasher" },
+      "name": {
+        "zh": "斩卫",
+        "en": "Slasher"
+      },
       "hp": 90,
       "telegraphTone": 392,
       "staggerBeats": 2,
       "pattern": [
-        { "at": 0, "telegraph": 2, "damage": 8 },
-        { "at": 2, "telegraph": 2, "damage": 8 },
-        { "at": 4, "telegraph": 2, "damage": 10 }
+        {
+          "at": 0,
+          "telegraph": 2,
+          "damage": 8
+        },
+        {
+          "at": 2,
+          "telegraph": 2,
+          "damage": 8
+        },
+        {
+          "at": 4,
+          "telegraph": 2,
+          "damage": 10
+        }
       ],
       "cycleBeats": 6
     },
     "stab": {
-      "name": { "zh": "刺客", "en": "Piercer" },
+      "name": {
+        "zh": "刺客",
+        "en": "Piercer"
+      },
       "hp": 80,
       "telegraphTone": 523,
       "staggerBeats": 2,
       "pattern": [
-        { "at": 0, "telegraph": 2, "damage": 6 },
-        { "at": 0.5, "telegraph": 2, "damage": 6 },
-        { "at": 3, "telegraph": 2, "damage": 9 }
+        {
+          "at": 0,
+          "telegraph": 2,
+          "damage": 6
+        },
+        {
+          "at": 0.5,
+          "telegraph": 2,
+          "damage": 6
+        },
+        {
+          "at": 3,
+          "telegraph": 2,
+          "damage": 9
+        }
       ],
       "cycleBeats": 5
     },
     "slam": {
-      "name": { "zh": "重锤兵", "en": "Slammer" },
+      "name": {
+        "zh": "重锤兵",
+        "en": "Slammer"
+      },
       "hp": 120,
       "telegraphTone": 262,
       "staggerBeats": 3,
       "pattern": [
-        { "at": 0, "telegraph": 3, "damage": 16 },
-        { "at": 3, "telegraph": 3, "damage": 16 }
+        {
+          "at": 0,
+          "telegraph": 3,
+          "damage": 16
+        },
+        {
+          "at": 3,
+          "telegraph": 3,
+          "damage": 16
+        }
       ],
       "cycleBeats": 7
     },
     "volley": {
-      "name": { "zh": "弓手", "en": "Volleyer" },
+      "name": {
+        "zh": "弓手",
+        "en": "Volleyer"
+      },
       "hp": 70,
       "telegraphTone": 659,
       "staggerBeats": 2,
       "pattern": [
-        { "at": 0, "telegraph": 2, "damage": 5 },
-        { "at": 1.5, "telegraph": 2, "damage": 5 },
-        { "at": 3, "telegraph": 2, "damage": 5 }
+        {
+          "at": 0,
+          "telegraph": 2,
+          "damage": 5
+        },
+        {
+          "at": 1.5,
+          "telegraph": 2,
+          "damage": 5
+        },
+        {
+          "at": 3,
+          "telegraph": 2,
+          "damage": 5
+        }
       ],
       "cycleBeats": 5
     },
     "hex": {
-      "name": { "zh": "咒召唤师", "en": "Hexer" },
+      "name": {
+        "zh": "咒召唤师",
+        "en": "Hexer"
+      },
       "hp": 85,
       "telegraphTone": 311,
       "staggerBeats": 2,
       "pattern": [
-        { "at": 0, "telegraph": 2, "damage": 4 },
-        { "at": 0.5, "telegraph": 2, "damage": 4 },
-        { "at": 2, "telegraph": 2, "damage": 7 },
-        { "at": 2.5, "telegraph": 2, "damage": 4 }
+        {
+          "at": 0,
+          "telegraph": 2,
+          "damage": 4
+        },
+        {
+          "at": 0.5,
+          "telegraph": 2,
+          "damage": 4
+        },
+        {
+          "at": 2,
+          "telegraph": 2,
+          "damage": 7
+        },
+        {
+          "at": 2.5,
+          "telegraph": 2,
+          "damage": 4
+        }
       ],
       "cycleBeats": 5
     },
     "wraith": {
-      "name": { "zh": "怨纹塔主", "en": "Wraith" },
+      "name": {
+        "zh": "怨纹塔主",
+        "en": "Wraith"
+      },
       "hp": 150,
       "telegraphTone": 220,
       "staggerBeats": 3,
       "boss": true,
       "pattern": [
-        { "at": 0, "telegraph": 2, "damage": 10 },
-        { "at": 2, "telegraph": 2, "damage": 10 },
-        { "at": 3, "telegraph": 2, "damage": 12 }
+        {
+          "at": 0,
+          "telegraph": 2,
+          "damage": 10
+        },
+        {
+          "at": 2,
+          "telegraph": 2,
+          "damage": 10
+        },
+        {
+          "at": 3,
+          "telegraph": 2,
+          "damage": 12
+        }
       ],
       "patternB": [
-        { "at": 0, "telegraph": 2, "damage": 6 },
-        { "at": 0.5, "telegraph": 2, "damage": 6 },
-        { "at": 1, "telegraph": 2, "damage": 6 },
-        { "at": 4, "telegraph": 3, "damage": 14 }
+        {
+          "at": 0,
+          "telegraph": 2,
+          "damage": 6
+        },
+        {
+          "at": 0.5,
+          "telegraph": 2,
+          "damage": 6
+        },
+        {
+          "at": 1,
+          "telegraph": 2,
+          "damage": 6
+        },
+        {
+          "at": 4,
+          "telegraph": 3,
+          "damage": 14
+        }
       ],
       "cycleBeats": 6
     }
@@ -320,85 +633,327 @@
       "index": 1,
       "id": "ashen-gate",
       "difficulty": "easy",
-      "name": { "zh": "灰烬之门", "en": "Ashen Gate" },
+      "name": {
+        "zh": "灰烬之门",
+        "en": "Ashen Gate"
+      },
       "hpScale": 1.0,
       "dmgScale": 1.0,
       "syncopationChance": 0.0,
       "perfectMs": 90,
       "goodMs": 110,
       "floors": [
-        { "id": "ag1", "name": { "zh": "第一层", "en": "Floor 1" }, "bpm": 92, "lineup": ["slash"] },
-        { "id": "ag2", "name": { "zh": "第二层", "en": "Floor 2" }, "bpm": 94, "lineup": ["slash", "stab"] },
-        { "id": "ag3", "name": { "zh": "第三层", "en": "Floor 3" }, "bpm": 96, "lineup": ["slash", "volley"] },
-        { "id": "ag4", "name": { "zh": "塔主之层", "en": "Lord Floor" }, "bpm": 98, "lineup": ["wraith"], "boss": true }
+        {
+          "id": "ag1",
+          "name": {
+            "zh": "第一层",
+            "en": "Floor 1"
+          },
+          "bpm": 92,
+          "lineup": [
+            "slash"
+          ]
+        },
+        {
+          "id": "ag2",
+          "name": {
+            "zh": "第二层",
+            "en": "Floor 2"
+          },
+          "bpm": 94,
+          "lineup": [
+            "slash",
+            "stab"
+          ]
+        },
+        {
+          "id": "ag3",
+          "name": {
+            "zh": "第三层",
+            "en": "Floor 3"
+          },
+          "bpm": 96,
+          "lineup": [
+            "slash",
+            "volley"
+          ]
+        },
+        {
+          "id": "ag4",
+          "name": {
+            "zh": "塔主之层",
+            "en": "Lord Floor"
+          },
+          "bpm": 98,
+          "lineup": [
+            "wraith"
+          ],
+          "boss": true
+        }
       ]
     },
     {
       "index": 2,
       "id": "bell-foundry",
       "difficulty": "normal",
-      "name": { "zh": "钟炉厂", "en": "Bell Foundry" },
+      "name": {
+        "zh": "钟炉厂",
+        "en": "Bell Foundry"
+      },
       "hpScale": 1.15,
       "dmgScale": 1.15,
       "syncopationChance": 0.1,
       "perfectMs": 78,
       "goodMs": 86,
       "floors": [
-        { "id": "bf1", "name": { "zh": "第一层", "en": "Floor 1" }, "bpm": 104, "lineup": ["stab", "slash"] },
-        { "id": "bf2", "name": { "zh": "第二层", "en": "Floor 2" }, "bpm": 106, "lineup": ["slam", "stab"] },
-        { "id": "bf3", "name": { "zh": "第三层", "en": "Floor 3" }, "bpm": 108, "lineup": ["volley", "hex"] },
-        { "id": "bf4", "name": { "zh": "塔主之层", "en": "Lord Floor" }, "bpm": 110, "lineup": ["wraith"], "boss": true }
+        {
+          "id": "bf1",
+          "name": {
+            "zh": "第一层",
+            "en": "Floor 1"
+          },
+          "bpm": 104,
+          "lineup": [
+            "stab",
+            "slash"
+          ]
+        },
+        {
+          "id": "bf2",
+          "name": {
+            "zh": "第二层",
+            "en": "Floor 2"
+          },
+          "bpm": 106,
+          "lineup": [
+            "slam",
+            "stab"
+          ]
+        },
+        {
+          "id": "bf3",
+          "name": {
+            "zh": "第三层",
+            "en": "Floor 3"
+          },
+          "bpm": 108,
+          "lineup": [
+            "volley",
+            "hex"
+          ]
+        },
+        {
+          "id": "bf4",
+          "name": {
+            "zh": "塔主之层",
+            "en": "Lord Floor"
+          },
+          "bpm": 110,
+          "lineup": [
+            "wraith"
+          ],
+          "boss": true
+        }
       ]
     },
     {
       "index": 3,
       "id": "crimson-court",
       "difficulty": "normal",
-      "name": { "zh": "绯红廷", "en": "Crimson Court" },
+      "name": {
+        "zh": "绯红廷",
+        "en": "Crimson Court"
+      },
       "hpScale": 1.3,
       "dmgScale": 1.3,
       "syncopationChance": 0.18,
       "perfectMs": 72,
       "goodMs": 76,
       "floors": [
-        { "id": "cc1", "name": { "zh": "第一层", "en": "Floor 1" }, "bpm": 118, "lineup": ["slash", "stab", "volley"] },
-        { "id": "cc2", "name": { "zh": "第二层", "en": "Floor 2" }, "bpm": 120, "lineup": ["slam", "hex"] },
-        { "id": "cc3", "name": { "zh": "第三层", "en": "Floor 3" }, "bpm": 122, "lineup": ["stab", "hex", "volley"] },
-        { "id": "cc4", "name": { "zh": "塔主之层", "en": "Lord Floor" }, "bpm": 124, "lineup": ["wraith"], "boss": true }
+        {
+          "id": "cc1",
+          "name": {
+            "zh": "第一层",
+            "en": "Floor 1"
+          },
+          "bpm": 118,
+          "lineup": [
+            "slash",
+            "stab",
+            "volley"
+          ]
+        },
+        {
+          "id": "cc2",
+          "name": {
+            "zh": "第二层",
+            "en": "Floor 2"
+          },
+          "bpm": 120,
+          "lineup": [
+            "slam",
+            "hex"
+          ]
+        },
+        {
+          "id": "cc3",
+          "name": {
+            "zh": "第三层",
+            "en": "Floor 3"
+          },
+          "bpm": 122,
+          "lineup": [
+            "stab",
+            "hex",
+            "volley"
+          ]
+        },
+        {
+          "id": "cc4",
+          "name": {
+            "zh": "塔主之层",
+            "en": "Lord Floor"
+          },
+          "bpm": 124,
+          "lineup": [
+            "wraith"
+          ],
+          "boss": true
+        }
       ]
     },
     {
       "index": 4,
       "id": "clockwork-spire",
       "difficulty": "hard",
-      "name": { "zh": "发条尖塔", "en": "Clockwork Spire" },
+      "name": {
+        "zh": "发条尖塔",
+        "en": "Clockwork Spire"
+      },
       "hpScale": 1.5,
       "dmgScale": 1.45,
       "syncopationChance": 0.26,
       "perfectMs": 58,
       "goodMs": 56,
       "floors": [
-        { "id": "cs1", "name": { "zh": "第一层", "en": "Floor 1" }, "bpm": 134, "lineup": ["stab", "slash", "slam"] },
-        { "id": "cs2", "name": { "zh": "第二层", "en": "Floor 2" }, "bpm": 136, "lineup": ["hex", "volley", "stab"] },
-        { "id": "cs3", "name": { "zh": "第三层", "en": "Floor 3" }, "bpm": 138, "lineup": ["slash", "slam", "hex"] },
-        { "id": "cs4", "name": { "zh": "塔主之层", "en": "Lord Floor" }, "bpm": 140, "lineup": ["wraith"], "boss": true }
+        {
+          "id": "cs1",
+          "name": {
+            "zh": "第一层",
+            "en": "Floor 1"
+          },
+          "bpm": 134,
+          "lineup": [
+            "stab",
+            "slash",
+            "slam"
+          ]
+        },
+        {
+          "id": "cs2",
+          "name": {
+            "zh": "第二层",
+            "en": "Floor 2"
+          },
+          "bpm": 136,
+          "lineup": [
+            "hex",
+            "volley",
+            "stab"
+          ]
+        },
+        {
+          "id": "cs3",
+          "name": {
+            "zh": "第三层",
+            "en": "Floor 3"
+          },
+          "bpm": 138,
+          "lineup": [
+            "slash",
+            "slam",
+            "hex"
+          ]
+        },
+        {
+          "id": "cs4",
+          "name": {
+            "zh": "塔主之层",
+            "en": "Lord Floor"
+          },
+          "bpm": 140,
+          "lineup": [
+            "wraith"
+          ],
+          "boss": true
+        }
       ]
     },
     {
       "index": 5,
       "id": "obsidian-crown",
       "difficulty": "elite",
-      "name": { "zh": "黑曜王冠", "en": "Obsidian Crown" },
+      "name": {
+        "zh": "黑曜王冠",
+        "en": "Obsidian Crown"
+      },
       "hpScale": 1.7,
       "dmgScale": 1.6,
       "syncopationChance": 0.34,
       "perfectMs": 55,
       "goodMs": 56,
       "floors": [
-        { "id": "oc1", "name": { "zh": "第一层", "en": "Floor 1" }, "bpm": 146, "lineup": ["stab", "hex", "slash"] },
-        { "id": "oc2", "name": { "zh": "第二层", "en": "Floor 2" }, "bpm": 148, "lineup": ["slam", "stab", "volley"] },
-        { "id": "oc3", "name": { "zh": "第三层", "en": "Floor 3" }, "bpm": 150, "lineup": ["hex", "slam", "stab"] },
-        { "id": "oc4", "name": { "zh": "塔主之层", "en": "Lord Floor" }, "bpm": 150, "lineup": ["wraith"], "boss": true }
+        {
+          "id": "oc1",
+          "name": {
+            "zh": "第一层",
+            "en": "Floor 1"
+          },
+          "bpm": 146,
+          "lineup": [
+            "stab",
+            "hex",
+            "slash"
+          ]
+        },
+        {
+          "id": "oc2",
+          "name": {
+            "zh": "第二层",
+            "en": "Floor 2"
+          },
+          "bpm": 148,
+          "lineup": [
+            "slam",
+            "stab",
+            "volley"
+          ]
+        },
+        {
+          "id": "oc3",
+          "name": {
+            "zh": "第三层",
+            "en": "Floor 3"
+          },
+          "bpm": 150,
+          "lineup": [
+            "hex",
+            "slam",
+            "stab"
+          ]
+        },
+        {
+          "id": "oc4",
+          "name": {
+            "zh": "塔主之层",
+            "en": "Lord Floor"
+          },
+          "bpm": 150,
+          "lineup": [
+            "wraith"
+          ],
+          "boss": true
+        }
       ]
     }
   ]

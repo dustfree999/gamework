@@ -3,9 +3,12 @@
   "name": "Strata Dig",
   "shortDescription": "Sweep the echoes, brush the soil, and unearth the story of a drowned city.",
   "description": "A contemplative pixel dig. Five strata hide thirty relics of a city that fled the floods. Tap to scan: the echo ring answers in three pitches - metal high, bone-stone mid, clay-wood low - and points at each find with a little noise. Hold to brush the soil away cell by cell, slowly, because a fast hand knocks the relic and costs condition. Register every find on a kraft-paper card, and its inscription fragment takes one slot in a journal that rebuilds the city story in three acts: Before the Flood, The Leaving, The Return. Ten working days, an upgrade bench between them, the City-Heart Bell on the last - and a museum at the end of it all.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "puzzle",
-  "languages": ["en", "zh"],
+  "languages": [
+    "en",
+    "zh"
+  ],
   "orientation": "portrait",
   "entry": "index.html",
   "icon": "icon.png",
@@ -13,6 +16,17 @@
     "poster": "cover/poster.jpg"
   },
   "themeColor": "#2A1B10",
-  "players": { "min": 1, "max": 1, "offline": true },
-  "features": ["single-player", "offline", "day-campaign", "deduction", "collection", "bilingual"]
+  "players": {
+    "min": 1,
+    "max": 1,
+    "offline": true
+  },
+  "features": [
+    "single-player",
+    "offline",
+    "day-campaign",
+    "deduction",
+    "collection",
+    "bilingual"
+  ]
 }

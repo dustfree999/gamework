@@ -3,7 +3,7 @@
   "name": "Lantern Drift",
   "shortDescription": "Steer a paper lantern down a night river with gusts of wind. No fail states.",
   "description": "A zen night-river drift. Drag anywhere to blow a gust of wind and guide a paper lantern through seven seeded nights of bends, lakes, reed marshes and gorges. Gather fireflies, ride alongside lantern flocks, and let the soundtrack itself tell you where the rocks are - it swells and detunes as they draw near. At the sea-gate shrine one bell tolls for every firefly you gathered. There is no death, no timer and no score pressure: bumps only spin the lantern, and the current never stops carrying it.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "category": "casual",
   "languages": [
     "en",

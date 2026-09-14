@@ -3,7 +3,7 @@
   "name": "Rhythm Steel",
   "shortDescription": "Duel to a synthesized beat: parry on the rhythm, counter the stagger, climb.",
   "description": "A pixel rhythm-duel run. Every enemy attack IS the music chart: strikes land on the beat of a live Web Audio drum kit, and the pre-strike pulse is the warning. Tap on the beat to parry (Perfect opens a stagger, Good merely deflects), tap again while the foe staggers to counter, swipe to dodge with brief invincibility. Five towers of three elite floors plus a lord, a three-pick relic draft between floors, three weapons trading window width against counter power. Judgement is aligned to the audio clock; the game is fully playable muted.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "category": "action",
   "languages": [
     "en",

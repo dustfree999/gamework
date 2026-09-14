@@ -3,7 +3,7 @@
   "name": "Bloom Lab",
   "shortDescription": "Breed pixel flowers with visible genes, stage shows, and let butterflies judge.",
   "description": "A cozy pixel genetics workshop. Every bloom carries three visible gene channels - shape, hue and pattern - each a pair of alleles where the dominant one shows. Drag one flower onto another and the preview lays out the four possible offspring before you commit a single seed. Water your plots (no waiting, ever), watch new looks join the dex, drag blooms onto a 3x4 floating shelf, and raise the curtain: butterflies arrive for colour harmony, height rhythm and theme match, and the settlement turns their visits into stars and seed rewards. Twelve commissions run from single-gene requests to multi-gene pairings, ending in a greenhouse gala and free mode.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "category": "sim",
   "languages": [
     "en",

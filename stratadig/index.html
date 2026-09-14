@@ -146,7 +146,14 @@ window.__STRATA_BUILTIN_CONFIG__ = {
     "knockCooldownSec": 0.5,
     "conditionStart": 100,
     "conditionFloor": 25,
-    "outlineAtPct": 60
+    "outlineAtPct": 60,
+    "influenceBase": 1.15,
+    "influenceSpan": 0.9,
+    "influenceFloor": 0.2,
+    "speedDecayPx": 1400,
+    "speedEma": 0.5,
+    "activateSec": 0.12,
+    "activateMovedPx": 14
   },
   "scoring": {
     "_comment": "rpPerTier is indexed by condition tier (1..3): worn, intact, pristine. allRelicsBonus applies when every relic of the day is exhumed.",
@@ -1998,7 +2005,7 @@ var DICT = {
   'hud.pause': { zh: '暂停', en: 'Pause' },
 
   'shift.hint.scan': { zh: '点击地层发出扫描：回声会指出材质、深度与形状', en: 'Tap the wall to scan: echoes report material, depth and shape' },
-  'shift.hint.brush': { zh: '按住疑点拂尘显影——手快会磕碰遗物', en: 'Hold a spot to brush it clear - hurry and you knock the relic' },
+  'shift.hint.brush': { zh: '在疑点上涂抹拂尘显影——手快会磕碰遗物', en: 'Scrub over the echo to brush it clear - hurry and you knock the relic' },
   'shift.hint.pan': { zh: '上下拖动查看更深的地层', en: 'Drag up and down to reach deeper strata' },
   'shift.brief.day': { zh: '第 {n} 工作日', en: 'WORKING DAY {n}' },
   'shift.brief.relics': { zh: '今日埋点：{n} 件', en: 'Relics buried today: {n}' },
@@ -2896,7 +2903,7 @@ function stepSite(site, input, dt) {
       var dy = Math.max(Math.abs(p.y - cy) - site.cell / 2, 0);
       var dist = Math.sqrt(dx * dx + dy * dy);
       if (dist > r) continue;
-      var influence = clamp(1.15 - dist / (r * 0.9), 0.2, 1);
+      var influence = clamp(cfgGet('brush.influenceBase', 1.15) - dist / (r * cfgGet('brush.influenceSpan', 0.9)), cfgGet('brush.influenceFloor', 0.2), 1);
       var idx = row * site.cols + col;
       var cell = site.cells[idx];
       if (cell.revealed) continue;
@@ -4719,13 +4726,13 @@ var SHIFT = {
     /* brush press: activate after a short still hold, so a drag is a pan */
     if (SHIFT.press && SHIFT.tool === 'brush' && !SHIFT.brushActive) {
       SHIFT.press.t += dt;
-      if (SHIFT.press.t > 0.12 && SHIFT.press.moved < 14) {
+      if (SHIFT.press.t > cfgGet('brush.activateSec', 0.12) && SHIFT.press.moved < cfgGet('brush.activateMovedPx', 14)) {
         SHIFT.brushActive = true;
         SHIFT.brushPos = { x: SHIFT.press.wx, y: SHIFT.press.wy };
       }
     }
     /* stroke speed decays when the hand rests */
-    SHIFT.brushSpeed = Math.max(0, SHIFT.brushSpeed - 1400 * dt);
+    SHIFT.brushSpeed = Math.max(0, SHIFT.brushSpeed - cfgGet('brush.speedDecayPx', 1400) * dt);
 
     var brushing = SHIFT.brushActive && site.stamina > 0 && site.status === 'digging';
     var input = null;
@@ -4949,7 +4956,11 @@ var SHIFT = {
     if (SHIFT.briefT > 0) return;
     if (!SHIFT.inWall(x, y)) return;
     var w = SHIFT.toWall(x, y);
-    SHIFT.press = { x: x, y: y, sy: y, wx: w.x, wy: w.y, t: 0, moved: 0, lastX: x, lastY: y, lastT: 0 };
+    SHIFT.press = { x: x, y: y, sy: y, wx: w.x, wy: w.y, t: 0, moved: 0, lastX: x, lastY: y,
+      /* real clock of the press: the first stroke's speed must be judged from
+         the true gap, not a frame assumption (a fresh press would otherwise
+         look ~8x too fast and take an unfair knock) */
+      lastT: (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now() };
   },
 
   move: function (x, y) {
@@ -4961,11 +4972,17 @@ var SHIFT = {
     p.lastX = x;
     p.lastY = y;
     if (SHIFT.brushActive) {
-      /* a brush stroke: speed feeds the knock judgement */
+      /* a brush stroke: speed feeds the knock judgement. The instantaneous
+         speed uses the REAL gap between move events, not a 1/60 assumption -
+         a slow device must not look faster than it is (fair knock calls). */
       var w = SHIFT.toWall(x, y);
       SHIFT.brushPos = { x: w.x, y: w.y };
-      var inst = Math.sqrt(dx * dx + dy * dy) / Math.max(0.008, 1 / 60);
-      SHIFT.brushSpeed = SHIFT.brushSpeed * 0.5 + inst * 0.5;
+      var nowMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      var dts = Math.max(0.008, (nowMs - (p.lastT || nowMs - 16.7)) / 1000);
+      p.lastT = nowMs;
+      var inst = Math.sqrt(dx * dx + dy * dy) / dts;
+      var ema = cfgGet('brush.speedEma', 0.5);
+      SHIFT.brushSpeed = SHIFT.brushSpeed * ema + inst * (1 - ema);
       var site = SHIFT.site;
       if (site && site.stamina > 0) {
         var stratum = strataDef(stratumOfRow(Math.floor(w.y / site.cell)));
@@ -5083,6 +5100,15 @@ var SUNSET = {
     if (campaignComplete(save) && !APP.stats.museumSeen) {
       APP.stats.museumSeen = 1;
       writeStats();
+    }
+    /* campaigns counts completions, not museum visits: the settle of the final
+       day is the one moment a campaign is "done", flagged on this campaign's
+       save so a museum re-visit from home never double counts. */
+    if (campaignComplete(save) && !save.campaignCounted) {
+      save.campaignCounted = 1;
+      APP.stats.campaigns += 1;
+      writeStats();
+      writeSave();
     }
 
     SUNSET.data = {
@@ -5597,9 +5623,10 @@ var MUSEUM = {
 
   enter: function () {
     MUSEUM.t = 0;
+    /* campaigns is counted once per campaign, at its final-day settle
+       (13-scene-sunset) — revisiting the museum from home must not
+       inflate the tally, so entering here only refreshes the view. */
     var stats = readStats();
-    stats.campaigns += 1;
-    writeStats(stats);
     APP.stats = stats;
     SFX.win();
   },
@@ -5735,7 +5762,7 @@ function drawAgreement(dt, time) {
    §15  APP — scenes, input routing, main loop, campaign state, boot
    ═══════════════════════════════════════════════════════════════════════════ */
 
-var APP_VERSION = "1.0.0";
+var APP_VERSION = "1.0.1";
 
 /* ── app ────────────────────────────────────────────────────────────────── */
 var SCENES = { home: HOME, shift: SHIFT, sunset: SUNSET, journal: JOURNAL, museum: MUSEUM, rules: RULES, about: ABOUT };
@@ -5804,6 +5831,10 @@ var APP = {
 
   restartCampaign: function () {
     resetCampaign();
+    /* same session counters as startCampaign: a fresh campaign starts the
+       working tally from zero, whichever door it entered through. */
+    APP.stats.daysWorked = 0;
+    APP.stats.totalExhumed = 0;
     writeStats();
     APP.go('home');
   },
