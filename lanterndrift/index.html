@@ -4270,7 +4270,8 @@ var RIVER = {
     if (w.status !== 'drifting') return '';
     if (w.t - w.lastInputT > 9) return tr('river.hint.idle');
     if (w.totalLength - w.lantern.y < 260) return tr('river.hint.shrine');
-    if (w.flock && w.flock.active) return tr('river.hint.flock');
+    /* a flock is announced by its own one-shot toast when it joins; leaving it
+       out of the standing hint stops the same sentence drawing twice */
     if (w.t < 8) return tr('river.hint.drag');
     if (w.t < 15) return tr('river.hint.firefly');
     if (w.t < 22) return tr('river.hint.hazard');
@@ -4981,7 +4982,7 @@ function drawAgreement(dt, time) {
    §15  APP — scenes, input routing, main loop, saved progress, boot
    ═══════════════════════════════════════════════════════════════════════════ */
 
-var APP_VERSION = "1.0.1";
+var APP_VERSION = "1.0.2";
 
 /* ── saved progress (only ever a handful of numbers) ─────────────────────── */
 /* night -> which night the player is on (1..7); week -> which pass through

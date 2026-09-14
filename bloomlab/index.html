@@ -376,7 +376,12 @@ window.__BLOOM_BUILTIN_CONFIG__ = {
     "affinityComplement": 0.8,
     "affinityOther": 0.4,
     "idealSpread": 0.55,
-    "freeThemeScore": 1.0
+    "freeThemeScore": 1.0,
+    "rhythmBaseH": 0.45,
+    "rhythmShapeWeight": 0.35,
+    "rhythmRowWeight": 0.2,
+    "rhythmSoloScore": 0.3,
+    "harmonySoloScore": 0.6
   },
   "scoring": {
     "rewardBase": 2,
@@ -1968,7 +1973,8 @@ function hueAffinity(a, b) {
 
 /* Colour harmony of the arranged flowers: the mean pairwise hue affinity. */
 function harmonyScore(hues) {
-  if (hues.length <= 1) return 0.6;
+  var solo = cfgGet('show.harmonySoloScore', 0.6);
+  if (hues.length <= 1) return solo;
   var sum = 0, n = 0;
   for (var i = 0; i < hues.length; i += 1) {
     for (var j = i + 1; j < hues.length; j += 1) {
@@ -1976,18 +1982,21 @@ function harmonyScore(hues) {
       n += 1;
     }
   }
-  return n > 0 ? sum / n : 0.6;
+  return n > 0 ? sum / n : solo;
 }
 
 /* Height rhythm: how much vertical variety the arrangement shows, against the
    ideal spread configured in game_config.json. Shelf row counts too: the same
    shape reads taller on the top row. */
 function rhythmScore(entries) {
-  if (entries.length <= 1) return 0.3;
+  if (entries.length <= 1) return cfgGet('show.rhythmSoloScore', 0.3);
   var rows = cfgGet('layout.shelfRows', 4);
+  var baseH = cfgGet('show.rhythmBaseH', 0.45);
+  var shapeW = cfgGet('show.rhythmShapeWeight', 0.35);
+  var rowW = cfgGet('show.rhythmRowWeight', 0.2);
   var min = 1, max = 0;
   for (var i = 0; i < entries.length; i += 1) {
-    var h = 0.45 + shapeHeight(entries[i].shape) * 0.35 + (entries[i].row / Math.max(1, rows - 1)) * 0.2;
+    var h = baseH + shapeHeight(entries[i].shape) * shapeW + (entries[i].row / Math.max(1, rows - 1)) * rowW;
     if (h < min) min = h;
     if (h > max) max = h;
   }
@@ -4950,7 +4959,7 @@ var GALA = {
          satchel, nursery bed, shelf, dex, commission progress.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-var APP_VERSION = "1.0.1";
+var APP_VERSION = "1.0.2";
 
 /* ── save data ──────────────────────────────────────────────────────────── */
 

@@ -73,17 +73,20 @@ window.__RHYTHM_BUILTIN_CONFIG__ = {
     "playerHp": 100,
     "countInBeats": 4,
     "minTelegraphBeats": 2,
+    "floorsPerTower": 4,
     "staggerBeats": 2,
-    "staggerBeatsHeavy": 3,
-    "restBetweenEnemiesBeats": 2,
+    "enemyGapBeats": 2.5,
+    "dodgeCooldownBeats": 1,
+    "counterCooldownBeats": 0.5,
+    "hurtFlashSec": 0.18,
+    "staggerGraceBeats": 0.25,
     "dodgeIframesSec": 0.35,
     "swipeThresholdPx": 22,
     "swipeMaxMs": 450,
     "easyWindowGateMs": 180,
     "normalWindowGateMs": 140,
     "hardWindowFloorMs": 110,
-    "counterDamage": 34,
-    "enemyGapBeats": 1
+    "counterDamage": 34
   },
   "scoring": {
     "parryPerfect": 100,
@@ -93,9 +96,7 @@ window.__RHYTHM_BUILTIN_CONFIG__ = {
     "comboStep": 8,
     "comboInc": 0.1,
     "comboCap": 2.0,
-    "floorClearBonus": 400,
-    "tierClearBonus": 1500,
-    "perfectRateGoodFloor": 0.6
+    "floorClearBonus": 400
   },
   "audio": {
     "enabled": true,
@@ -111,12 +112,68 @@ window.__RHYTHM_BUILTIN_CONFIG__ = {
     "hitstopSec": 0.075,
     "hitstopPerfectSec": 0.09,
     "shakePerfectPx": 4.5,
+    "shakeGoodPx": 2,
+    "shakeGoodCapPx": 8,
+    "shakeFoeDownPx": 10,
+    "lowHpPct": 0.25,
+    "shakeMaxPx": 10,
     "shakeHurtPx": 8,
     "shakeCounterPx": 3,
+    "shakeCounterCapPx": 8,
     "particleCap": 240,
     "flashSec": 0.18,
     "torchCount": 6,
-    "pulseRows": 3
+    "pulseRows": 3,
+    "fx": {
+      "perfectA": [
+        22,
+        210,
+        0.7,
+        3
+      ],
+      "perfectB": [
+        8,
+        130,
+        0.4,
+        2
+      ],
+      "good": [
+        10,
+        120,
+        0.5,
+        2.4
+      ],
+      "hurt": [
+        16,
+        170,
+        0.6,
+        2.6
+      ],
+      "counter": [
+        14,
+        190,
+        0.55,
+        2.8
+      ],
+      "dodge": [
+        10,
+        90,
+        0.4,
+        2
+      ],
+      "foeDownA": [
+        30,
+        220,
+        0.9,
+        3
+      ],
+      "foeDownB": [
+        12,
+        150,
+        0.5,
+        2.2
+      ]
+    }
   },
   "storage": {
     "prefix": "rhythmsteel_",
@@ -1353,6 +1410,7 @@ var DICT = {
   'result.stat.combo': { zh: '最高连击', en: 'Best combo' },
   'result.stat.perfect': { zh: '完美率', en: 'Perfect rate' },
   'result.stat.parries': { zh: '弹反 {n}', en: '{n} parries' },
+  'result.stat.counters': { zh: '反击次数', en: 'Counters' },
   'result.best': { zh: '历史最佳 {n}', en: 'Best ever {n}' },
   'result.newbest': { zh: '新纪录！', en: 'NEW RECORD!' },
   'result.retry': { zh: '再战一场', en: 'RETRY' },
@@ -1678,6 +1736,19 @@ var SFX = (function () {
   var enabled = cfgGet('audio.enabled', true);
   var volume = cfgGet('audio.masterVolume', 0.4);
   var lastClick = -1;
+  /* Sources scheduled but not yet (or just barely) sounding. Telegraph stings
+     are queued up to 2s ahead; when a run is left mid-flight those must be
+     silenced, or the arena keeps hissing at a duel that is already over. */
+  var sched = [];
+
+  function remember(node, until) {
+    sched.push({ n: node, until: until });
+    if (sched.length > 32) {
+      var now = 0;
+      try { now = ctx ? ctx.currentTime : 0; } catch (e) { now = 0; }
+      sched = sched.filter(function (s) { return s.until > now; });
+    }
+  }
 
   function ac() {
     if (!enabled) return null;
@@ -1725,6 +1796,7 @@ var SFX = (function () {
       gain.connect(master);
       osc.start(t0);
       osc.stop(t0 + dur + 0.02);
+      remember(osc, t0 + dur + 0.02);
     } catch (e) { /* audio is never allowed to break gameplay */ }
   }
 
@@ -1747,6 +1819,7 @@ var SFX = (function () {
       g.gain.value = opts.gain || 0.12;
       src.connect(f); f.connect(g); g.connect(master);
       src.start(t0);
+      remember(src, t0 + dur);
     } catch (e) { /* ignore */ }
   }
 
@@ -1830,6 +1903,18 @@ var SFX = (function () {
     unlock: function () { ac(); },
     setEnabled: function (v) { enabled = !!v; },
     isEnabled: function () { return enabled; },
+    /* Kill every scheduled-but-not-yet-sounding source (leaving a run). */
+    hush: function () {
+      var c = ctx;
+      if (!c) return;
+      var now = c.currentTime;
+      for (var i = 0; i < sched.length; i += 1) {
+        if (sched[i].until > now) {
+          try { sched[i].n.stop(now); } catch (e) { /* already stopped */ }
+        }
+      }
+      sched = [];
+    },
     /* The play scene schedules chart sounds against this context's clock. */
     time: function () {
       var c = ctx;
@@ -1879,6 +1964,9 @@ var MUS = (function () {
     stop: function () {
       beat.running = false;
       grid.on = false;
+      /* the metronome dies with the run: telegraph stings scheduled up to 2s
+         ahead must not keep playing into the result screen */
+      SFX.hush();
     },
     setPaused: function (on) {
       if (on) {
@@ -1970,7 +2058,7 @@ function tierDef(index) {
   return tiers[0] || null;
 }
 function tierCount() { return (cfgGet('tiers', []) || []).length; }
-function floorCount() { return 4; }
+function floorCount() { return cfgGet('combat.floorsPerTower', 4); }
 function enemyDefs() { return cfgGet('enemies', {}) || {}; }
 
 function floorDef(tier, floor) {
@@ -2193,26 +2281,34 @@ function scheduleRows(world) {
     var at = world.cycleStart + Number(row.at);
     var telegraph = Math.max(Number(row.telegraph) || world.minTelegraph, world.minTelegraph);
     if (at - telegraph > playhead + CHART_LOOKAHEAD_BEATS) break;   /* far future: wait */
-    /* High tiers may shift a sanctioned row onto the offbeat - still >= the
-       minimum telegraph away, still a multiple of half a beat. The stream is
-       only consumed when a row is actually scheduled, so the chart never
-       depends on frame timing. */
+    /* High tiers may shift a sanctioned row onto the offbeat - still a multiple
+       of half a beat. The stream is only consumed when a row is actually
+       scheduled, so the chart never depends on frame timing. */
     var syncChance = Number(world.tierDef.syncopationChance) || 0;
     if (syncChance > 0 && world.rng() < syncChance) at += 0.5;
-    if (at >= playhead + telegraph * 0.5) {
-      world.live.push({
-        seq: world.attackSeq,
-        at: at,
-        telegraph: telegraph,
-        damage: Math.round(Number(row.damage) * e.dmgScale),
-        tone: e.telegraphTone,
-        started: false,
-        resolved: false,
-        result: '',
-        announced: false
-      });
-      world.attackSeq += 1;
+    /* Full-telegraph guarantee (pillar 2, audit fix): a row whose slot sits
+       inside its own telegraph window delays the WHOLE cycle so the row lands
+       on the next half-beat grid point — never compressed, never skipped, and
+       row order is preserved, so strikes can never bunch onto one beat.
+       shiftChart is the sanctioned "the duel breathes" mechanism. */
+    var earliest = playhead + telegraph;
+    if (at < earliest) {
+      var need = Math.ceil(earliest * 2) / 2 - at;
+      shiftChart(world, need);
+      at += need;
     }
+    world.live.push({
+      seq: world.attackSeq,
+      at: at,
+      telegraph: telegraph,
+      damage: Math.round(Number(row.damage) * e.dmgScale),
+      tone: e.telegraphTone,
+      started: false,
+      resolved: false,
+      result: '',
+      announced: false
+    });
+    world.attackSeq += 1;
     world.patternRow += 1;
   }
 }
@@ -2271,8 +2367,13 @@ function applyTap(world, ev) {
   var b = ev.beat;
   var wins = windowsInBeats(world);
 
-  /* counter window: the enemy is staggered, any tap strikes */
+  /* counter window: the enemy is staggered, any tap strikes. A beat-cooldown
+     keeps stagger-tapping from becoming free damage; extra taps inside the
+     cooldown are ignored without penalty. */
   if (canCounter(world)) {
+    var ccd = cfgGet('combat.counterCooldownBeats', 0.5);
+    if (world.lastCounterBeat !== undefined && b - world.lastCounterBeat < ccd) return;
+    world.lastCounterBeat = b;
     var e = world.enemy;
     var dmg = Math.round(cfgGet('combat.counterDamage', 34) *
       (Number(world.weapon.damageMul) || 1) * (1 + (world.mods.counterMul || 0)));
@@ -2280,7 +2381,7 @@ function applyTap(world, ev) {
     world.combo += 1;
     if (world.combo > world.bestCombo) world.bestCombo = world.combo;
     world.stats.counters += 1;
-    e.hurtT = 0.18;
+    e.hurtT = cfgGet('combat.hurtFlashSec', 0.18);
     addScore(world, cfgGet('scoring.counterHit', 150));
     world.events.push({ type: 'counter', damage: dmg, x: ev.x, y: ev.y, boss: e.boss });
     if (e.hp <= 0) {
@@ -2317,7 +2418,7 @@ function applyTap(world, ev) {
     addScore(world, cfgGet('scoring.parryPerfect', 100));
     if (world.enemy) world.enemy.stagger = world.enemy.staggerBeats;
     if (world.mods.healOnPerfect) world.hp = Math.min(world.hpMax, world.hp + world.mods.healOnPerfect);
-    shiftChart(world, (world.enemy ? world.enemy.staggerBeats : 0) + 0.25);
+    shiftChart(world, (world.enemy ? world.enemy.staggerBeats : 0) + cfgGet('combat.staggerGraceBeats', 0.25));
     world.events.push({ type: 'perfect', x: ev.x, y: ev.y, seq: best.seq });
   } else {
     best.result = 'good';
@@ -2331,6 +2432,11 @@ function applyTap(world, ev) {
 
 function applySwipe(world, ev) {
   if (world.status !== 'fight') return;
+  /* Beat-cooldown on the dodge: swipe spam would otherwise hold near-permanent
+     i-frames (audit finding). Extra swipes inside the cooldown are ignored. */
+  var cd = cfgGet('combat.dodgeCooldownBeats', 1);
+  if (world.lastSwipeBeat !== undefined && ev.beat - world.lastSwipeBeat < cd) return;
+  world.lastSwipeBeat = ev.beat;
   var dur = cfgGet('combat.dodgeIframesSec', 0.35) + (world.mods.iframesAdd || 0);
   world.iframesUntil = world.time + dur;
   world.stats.dodges += 1;
@@ -4083,7 +4189,8 @@ var PLAY = {
     if (PLAY.resultDelay > 0) {
       PLAY.resultDelay -= dt;
       if (PLAY.resultDelay <= 0) {
-        PLAY.mergeRun(w);
+        /* stats were already merged once when the floor resolved (the clear/fail
+           branch above); merging again here would double-count the final floor. */
         APP.go('result', { world: w, run: PLAY.run });
       }
     }
@@ -4103,6 +4210,22 @@ var PLAY = {
 
   /* Combat reports what happened; the scene turns it into sound, sparks,
      hitstop and shake - the打击感三件套 from the art bible. */
+
+  /* Decorative spark presets, [count, speed, life, size] per combat event
+     (A-9.2: tuned from game_config.json `anim.fx`; these are fallbacks). */
+  fxPresets: {
+    perfectA: [22, 210, 0.7, 3], perfectB: [8, 130, 0.4, 2],
+    good: [10, 120, 0.5, 2.4], hurt: [16, 170, 0.6, 2.6],
+    counter: [14, 190, 0.55, 2.8], dodge: [10, 90, 0.4, 2],
+    foeDownA: [30, 220, 0.9, 3], foeDownB: [12, 150, 0.5, 2.2]
+  },
+  spawnFx: function (name, x, y, color) {
+    var cfg = cfgGet('anim.fx.' + name, null);
+    var d = PLAY.fxPresets[name];
+    var v = (cfg && cfg.length === 4) ? cfg : d;
+    spawnParticles(PLAY.strikeFx, x, y, v[0], color, v[1], v[2], v[3]);
+  },
+
   consume: function (w) {
     var spots = fighterSpots(w.rect);
     for (var i = 0; i < w.events.length; i += 1) {
@@ -4115,19 +4238,19 @@ var PLAY = {
       } else if (e.type === 'perfect') {
         SFX.parryPerfect();
         PLAY.hitstop = cfgGet('anim.hitstopPerfectSec', 0.09);
-        PLAY.shake = Math.min(10, PLAY.shake + cfgGet('anim.shakePerfectPx', 4.5));
+        PLAY.shake = Math.min(cfgGet('anim.shakeMaxPx', 10), PLAY.shake + cfgGet('anim.shakePerfectPx', 4.5));
         PLAY.fx.knightFlash = 0.06;
         PLAY.fx.knightLunge = 1;
         PLAY.comboPopT = 0.25;
-        spawnParticles(PLAY.strikeFx, w.rect.cx, spots.groundY - 34, 22, T().accent, 210, 0.7, 3);
-        spawnParticles(PLAY.strikeFx, w.rect.cx, spots.groundY - 34, 8, '#FFFFFF', 130, 0.4, 2);
+        PLAY.spawnFx('perfectA', w.rect.cx, spots.groundY - 34, T().accent);
+        PLAY.spawnFx('perfectB', w.rect.cx, spots.groundY - 34, '#FFFFFF');
         PLAY.judgePops.push({ text: tr('judge.perfect'), color: T().accent, t: 0, life: 0.7, x: w.rect.cx, y: spots.groundY - 96 });
       } else if (e.type === 'good') {
         SFX.parryGood();
         PLAY.hitstop = cfgGet('anim.hitstopSec', 0.075);
-        PLAY.shake = Math.min(8, PLAY.shake + 2);
+        PLAY.shake = Math.min(cfgGet('anim.shakeGoodCapPx', 8), PLAY.shake + cfgGet('anim.shakeGoodPx', 2));
         PLAY.comboPopT = 0.25;
-        spawnParticles(PLAY.strikeFx, w.rect.cx, spots.groundY - 34, 10, T().muted, 120, 0.5, 2.4);
+        PLAY.spawnFx('good', w.rect.cx, spots.groundY - 34, T().muted);
         PLAY.judgePops.push({ text: tr('judge.good'), color: T().text, t: 0, life: 0.6, x: w.rect.cx, y: spots.groundY - 96 });
       } else if (e.type === 'whiff') {
         SFX.miss();
@@ -4139,27 +4262,27 @@ var PLAY = {
         PLAY.flash = 0.8;
         PLAY.fx.knightFlash = 0.2;
         PLAY.fx.knightTilt = -0.12;
-        spawnParticles(PLAY.strikeFx, spots.knightX, spots.groundY - 30, 16, T().primary, 170, 0.6, 2.6);
+        PLAY.spawnFx('hurt', spots.knightX, spots.groundY - 30, T().primary);
         PLAY.judgePops.push({ text: tr('judge.miss'), color: T().warn, t: 0, life: 0.7, x: w.rect.cx, y: spots.groundY - 96 });
       } else if (e.type === 'counter') {
         SFX.counter();
         PLAY.hitstop = cfgGet('anim.hitstopSec', 0.075);
-        PLAY.shake = Math.min(8, PLAY.shake + cfgGet('anim.shakeCounterPx', 3));
+        PLAY.shake = Math.min(cfgGet('anim.shakeCounterCapPx', 8), PLAY.shake + cfgGet('anim.shakeCounterPx', 3));
         PLAY.fx.knightLunge = 1;
-        spawnParticles(PLAY.strikeFx, spots.foeX, spots.groundY - 30, 14, T().accent, 190, 0.55, 2.8);
+        PLAY.spawnFx('counter', spots.foeX, spots.groundY - 30, T().accent);
         PLAY.judgePops.push({ text: tr('judge.counter'), color: T().accent, t: 0, life: 0.5, x: spots.foeX, y: spots.groundY - 110 });
       } else if (e.type === 'dodge') {
         SFX.dodge();
         PLAY.fx.knightTilt = 0.14;
-        spawnParticles(PLAY.strikeFx, spots.knightX, spots.groundY - 18, 10, T().muted, 90, 0.4, 2);
+        PLAY.spawnFx('dodge', spots.knightX, spots.groundY - 18, T().muted);
         PLAY.judgePops.push({ text: tr('judge.dodge'), color: T().muted, t: 0, life: 0.5, x: spots.knightX, y: spots.groundY - 110 });
       } else if (e.type === 'dodgedStrike') {
         SFX.strike(e.tone || 300);
       } else if (e.type === 'foeDown') {
         SFX.foeDown();
-        PLAY.shake = 10;
-        spawnParticles(PLAY.strikeFx, spots.foeX, spots.groundY - 30, 30, T().primary, 220, 0.9, 3);
-        spawnParticles(PLAY.strikeFx, spots.foeX, spots.groundY - 30, 12, '#FFFFFF', 150, 0.5, 2.2);
+        PLAY.shake = cfgGet('anim.shakeFoeDownPx', 10);
+        PLAY.spawnFx('foeDownA', spots.foeX, spots.groundY - 30, T().primary);
+        PLAY.spawnFx('foeDownB', spots.foeX, spots.groundY - 30, '#FFFFFF');
       } else if (e.type === 'enter') {
         if (e.boss) SFX.telegraph(180, 0.3, 0);
       } else if (e.type === 'clear') {
@@ -4250,7 +4373,7 @@ var PLAY = {
     var barY = top + 24;
     var barH = 12;
     var ratio = w.hpMax > 0 ? Math.max(0, w.hp / w.hpMax) : 0;
-    var low = ratio <= 0.25 && ratio > 0;
+    var low = ratio <= cfgGet('anim.lowHpPct', 0.25) && ratio > 0;
     var pulse = low ? (0.55 + 0.45 * Math.sin(time * 7)) : 1;
     fillRR(barX, barY, barW, barH, 3, 'rgba(255,255,255,0.08)');
     if (ratio > 0) {
@@ -4332,7 +4455,7 @@ var PLAY = {
     PXT(tierName(w.tierDef).toUpperCase(), (L + R) / 2, y + 42, {
       scale: 3, color: theme.titleGrad[0]
     });
-    TXT(tr('hud.floor', { n: w.floor, m: floorCount() }) + '   ·   BPM ' + w.bpm + (w.fdef.boss ? '   ·   ' + tr('hud.boss') : ''), (L + R) / 2, y + 74, {
+    TXT(tr('hud.floor', { n: w.floor, m: floorCount() }) + '   ·   BPM ' + w.bpm + (w.fdef.boss ? '   ·   ' + tr('hud.boss') : ''), (L + R) / 2, y + 80, {
       size: 11.5, color: theme.text, maxW: W - 40
     });
     var pulse = 0.6 + 0.4 * Math.sin(PLAY.shakeT * 6);
@@ -4580,7 +4703,7 @@ var RS = {
       [tr('result.floor'), d.tier + ' - ' + d.floor + '/' + floorCount()],
       [tr('result.stat.combo'), String(d.bestCombo)],
       [tr('result.stat.perfect'), Math.round(d.perfectRate * 100) + '%'],
-      [tr('result.stat.parries', { n: d.parries }), String(d.counters)]
+      [tr('result.stat.counters'), String(d.counters)]
     ];
     var rowTop = y + 84;
     for (var k = 0; k < rows.length; k += 1) {
@@ -4904,7 +5027,7 @@ function drawAgreement(dt, time) {
    §15  APP — scenes, input routing, main loop, saved progress, boot
    ═══════════════════════════════════════════════════════════════════════════ */
 
-var APP_VERSION = "1.0.1";
+var APP_VERSION = "1.0.2";
 
 /* ── saved progress (only ever a handful of numbers) ─────────────────────── */
 function readStats() {
@@ -5052,11 +5175,12 @@ function frame(now) {
   var raw = _last ? now - _last : 1000 / 60;
   var dt = _last ? clamp(raw / 1000, 0, 0.05) : 1 / 60;
   _last = now;
-  /* Feed the real elapsed time to the quality policy (dt above is clamped for
-     simulation stability, which would hide a slow device from the sampler). */
-  if (APP.ready) sampleFrame(raw);
 
   try {
+    /* Feed the real elapsed time to the quality policy (dt above is clamped for
+       simulation stability, which would hide a slow device from the sampler). */
+    if (APP.ready) sampleFrame(raw);
+
     CTX.setTransform(VIEW.dpr, 0, 0, VIEW.dpr, 0, 0);
     /* One background blit per frame; in the arena the pre-composed bitmap also
        carries the pit, wall bricks and grain, so the scene draws only what moves. */
