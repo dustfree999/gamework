@@ -1,0 +1,16 @@
+{
+  "id":"tidewheel",
+  "name":"Tidewheel",
+  "shortDescription":"Turn a ceramic tidewheel and let eight tiny species find their rhythm.",
+  "description":"A quiet offline ecology toy. Rotate flow, light, temperature, and shelter rings across five nights, discover eight species, and return whenever you like. There is no score, timer, failure, or network requirement.",
+  "version":"1.0.3",
+  "category":"casual",
+  "languages":["en","zh"],
+  "orientation":"portrait",
+  "entry":"index.html",
+  "icon":"icon.png",
+  "cover":{"poster":"cover/poster.jpg"},
+  "themeColor":"#081b27",
+  "players":{"min":1,"max":1,"offline":true},
+  "features":["single-player","offline","relaxing","canvas-2d","procedural-audio","bilingual","persistent-ecology"]
+}

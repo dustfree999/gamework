@@ -1,0 +1,15 @@
+{
+  "_comment":"Tidewheel resource manifest. Every visual and sound resource is generated locally with Canvas or Web Audio.",
+  "assets":[
+    {"id":"icon","url":"icon.png","type":"image","subtype":"icon","aspect_ratio":"1:1","size":"512x512","prompt":"App icon: a hand-built ceramic tidewheel with four concentric rings, moonlit teal water, coral clay, and a tiny glowing plankton seed, no text."},
+    {"id":"poster","url":"cover/poster.jpg","type":"image","subtype":"cover","aspect_ratio":"9:16","size":"720x1280","prompt":"Portrait cover for a calm ecology game: a deep teal ceramic wheel floating on moonlight, four colored rings, small geometric sea creatures, tactile paper texture, no text."},
+    {"id":"grain","url":"assets/grain.png","type":"image","subtype":"texture","aspect_ratio":"1:1","size":"128x128","prompt":"Subtle handmade ceramic grain and paper texture, nearly transparent."},
+    {"id":"tidewheel","url":"index.html","type":"image","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"A four-ring ceramic tidewheel generated with Canvas 2D, moonlight teal and clay colors."},
+    {"id":"species_set","url":"index.html","type":"image","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"Eight small geometric sea creatures and plankton forms generated with Canvas 2D."},
+    {"id":"water_fx","url":"index.html","type":"animation","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"Slow translucent water motes and curved current lines."},
+    {"id":"moonlight_fx","url":"index.html","type":"animation","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"Soft moonlight dust around the wheel when light changes."},
+    {"id":"discovery_fx","url":"index.html","type":"animation","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"A quiet halo of plankton motes when a species settles."},
+    {"id":"sfx_rotate","url":"index.html","type":"audio","subtype":"runtime-generated","aspect_ratio":"n/a","prompt":"A short low ceramic click and soft water tone synthesized with Web Audio."},
+    {"id":"sfx_settle","url":"index.html","type":"audio","subtype":"runtime-generated","aspect_ratio":"n/a","prompt":"A gentle two-note chime for an ecology discovery synthesized with Web Audio."}
+  ]
+}

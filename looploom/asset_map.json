@@ -1,0 +1,16 @@
+{
+  "_comment":"Looploom resource manifest. All motif art, thread effects, and sound are generated procedurally.",
+  "assets":[
+    {"id":"icon","url":"icon.png","type":"image","subtype":"icon","aspect_ratio":"1:1","size":"512x512","prompt":"App icon: a bright ceramic loom with a coral, teal, and gold motif tile forming a small looping pattern, editorial craft illustration, no text."},
+    {"id":"poster","url":"cover/poster.jpg","type":"image","subtype":"cover","aspect_ratio":"9:16","size":"720x1280","prompt":"Portrait cover: a cream textile loom with three colorful geometric motif tiles, looping thread lines and soft woven motion, joyful craft studio, no text."},
+    {"id":"grain","url":"assets/grain.png","type":"image","subtype":"texture","aspect_ratio":"1:1","size":"128x128","prompt":"Seamless subtle woven paper grain texture."},
+    {"id":"loom_board","url":"index.html","type":"image","subtype":"runtime-generated","aspect_ratio":"9:16","prompt":"Three-by-three cream ceramic loom board with thread guides, generated in Canvas."},
+    {"id":"motif_set","url":"index.html","type":"image","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"Twelve geometric textile motif tiles with distinct colors, shapes, edges, and motion marks."},
+    {"id":"thread_fx","url":"index.html","type":"animation","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"Fine colored thread fibers following a looping path after placement."},
+    {"id":"pattern_fx","url":"index.html","type":"animation","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"A small woven pulse when a pattern trait changes."},
+    {"id":"discovery_fx","url":"index.html","type":"animation","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"A warm celebratory thread halo when a commission is discovered."},
+    {"id":"sfx_place","url":"index.html","type":"audio","subtype":"runtime-generated","aspect_ratio":"n/a","prompt":"Soft ceramic tile placement click."},
+    {"id":"sfx_rotate","url":"index.html","type":"audio","subtype":"runtime-generated","aspect_ratio":"n/a","prompt":"Short wooden thread turn."},
+    {"id":"sfx_discover","url":"index.html","type":"audio","subtype":"runtime-generated","aspect_ratio":"n/a","prompt":"Warm three-note woven chime."}
+  ]
+}

@@ -1,0 +1,3 @@
+{
+  "id":"shadowwindow","name":"Shadow Window","shortDescription":"Move the light through paper dioramas and let forgotten stories appear.","description":"A quiet visual-discovery game. Drag a small light through six layered paper dioramas; changing the angle changes the shadows, and every hidden fragment restores a piece of a vanished city. No timer, no failure, no network.","version":"1.0.4","category":"puzzle","languages":["en","zh"],"orientation":"portrait","entry":"index.html","icon":"icon.png","cover":{"poster":"cover/poster.jpg"},"themeColor":"#F3E4C5","players":{"min":1,"max":1,"offline":true},"features":["single-player","offline","visual-discovery","story","procedural-audio","bilingual"]
+}

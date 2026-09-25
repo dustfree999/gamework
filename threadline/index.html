@@ -1,0 +1,2364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#F4E8D0">
+<meta name="format-detection" content="telephone=no,email=no,address=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Threadline - draw a route, release the courier, and deliver the spark.">
+<title>Threadline</title>
+<style>
+:root{--threadline-safe-top:env(safe-area-inset-top,0px);--threadline-safe-right:env(safe-area-inset-right,0px);--threadline-safe-bottom:env(safe-area-inset-bottom,0px);--threadline-safe-left:env(safe-area-inset-left,0px)}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#F4E8D0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none}
+#threadline-safe-area-probe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:var(--threadline-safe-top);padding-right:var(--threadline-safe-right);padding-bottom:var(--threadline-safe-bottom);padding-left:var(--threadline-safe-left)}
+#stage{display:block;position:fixed;left:0;top:0;touch-action:none;outline:none}
+</style>
+</head>
+<body>
+<div id="threadline-safe-area-probe" aria-hidden="true"></div>
+<canvas id="stage"></canvas>
+<script>
+window.__THREADLINE_BUILTIN_CONFIG__ = {
+  "_comment": "Threadline operational parameters. All route, hazard, pacing, palette, audio, and storage values live here; runtime code reads this object through window.gameConfig.",
+  "version": "1.0.2",
+  "meta": {
+    "gameId": "threadline",
+    "title": {
+      "zh": "线路快递",
+      "en": "Threadline"
+    },
+    "subtitle": {
+      "zh": "画一条路，让信使安全抵达",
+      "en": "Draw the route. Deliver the spark."
+    }
+  },
+  "viewport": {
+    "designWidth": 402,
+    "designHeight": 619,
+    "guardTopPct": 0.05,
+    "guardBottomPct": 0.05,
+    "cornerClearPx": 26,
+    "minTapSizePx": 40,
+    "maxPixelRatio": 3,
+    "adaptiveQuality": {
+      "enabled": true,
+      "sampleFrames": 60,
+      "minFrames": 90,
+      "checkEvery": 30,
+      "slowFrameMs": 22,
+      "steps": [
+        2,
+        1.5
+      ]
+    }
+  },
+  "locale": {
+    "supported": [
+      "en",
+      "zh"
+    ],
+    "fallback": "en",
+    "followSystem": false
+  },
+  "board": {
+    "cols": 6,
+    "rows": 8,
+    "leftPx": 22,
+    "topPx": 88,
+    "bottomPx": 104,
+    "cellGapPx": 3,
+    "routeWidthPx": 7,
+    "courierSpeedCellsPerSec": 3.2,
+    "drawSnapPx": 26,
+    "maxUndo": 32,
+    "resultDelaySec": 0.55,
+    "briefSec": 1.1
+  },
+  "route": {
+    "releaseLabel": {
+      "zh": "释放信使",
+      "en": "Release courier"
+    },
+    "maxRoutePoints": 80,
+    "starBudgetMultiplier": 1.0,
+    "clearBonus": 100,
+    "pointsPerStar": 10,
+    "starRules": {
+      "short": 3,
+      "detour": 2,
+      "overBudget": 1,
+      "failure": 0
+    }
+  },
+  "hazards": {
+    "gate": {
+      "color": "#D65A45",
+      "pulse": 0.65
+    },
+    "fan": {
+      "color": "#D39A38",
+      "pulse": 0.5
+    },
+    "bridge": {
+      "color": "#4F9B91",
+      "pulse": 0.4
+    }
+  },
+  "levels": [
+    {
+      "id": "paper-mile",
+      "name": {
+        "zh": "纸面一英里",
+        "en": "Paper Mile"
+      },
+      "grid": {
+        "cols": 6,
+        "rows": 8
+      },
+      "start": {
+        "x": 0,
+        "y": 4
+      },
+      "target": {
+        "x": 5,
+        "y": 4
+      },
+      "exit": {
+        "x": 5,
+        "y": 4
+      },
+      "blocked": [],
+      "hazards": [],
+      "par": 5,
+      "budget": 9,
+      "speed": 3.2,
+      "chapter": 1
+    },
+    {
+      "id": "folded-turn",
+      "name": {
+        "zh": "折线转角",
+        "en": "Folded Turn"
+      },
+      "grid": {
+        "cols": 6,
+        "rows": 8
+      },
+      "start": {
+        "x": 0,
+        "y": 4
+      },
+      "target": {
+        "x": 5,
+        "y": 4
+      },
+      "exit": {
+        "x": 5,
+        "y": 4
+      },
+      "blocked": [
+        {
+          "x": 2,
+          "y": 4
+        }
+      ],
+      "hazards": [],
+      "par": 6,
+      "budget": 11,
+      "speed": 3.1,
+      "chapter": 1
+    },
+    {
+      "id": "ink-cross",
+      "name": {
+        "zh": "墨水十字",
+        "en": "Ink Cross"
+      },
+      "grid": {
+        "cols": 6,
+        "rows": 8
+      },
+      "start": {
+        "x": 0,
+        "y": 4
+      },
+      "target": {
+        "x": 5,
+        "y": 4
+      },
+      "exit": {
+        "x": 5,
+        "y": 4
+      },
+      "blocked": [
+        {
+          "x": 2,
+          "y": 4
+        },
+        {
+          "x": 3,
+          "y": 4
+        }
+      ],
+      "hazards": [],
+      "par": 7,
+      "budget": 13,
+      "speed": 3.0,
+      "chapter": 1
+    },
+    {
+      "id": "gate-breath",
+      "name": {
+        "zh": "闸门呼吸",
+        "en": "Gate Breath"
+      },
+      "grid": {
+        "cols": 6,
+        "rows": 8
+      },
+      "start": {
+        "x": 0,
+        "y": 4
+      },
+      "target": {
+        "x": 5,
+        "y": 4
+      },
+      "exit": {
+        "x": 5,
+        "y": 4
+      },
+      "blocked": [
+        {
+          "x": 2,
+          "y": 3
+        },
+        {
+          "x": 2,
+          "y": 5
+        }
+      ],
+      "hazards": [
+        {
+          "type": "gate",
+          "cells": [
+            {
+              "x": 2,
+              "y": 4
+            }
+          ],
+          "period": 2.4,
+          "phase": 0,
+          "openAt": 0.55
+        }
+      ],
+      "par": 7,
+      "budget": 14,
+      "speed": 3.4,
+      "chapter": 2
+    },
+    {
+      "id": "gate-alley",
+      "name": {
+        "zh": "闸门小巷",
+        "en": "Gate Alley"
+      },
+      "grid": {
+        "cols": 6,
+        "rows": 8
+      },
+      "start": {
+        "x": 0,
+        "y": 4
+      },
+      "target": {
+        "x": 5,
+        "y": 4
+      },
+      "exit": {
+        "x": 5,
+        "y": 4
+      },
+      "blocked": [
+        {
+          "x": 2,
+          "y": 2
+        },
+        {
+          "x": 2,
+          "y": 6
+        },
+        {
+          "x": 4,
+          "y": 4
+        }
+      ],
+      "hazards": [
+        {
+          "type": "gate",
+          "cells": [
+            {
+              "x": 3,
+              "y": 4
+            }
+          ],
+          "period": 2.8,
+          "phase": 0.4,
+          "openAt": 0.5
+        }
+      ],
+      "par": 8,
+      "budget": 16,
+      "speed": 3.3,
+      "chapter": 2
+    },
+    {
+      "id": "two-gates",
+      "name": {
+        "zh": "双重门",
+        "en": "Two Gates"
+      },
+      "grid": {
+        "cols": 6,
+        "rows": 8
+      },
+      "start": {
+        "x": 0,
+        "y": 4
+      },
+      "target": {
+        "x": 5,
+        "y": 4
+      },
+      "exit": {
+        "x": 5,
+        "y": 4
+      },
+      "blocked": [
+        {
+          "x": 1,
+          "y": 2
+        },
+        {
+          "x": 1,
+          "y": 6
+        },
+        {
+          "x": 4,
+          "y": 2
+        },
+        {
+          "x": 4,
+          "y": 6
+        }
+      ],
+      "hazards": [
+        {
+          "type": "gate",
+          "cells": [
+            {
+              "x": 2,
+              "y": 4
+            }
+          ],
+          "period": 2.2,
+          "phase": 0.2,
+          "openAt": 0.5
+        },
+        {
+          "type": "gate",
+          "cells": [
+            {
+              "x": 3,
+              "y": 4
+            }
+          ],
+          "period": 2.6,
+          "phase": 1.0,
+          "openAt": 0.5
+        }
+      ],
+      "par": 8,
+      "budget": 17,
+      "speed": 3.2,
+      "chapter": 2
+    },
+    {
+      "id": "warm-wind",
+      "name": {
+        "zh": "暖风偏移",
+        "en": "Warm Wind"
+      },
+      "grid": {
+        "cols": 6,
+        "rows": 8
+      },
+      "start": {
+        "x": 0,
+        "y": 4
+      },
+      "target": {
+        "x": 5,
+        "y": 4
+      },
+      "exit": {
+        "x": 5,
+        "y": 4
+      },
+      "blocked": [
+        {
+          "x": 2,
+          "y": 3
+        },
+        {
+          "x": 2,
+          "y": 5
+        }
+      ],
+      "hazards": [
+        {
+          "type": "fan",
+          "cells": [
+            {
+              "x": 3,
+              "y": 4
+            }
+          ],
+          "dir": {
+            "x": 0,
+            "y": -1
+          },
+          "period": 3.0,
+          "phase": 0.0,
+          "openAt": 0.6
+        }
+      ],
+      "par": 8,
+      "budget": 17,
+      "speed": 3.5,
+      "chapter": 3
+    },
+    {
+      "id": "wind-alley",
+      "name": {
+        "zh": "风巷",
+        "en": "Wind Alley"
+      },
+      "grid": {
+        "cols": 6,
+        "rows": 8
+      },
+      "start": {
+        "x": 0,
+        "y": 4
+      },
+      "target": {
+        "x": 5,
+        "y": 4
+      },
+      "exit": {
+        "x": 5,
+        "y": 4
+      },
+      "blocked": [
+        {
+          "x": 1,
+          "y": 3
+        },
+        {
+          "x": 1,
+          "y": 5
+        },
+        {
+          "x": 4,
+          "y": 3
+        },
+        {
+          "x": 4,
+          "y": 5
+        }
+      ],
+      "hazards": [
+        {
+          "type": "fan",
+          "cells": [
+            {
+              "x": 2,
+              "y": 4
+            }
+          ],
+          "dir": {
+            "x": 1,
+            "y": 0
+          },
+          "period": 2.5,
+          "phase": 0.4,
+          "openAt": 0.55
+        }
+      ],
+      "par": 9,
+      "budget": 18,
+      "speed": 3.4,
+      "chapter": 3
+    },
+    {
+      "id": "cross-current",
+      "name": {
+        "zh": "交叉流",
+        "en": "Cross Current"
+      },
+      "grid": {
+        "cols": 6,
+        "rows": 8
+      },
+      "start": {
+        "x": 0,
+        "y": 4
+      },
+      "target": {
+        "x": 5,
+        "y": 4
+      },
+      "exit": {
+        "x": 5,
+        "y": 4
+      },
+      "blocked": [
+        {
+          "x": 2,
+          "y": 2
+        },
+        {
+          "x": 2,
+          "y": 6
+        },
+        {
+          "x": 4,
+          "y": 2
+        },
+        {
+          "x": 4,
+          "y": 6
+        }
+      ],
+      "hazards": [
+        {
+          "type": "fan",
+          "cells": [
+            {
+              "x": 3,
+              "y": 3
+            }
+          ],
+          "dir": {
+            "x": 0,
+            "y": 1
+          },
+          "period": 2.7,
+          "phase": 0.1,
+          "openAt": 0.55
+        },
+        {
+          "type": "fan",
+          "cells": [
+            {
+              "x": 3,
+              "y": 5
+            }
+          ],
+          "dir": {
+            "x": 0,
+            "y": -1
+          },
+          "period": 2.7,
+          "phase": 1.1,
+          "openAt": 0.55
+        }
+      ],
+      "par": 9,
+      "budget": 19,
+      "speed": 3.3,
+      "chapter": 3
+    },
+    {
+      "id": "phase-bridge",
+      "name": {
+        "zh": "相位桥",
+        "en": "Phase Bridge"
+      },
+      "grid": {
+        "cols": 6,
+        "rows": 8
+      },
+      "start": {
+        "x": 0,
+        "y": 4
+      },
+      "target": {
+        "x": 5,
+        "y": 4
+      },
+      "exit": {
+        "x": 5,
+        "y": 4
+      },
+      "blocked": [
+        {
+          "x": 2,
+          "y": 3
+        },
+        {
+          "x": 2,
+          "y": 5
+        },
+        {
+          "x": 4,
+          "y": 3
+        },
+        {
+          "x": 4,
+          "y": 5
+        }
+      ],
+      "hazards": [
+        {
+          "type": "bridge",
+          "cells": [
+            {
+              "x": 3,
+              "y": 4
+            }
+          ],
+          "period": 2.4,
+          "phase": 0.0,
+          "openAt": 0.45
+        }
+      ],
+      "par": 9,
+      "budget": 19,
+      "speed": 3.6,
+      "chapter": 4
+    },
+    {
+      "id": "print-shop",
+      "name": {
+        "zh": "印刷车间",
+        "en": "Print Shop"
+      },
+      "grid": {
+        "cols": 6,
+        "rows": 8
+      },
+      "start": {
+        "x": 0,
+        "y": 4
+      },
+      "target": {
+        "x": 5,
+        "y": 4
+      },
+      "exit": {
+        "x": 5,
+        "y": 4
+      },
+      "blocked": [
+        {
+          "x": 1,
+          "y": 2
+        },
+        {
+          "x": 1,
+          "y": 6
+        },
+        {
+          "x": 2,
+          "y": 3
+        },
+        {
+          "x": 2,
+          "y": 5
+        },
+        {
+          "x": 4,
+          "y": 3
+        },
+        {
+          "x": 4,
+          "y": 5
+        }
+      ],
+      "hazards": [
+        {
+          "type": "gate",
+          "cells": [
+            {
+              "x": 2,
+              "y": 4
+            }
+          ],
+          "period": 2.0,
+          "phase": 0.2,
+          "openAt": 0.5
+        },
+        {
+          "type": "fan",
+          "cells": [
+            {
+              "x": 3,
+              "y": 4
+            }
+          ],
+          "dir": {
+            "x": 0,
+            "y": -1
+          },
+          "period": 2.8,
+          "phase": 0.5,
+          "openAt": 0.55
+        }
+      ],
+      "par": 10,
+      "budget": 22,
+      "speed": 3.4,
+      "chapter": 4
+    },
+    {
+      "id": "last-proof",
+      "name": {
+        "zh": "最后校样",
+        "en": "Last Proof"
+      },
+      "grid": {
+        "cols": 6,
+        "rows": 8
+      },
+      "start": {
+        "x": 0,
+        "y": 4
+      },
+      "target": {
+        "x": 5,
+        "y": 4
+      },
+      "exit": {
+        "x": 5,
+        "y": 4
+      },
+      "blocked": [
+        {
+          "x": 1,
+          "y": 2
+        },
+        {
+          "x": 1,
+          "y": 6
+        },
+        {
+          "x": 2,
+          "y": 2
+        },
+        {
+          "x": 2,
+          "y": 6
+        },
+        {
+          "x": 4,
+          "y": 2
+        },
+        {
+          "x": 4,
+          "y": 6
+        }
+      ],
+      "hazards": [
+        {
+          "type": "gate",
+          "cells": [
+            {
+              "x": 2,
+              "y": 4
+            }
+          ],
+          "period": 1.9,
+          "phase": 0.1,
+          "openAt": 0.5
+        },
+        {
+          "type": "bridge",
+          "cells": [
+            {
+              "x": 3,
+              "y": 4
+            }
+          ],
+          "period": 2.3,
+          "phase": 0.7,
+          "openAt": 0.45
+        },
+        {
+          "type": "fan",
+          "cells": [
+            {
+              "x": 4,
+              "y": 4
+            }
+          ],
+          "dir": {
+            "x": 0,
+            "y": 1
+          },
+          "period": 2.5,
+          "phase": 0.2,
+          "openAt": 0.55
+        }
+      ],
+      "par": 10,
+      "budget": 24,
+      "speed": 3.7,
+      "chapter": 4
+    }
+  ],
+  "daily": {
+    "seedPrefix": "threadline-2026-",
+    "rewardStars": 3,
+    "phaseSteps": 5,
+    "phaseStep": 0.1,
+    "level": {
+      "name": {
+        "zh": "每日线路",
+        "en": "Daily Route"
+      },
+      "grid": {
+        "cols": 6,
+        "rows": 8
+      },
+      "start": {
+        "x": 0,
+        "y": 4
+      },
+      "target": {
+        "x": 5,
+        "y": 4
+      },
+      "exit": {
+        "x": 5,
+        "y": 4
+      },
+      "blocked": [
+        {
+          "x": 2,
+          "y": 4
+        }
+      ],
+      "hazards": [
+        {
+          "type": "gate",
+          "cells": [
+            {
+              "x": 3,
+              "y": 4
+            }
+          ],
+          "period": 2.4,
+          "phase": 0,
+          "openAt": 0.5
+        }
+      ],
+      "par": 7,
+      "budget": 18,
+      "speed": 3.2,
+      "chapter": 0
+    }
+  },
+  "audio": {
+    "enabled": true,
+    "masterVolume": 0.28,
+    "drawTone": 420,
+    "releaseTone": 620,
+    "successTone": 880,
+    "failTone": 180,
+    "clickTone": 520
+  },
+  "anim": {
+    "routeGlowSec": 0.24,
+    "courierTrailSec": 0.55,
+    "resultSec": 0.55,
+    "shakePx": 5,
+    "particleCap": 90
+  },
+  "storage": {
+    "prefix": "threadline_",
+    "keys": {
+      "lang": "lang",
+      "agreed": "agreed",
+      "mute": "mute",
+      "progress": "progress",
+      "daily": "daily"
+    },
+    "maxValueBytes": 262144
+  },
+  "palette": [
+    "#F4E8D0",
+    "#E4C9A5",
+    "#3B3738",
+    "#756B61",
+    "#C44D3A",
+    "#4F9B91",
+    "#D39A38",
+    "#FFF8E8",
+    "#B7D6C7",
+    "#6C4E4A",
+    "#A66A3F",
+    "#F6D58A"
+  ],
+  "defaultPalette": [
+    "#F4E8D0",
+    "#E4C9A5",
+    "#3B3738",
+    "#756B61",
+    "#C44D3A",
+    "#4F9B91",
+    "#D39A38",
+    "#FFF8E8",
+    "#B7D6C7",
+    "#6C4E4A",
+    "#A66A3F",
+    "#F6D58A"
+  ]
+};
+(function(){
+"use strict";
+/* ===== 01-core.js ===== */
+/* Threadline host contract, configuration, safe layout, storage, and math. */
+(function () {
+  'use strict';
+  var builtinConfig = window.__THREADLINE_BUILTIN_CONFIG__ || {};
+  var hasOwn = function (object, key) { return Object.prototype.hasOwnProperty.call(object, key); };
+  function isObject(value) { return !!value && typeof value === 'object' && !Array.isArray(value); }
+  function cloneValue(value) {
+    var result;
+    var key;
+    if (Array.isArray(value)) {
+      result = [];
+      for (var i = 0; i < value.length; i += 1) result.push(cloneValue(value[i]));
+      return result;
+    }
+    if (isObject(value)) {
+      result = {};
+      for (key in value) if (hasOwn(value, key)) result[key] = cloneValue(value[key]);
+      return result;
+    }
+    return value;
+  }
+  function mergeDefaults(target, defaults) {
+    if (!isObject(target) || !isObject(defaults)) return target;
+    for (var key in defaults) {
+      if (!hasOwn(defaults, key)) continue;
+      if (!hasOwn(target, key) || target[key] === undefined) {
+        try { target[key] = cloneValue(defaults[key]); } catch (_) {}
+      } else if (isObject(target[key]) && isObject(defaults[key])) {
+        mergeDefaults(target[key], defaults[key]);
+      }
+    }
+    return target;
+  }
+  function numberOr(value, fallback) {
+    var result = Number(value);
+    return isFinite(result) ? result : fallback;
+  }
+  function storageName(key) {
+    var keys = (config.storage && config.storage.keys) || {};
+    return (config.storage && config.storage.prefix || 'threadline_') + (keys[key] || key);
+  }
+  var hostConfig = window.gameConfig;
+  var config = isObject(hostConfig) ? hostConfig : {};
+  mergeDefaults(config, builtinConfig);
+  var configListeners = [];
+  var layout = null;
+  function getPath(object, path, fallback) {
+    var parts = String(path || '').split('.');
+    var value = object;
+    for (var i = 0; i < parts.length; i += 1) {
+      if (value === null || value === undefined) return fallback;
+      value = value[parts[i]];
+    }
+    return value === undefined ? fallback : value;
+  }
+  function setPath(object, path, value) {
+    var parts = String(path || '').split('.');
+    var target = object;
+    for (var i = 0; i < parts.length - 1; i += 1) {
+      if (!target[parts[i]] || typeof target[parts[i]] !== 'object') target[parts[i]] = {};
+      target = target[parts[i]];
+    }
+    target[parts[parts.length - 1]] = value;
+    return value;
+  }
+  function refreshConfigLayout(key) {
+    if (!layout || !layout.canvas) return;
+    if (key !== 'viewport' && key.indexOf('viewport.') !== 0 && key !== 'board' && key.indexOf('board.') !== 0) return;
+    try { resize(); } catch (_) {}
+  }
+  config.get = function (path, fallback) { return getPath(config, path, fallback); };
+  config.set = function (path, value) {
+    var result = value;
+    try { result = setPath(config, path, value); } catch (_) { return value; }
+    var key = String(path || '');
+    for (var i = 0; i < configListeners.length; i += 1) {
+      try { configListeners[i](key, result, config); } catch (_) {}
+    }
+    refreshConfigLayout(key);
+    return result;
+  };
+  config.subscribe = function (listener) {
+    if (typeof listener !== 'function') return function () {};
+    configListeners.push(listener);
+    return function () {
+      for (var i = configListeners.length - 1; i >= 0; i -= 1) {
+        if (configListeners[i] === listener) { configListeners.splice(i, 1); return; }
+      }
+    };
+  };
+  try { config.source = isObject(hostConfig) ? 'host' : 'builtin'; } catch (_) {}
+  if (!isObject(window.gameConfig)) {
+    try { window.gameConfig = config; } catch (_) {}
+  }
+  window.THREADLINE_CONFIG = config;
+
+  function clamp(value, low, high) { return value < low ? low : (value > high ? high : value); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function hashText(text) {
+    var h = 2166136261;
+    text = String(text || '');
+    for (var i = 0; i < text.length; i += 1) { h ^= text.charCodeAt(i); h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24); }
+    return h >>> 0;
+  }
+  function seeded(seed) {
+    var value = (seed >>> 0) || 1;
+    return function () {
+      value += 0x6D2B79F5;
+      var t = value;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function safeNumber(value) {
+    var result = parseFloat(value);
+    return isFinite(result) ? Math.max(0, result) : 0;
+  }
+  function readSafeStyle(style, result) {
+    var props = ['top', 'right', 'bottom', 'left'];
+    var vars = ['--threadline-safe-top', '--threadline-safe-right', '--threadline-safe-bottom', '--threadline-safe-left'];
+    var paddings = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'];
+    for (var i = 0; i < props.length; i += 1) {
+      var variable = safeNumber(style && style[vars[i]]);
+      var padding = safeNumber(style && style[paddings[i]]);
+      if (variable || padding) result[props[i]] = Math.max(variable, padding);
+    }
+  }
+  function bridgeSafeArea() {
+    var result = {top:0,right:0,bottom:0,left:0};
+    try {
+      if (window.bridge && window.bridge.viewport && typeof window.bridge.viewport.getSafeArea === 'function') {
+        var value = window.bridge.viewport.getSafeArea();
+        if (value && value.safeArea && typeof value.safeArea === 'object') value = value.safeArea;
+        if (value) {
+          result.top = safeNumber(value.top);
+          result.right = safeNumber(value.right);
+          result.bottom = safeNumber(value.bottom);
+          result.left = safeNumber(value.left);
+        }
+      }
+    } catch (_) {}
+    return result;
+  }
+  function cssSafeArea() {
+    var result = {top:0,right:0,bottom:0,left:0};
+    try {
+      var doc = window.document;
+      if (!doc) return result;
+      var probe = doc.getElementById ? doc.getElementById('threadline-safe-area-probe') : null;
+      var style = null;
+      if (probe && typeof window.getComputedStyle === 'function') style = window.getComputedStyle(probe);
+      if (!style && doc.defaultView && typeof doc.defaultView.getComputedStyle === 'function' && probe) style = doc.defaultView.getComputedStyle(probe);
+      if (style) readSafeStyle(style, result);
+      if (probe && probe.style) readSafeStyle(probe.style, result);
+      var root = doc.documentElement;
+      if (root && root.style) readSafeStyle(root.style, result);
+    } catch (_) {}
+    return result;
+  }
+  function safeArea() {
+    var bridge = bridgeSafeArea();
+    var css = cssSafeArea();
+    return {
+      top:Math.max(bridge.top, css.top),
+      right:Math.max(bridge.right, css.right),
+      bottom:Math.max(bridge.bottom, css.bottom),
+      left:Math.max(bridge.left, css.left)
+    };
+  }
+  function storageGet(key) {
+    var full = storageName(key);
+    try {
+      if (window.bridge && window.bridge.storage) {
+        if (typeof window.bridge.storage.getItem === 'function') {
+          var bridgeValue = window.bridge.storage.getItem(full);
+          if (bridgeValue && typeof bridgeValue.then === 'function') return null;
+          return bridgeValue;
+        }
+        if (typeof window.bridge.storage.get === 'function') {
+          var value = window.bridge.storage.get(full);
+          if (value && typeof value.then === 'function') return null;
+          return value;
+        }
+      }
+    } catch (_) {}
+    try { return window.localStorage.getItem(full); } catch (_) { return null; }
+  }
+  function storageSet(key, value) {
+    var full = storageName(key);
+    var text = String(value);
+    var limit = numberOr(config.storage && config.storage.maxValueBytes, 262144);
+    try {
+      if (text.length > limit) return false;
+      if (window.bridge && window.bridge.storage) {
+        if (typeof window.bridge.storage.setItem === 'function') {
+          window.bridge.storage.setItem(full, text);
+          return true;
+        }
+        if (typeof window.bridge.storage.set === 'function') {
+          window.bridge.storage.set(full, text);
+          return true;
+        }
+      }
+    } catch (_) {}
+    try { window.localStorage.setItem(full, text); return true; } catch (_) { return false; }
+  }
+  function storageJson(key, fallback) {
+    var raw = storageGet(key);
+    if (raw === null || raw === undefined || raw === '') return fallback;
+    if (typeof raw === 'object') return raw;
+    try { return JSON.parse(raw); } catch (_) { return fallback; }
+  }
+  function storagePutJson(key, value) { return storageSet(key, JSON.stringify(value)); }
+  function designDimensions() {
+    return {
+      width: Math.max(1, numberOr(config.viewport && config.viewport.designWidth, 402)),
+      height: Math.max(1, numberOr(config.viewport && config.viewport.designHeight, 619))
+    };
+  }
+  layout = {canvas:null,ctx:null,stageX:0,stageY:0,scale:1,width:402,height:619,dpr:1,safe:{top:0,right:0,bottom:0,left:0}};
+  function resize() {
+    var canvas = layout.canvas;
+    if (!canvas) return;
+    var width = Math.max(1, numberOr(window.innerWidth, 402));
+    var height = Math.max(1, numberOr(window.innerHeight, 619));
+    var safe = safeArea();
+    var safeLeft = clamp(safe.left, 0, width);
+    var safeRight = clamp(safe.right, 0, width);
+    var safeTop = clamp(safe.top, 0, height);
+    var safeBottom = clamp(safe.bottom, 0, height);
+    var availableWidth = Math.max(1, width - safeLeft - safeRight);
+    var availableHeight = Math.max(1, height - safeTop - safeBottom);
+    var dpr = Math.max(1, Math.min(numberOr(config.viewport && config.viewport.maxPixelRatio, 3), numberOr(window.devicePixelRatio, 1)));
+    var dimensions = designDimensions();
+    var scale = Math.min(availableWidth / dimensions.width, availableHeight / dimensions.height);
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    try { canvas.style.width = width + 'px'; canvas.style.height = height + 'px'; } catch (_) {}
+    var stageX = safeLeft + (availableWidth - dimensions.width * scale) / 2;
+    var stageY = safeTop + (availableHeight - dimensions.height * scale) / 2;
+    if (layout.ctx && typeof layout.ctx.setTransform === 'function') layout.ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * stageX, dpr * stageY);
+    layout.stageX = stageX;
+    layout.stageY = stageY;
+    layout.scale = scale;
+    layout.dpr = dpr;
+    layout.width = width;
+    layout.height = height;
+    layout.safe = safe;
+  }
+  function pointFromClient(clientX, clientY) {
+    var canvas = layout.canvas;
+    if (!canvas || typeof canvas.getBoundingClientRect !== 'function') return {x:0,y:0};
+    var rect = canvas.getBoundingClientRect();
+    return {x:(clientX - rect.left - layout.stageX) / layout.scale,y:(clientY - rect.top - layout.stageY) / layout.scale};
+  }
+  function boardGeometry(cols, rows) {
+    var board = config.board || {};
+    var dimensions = designDimensions();
+    var columns = Math.max(1, numberOr(cols, numberOr(board.cols, 6)));
+    var rowsCount = Math.max(1, numberOr(rows, numberOr(board.rows, 8)));
+    var left = numberOr(board.leftPx, 22);
+    var top = numberOr(board.topPx, 88);
+    var bottom = numberOr(board.bottomPx, 104);
+    var gap = Math.max(0, numberOr(board.cellGapPx, 0));
+    var width = dimensions.width - left * 2;
+    var height = dimensions.height - top - bottom;
+    var cellWidth = Math.max(1, (width - gap * (columns - 1)) / columns);
+    var cellHeight = Math.max(1, (height - gap * (rowsCount - 1)) / rowsCount);
+    return {left:left,top:top,width:width,height:height,cellWidth:cellWidth,cellHeight:cellHeight,gap:gap,cols:columns,rows:rowsCount};
+  }
+  function cellRect(x, y, cols, rows) {
+    var geometry = boardGeometry(cols, rows);
+    return {
+      x:geometry.left + (geometry.cellWidth + geometry.gap) * x + geometry.cellWidth / 2,
+      y:geometry.top + (geometry.cellHeight + geometry.gap) * y + geometry.cellHeight / 2,
+      w:geometry.cellWidth,
+      h:geometry.cellHeight
+    };
+  }
+  function cellAt(point, cols, rows, snapPx) {
+    if (!point) return null;
+    var geometry = boardGeometry(cols, rows);
+    var snap = numberOr(snapPx, numberOr(config.board && config.board.drawSnapPx, 26));
+    if (snap < 0) snap = 0;
+    var baseX = Math.floor((point.x - geometry.left + geometry.gap / 2) / (geometry.cellWidth + geometry.gap));
+    var baseY = Math.floor((point.y - geometry.top + geometry.gap / 2) / (geometry.cellHeight + geometry.gap));
+    var best = null;
+    var bestDistance = Infinity;
+    var dx;
+    var dy;
+    var distance;
+    var x;
+    var y;
+    for (dy = -1; dy <= 1; dy += 1) {
+      for (dx = -1; dx <= 1; dx += 1) {
+        x = baseX + dx;
+        y = baseY + dy;
+        if (x < 0 || y < 0 || x >= geometry.cols || y >= geometry.rows) continue;
+        var center = cellRect(x, y, geometry.cols, geometry.rows);
+        distance = (point.x - center.x) * (point.x - center.x) + (point.y - center.y) * (point.y - center.y);
+        if (distance < bestDistance) { bestDistance = distance; best = {x:x,y:y}; }
+      }
+    }
+    if (!best || bestDistance > snap * snap) return null;
+    return best;
+  }
+  function safeDesignBounds() {
+    var dimensions = designDimensions();
+    var scale = layout.scale || 1;
+    var viewport = config.viewport || {};
+    var corner = Math.max(0, numberOr(viewport.cornerClearPx, 0));
+    var guardTop = dimensions.height * Math.max(0, numberOr(viewport.guardTopPct, 0));
+    var guardBottom = dimensions.height * Math.max(0, numberOr(viewport.guardBottomPct, 0));
+    var left = Math.max((layout.safe.left || 0) / scale, corner);
+    var top = Math.max((layout.safe.top || 0) / scale, guardTop);
+    var right = Math.min(dimensions.width - (layout.safe.right || 0) / scale, dimensions.width - corner);
+    var bottom = Math.min(dimensions.height - (layout.safe.bottom || 0) / scale, dimensions.height - guardBottom);
+    if (right < left) { left = 0; right = dimensions.width; }
+    if (bottom < top) { top = 0; bottom = dimensions.height; }
+    return {left:left,top:top,right:right,bottom:bottom};
+  }
+  function safeRect(x, y, w, h) {
+    var bounds = safeDesignBounds();
+    var width = Math.max(0, numberOr(w, 0));
+    var height = Math.max(0, numberOr(h, 0));
+    var availableWidth = bounds.right - bounds.left;
+    var availableHeight = bounds.bottom - bounds.top;
+    if (width > availableWidth) width = availableWidth;
+    if (height > availableHeight) height = availableHeight;
+    var left = clamp(numberOr(x, bounds.left), bounds.left, bounds.right - width);
+    var top = clamp(numberOr(y, bounds.top), bounds.top, bounds.bottom - height);
+    return {x:left,y:top,w:width,h:height};
+  }
+  function readLocale() {
+    var stored = storageGet('lang');
+    if (stored === 'zh' || stored === 'en') return stored;
+    return (config.locale && config.locale.fallback) || 'en';
+  }
+  function readBool(key, fallback) { var value = storageGet(key); return value === null ? fallback : value === '1' || value === 'true'; }
+  window.__THREADLINE_CORE__ = {config:config,clamp:clamp,lerp:lerp,hashText:hashText,seeded:seeded,safeArea:safeArea,storageGet:storageGet,storageSet:storageSet,storageJson:storageJson,storagePutJson:storagePutJson,layout:layout,resize:resize,designDimensions:designDimensions,pointFromClient:pointFromClient,boardGeometry:boardGeometry,cellAt:cellAt,cellRect:cellRect,safeDesignBounds:safeDesignBounds,safeRect:safeRect,readLocale:readLocale,readBool:readBool,storageName:storageName};
+}());
+window.THREADLINE_CORE = window.__THREADLINE_CORE__;
+
+
+/* ===== 02-i18n.js ===== */
+/* Threadline bilingual dictionary. English is the source and fallback locale. */
+var FALLBACK_LANG = 'en';
+var THREADLINE_I18N = (function () {
+  'use strict';
+  var DICT = {
+    title:{en:'Threadline',zh:'线路快递'},
+    subtitle:{en:'Draw the route. Deliver the spark.',zh:'画一条路，让信使安全抵达'},
+    agree:{en:'AGREE',zh:'同意'},
+    legalTitle:{en:'A little delivery contract',zh:'一份小小的配送约定'},
+    legalBody:{en:'Draw a route. Deliver the spark.',zh:'画一条路，送达微光。'},
+    play:{en:'PLAY',zh:'开始'},
+    daily:{en:'DAILY ROUTE',zh:'每日线路'},
+    howTo:{en:'HOW TO PLAY',zh:'玩法'},
+    language:{en:'中文',zh:'English'},
+    mute:{en:'SOUND ON',zh:'声音开启'},
+    muted:{en:'SOUND OFF',zh:'声音关闭'},
+    level:{en:'LEVEL',zh:'关卡'},
+    chapter:{en:'CHAPTER',zh:'章节'},
+    best:{en:'BEST',zh:'最佳'},
+    route:{en:'ROUTE',zh:'路线'},
+    release:{en:'RELEASE',zh:'释放信使'},
+    undo:{en:'UNDO',zh:'撤销'},
+    clear:{en:'CLEAR',zh:'清空'},
+    pause:{en:'PAUSE',zh:'暂停'},
+    resume:{en:'RESUME',zh:'继续'},
+    quit:{en:'HOME',zh:'首页'},
+    retry:{en:'RETRY',zh:'重试'},
+    next:{en:'NEXT',zh:'下一关'},
+    home:{en:'HOME',zh:'首页'},
+    dailyDone:{en:'DAILY COMPLETE',zh:'每日完成'},
+    cleared:{en:'ROUTE CLEARED',zh:'线路已送达'},
+    failed:{en:'ROUTE FAILED',zh:'线路未送达'},
+    reasonBlocked:{en:'A moving rule blocked the courier.',zh:'移动规则挡住了信使。'},
+    reasonBudget:{en:'This route uses too much ink.',zh:'这条路线使用的墨量超过了预算。'},
+    reasonOverBudget:{en:'The courier arrived, but the ink budget is exceeded.',zh:'信使已送达，但墨量超出了预算。'},
+    reasonBounds:{en:'The route leaves the paper.',zh:'路线离开了纸面。'},
+    stars:{en:'STARS',zh:'星级'},
+    tapToDraw:{en:'Drag through the paper to draw a route.',zh:'在纸面上拖动，画出一条路线。'},
+    releaseHint:{en:'Release when the line feels right.',zh:'当你觉得路线正确时，释放信使。'},
+    retryHint:{en:'Change one line, then try again.',zh:'只改一段路线，再试一次。'},
+    nextHint:{en:'A cleaner route is waiting.',zh:'下一条更漂亮的路线在等你。'},
+    dailyHint:{en:"Today's route is seeded locally.",zh:'今天的线路由本地日期生成。'},
+    source:{en:'SOURCE',zh:'入口'},
+    destination:{en:'DESTINATION',zh:'出口'},
+    gate:{en:'GATE',zh:'闸门'},
+    fan:{en:'FAN',zh:'风带'},
+    bridge:{en:'BRIDGE',zh:'相位桥'},
+    levelComplete:{en:'Nice line.',zh:'路线很漂亮。'},
+    levelFailed:{en:'Almost. Read the moving rule.',zh:'差一点，读懂这条移动规则。'},
+    routeLength:{en:'LENGTH',zh:'长度'},
+    par:{en:'PAR',zh:'标准'},
+    clearBonus:{en:'CLEAR BONUS',zh:'通关奖励'},
+    close:{en:'CLOSE',zh:'关闭'},
+    about:{en:'ABOUT',zh:'关于'},
+    privacy:{en:'PRIVACY',zh:'隐私'},
+    madeOffline:{en:'Made for offline play',zh:'为离线游玩而生'},
+    noNetwork:{en:'No network required',zh:'无需联网'},
+    procedural:{en:'Procedural art and sound',zh:'程序化美术与声音'},
+    tap:{en:'Tap',zh:'点击'},
+    drag:{en:'Drag',zh:'拖动'},
+    routeReady:{en:'Route ready',zh:'路线已准备好'},
+    routeEmpty:{en:'Draw at least one segment',zh:'至少画出一段路线'},
+    routeTooLong:{en:'Route is too long',zh:'路线太长'},
+    routeInvalid:{en:'Route leaves the line',zh:'路线不连续'},
+    levelLocked:{en:'Clear the previous route first',zh:'先完成上一条路线'},
+    dailyReady:{en:"Today's challenge",zh:'今日挑战'},
+    progress:{en:'PROGRESS',zh:'进度'},
+    totalStars:{en:'TOTAL STARS',zh:'总星数'},
+    routeSaved:{en:'Best route saved',zh:'已保存最佳路线'},
+    reset:{en:'RESET',zh:'重置'},
+    routeHelp:{en:'A route is one continuous line from source to destination.',zh:'路线是从入口到出口的一条连续线。'},
+    movingHelp:{en:'Gates breathe. Fans push. Bridges wait for their phase.',zh:'闸门会呼吸，风带会推，桥会等待自己的相位。'},
+    paper:{en:'PAPER',zh:'纸面'},
+    ink:{en:'INK',zh:'墨线'},
+    courier:{en:'COURIER',zh:'信使'},
+    dailySeed:{en:'SEED',zh:'种子'},
+    result:{en:'RESULT',zh:'结果'},
+    clearTitle:{en:'DELIVERED',zh:'已送达'},
+    failTitle:{en:'TRY A NEW LINE',zh:'换一条线'},
+    firstHint:{en:'Start at the red mark. Finish at the teal mark.',zh:'从红色标记开始，在青色标记结束。'},
+    legalNote:{en:'All art and audio are generated by code.',zh:'所有美术和音频均由代码生成。'},
+    returnHome:{en:'Back to the press',zh:'回到印刷所'},
+    noFail:{en:'No fail state in this route',zh:'本路线没有失败惩罚'},
+    nextChapter:{en:'Next chapter',zh:'下一章节'},
+    routeSavedShort:{en:'Saved',zh:'已保存'},
+    autoPause:{en:'Paused while away',zh:'离开时已暂停'},
+    copyright:{en:'Original offline game',zh:'原创离线游戏'}
+  };
+  var lang = 'en';
+  function setLang(value) { if (value === 'zh' || value === 'en') lang = value; }
+  function tr(key) {
+    var row = DICT[key];
+    if (!row) return key;
+    return row[lang] || row.en || key;
+  }
+  return {DICT:DICT,setLang:setLang,tr:tr,getLang:function(){return lang;}};
+}());
+window.THREADLINE_I18N = THREADLINE_I18N;
+
+
+/* ===== 03-assets.js ===== */
+/* Optional platform asset bridge with procedural local fallback. */
+var THREADLINE_ASSETS = (function () {
+  'use strict';
+  var ids = ['icon','poster','grain','route_sheet','courier','gate','fan','bridge','draw_fx','release_fx','success_fx','fail_fx','sfx_draw','sfx_release','sfx_success','sfx_fail'];
+  var state = {host:false,requested:[],resolved:{},calls:[]};
+  function request() {
+    state.requested = ids.slice();
+    if (window.lib && typeof window.lib.getAsset === 'function') {
+      state.host = true;
+      for (var i = 0; i < ids.length; i += 1) {
+        (function (id) {
+          try {
+            var value = window.lib.getAsset(id);
+            state.calls.push(id);
+            if (value && typeof value.then === 'function') value.then(function () { state.resolved[id] = 'host'; }, function () { state.resolved[id] = 'local'; });
+            else state.resolved[id] = value ? 'host' : 'local';
+          } catch (_) { state.resolved[id] = 'local'; }
+        }(ids[i]));
+      }
+    }
+    for (var j = 0; j < ids.length; j += 1) if (!state.resolved[ids[j]]) state.resolved[ids[j]] = ids[j] === 'icon' || ids[j] === 'poster' || ids[j] === 'grain' ? 'local' : 'procedural';
+    return state;
+  }
+  return {ids:ids,request:request,state:state};
+}());
+window.THREADLINE_ASSETS = THREADLINE_ASSETS;
+
+
+/* ===== 04-theme.js ===== */
+/* Threadline palette and drawing tokens. */
+var THREADLINE_THEME = (function () {
+  'use strict';
+  var palette = THREADLINE_CONFIG.palette || THREADLINE_CONFIG.defaultPalette || ['#F4E8D0','#E4C9A5','#3B3738','#C44D3A','#4F9B91','#D39A38','#FFF8E8'];
+  function color(index) { return palette[index % palette.length]; }
+  return {palette:palette,color:color,paper:color(0),paper2:color(1),ink:color(2),muted:color(3),red:color(4),teal:color(5),amber:color(6),cream:color(7)};
+}());
+window.THREADLINE_THEME = THREADLINE_THEME;
+
+
+/* ===== 05-audio.js ===== */
+/* Tiny Web Audio synth. It is optional and always safe when audio is unavailable. */
+var THREADLINE_AUDIO = (function () {
+  'use strict';
+  var ctx = null;
+  var masterGain = null;
+  var muted = false;
+  function configValue(path, fallback) {
+    try {
+      if (window.gameConfig && typeof window.gameConfig.get === 'function') return window.gameConfig.get(path, fallback);
+    } catch (_) {}
+    return fallback;
+  }
+  function audioEnabled() { return configValue('audio.enabled', false) !== false; }
+  function masterVolume() {
+    var value = Number(configValue('audio.masterVolume', 0));
+    if (!isFinite(value)) value = 0;
+    return value < 0 ? 0 : (value > 1 ? 1 : value);
+  }
+  function outputLevel() { return !muted && audioEnabled() ? masterVolume() : 0; }
+  function setGainValue(audio, gain, value) {
+    if (!gain || !gain.gain) return;
+    var now = 0;
+    try { now = Number(audio.currentTime) || 0; } catch (_) {}
+    try {
+      if (typeof gain.gain.cancelScheduledValues === 'function') gain.gain.cancelScheduledValues(now);
+      if (typeof gain.gain.setValueAtTime === 'function') gain.gain.setValueAtTime(value, now);
+      else gain.gain.value = value;
+    } catch (_) { try { gain.gain.value = value; } catch (_) {} }
+  }
+  function refreshOutput() {
+    if (ctx && masterGain) setGainValue(ctx, masterGain, outputLevel());
+  }
+  function ensure() {
+    if (!audioEnabled()) return null;
+    if (ctx && masterGain) { refreshOutput(); return ctx; }
+    if (ctx) return null;
+    try {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (C) ctx = new C();
+    } catch (_) { ctx = null; }
+    if (!ctx) return null;
+    try {
+      masterGain = ctx.createGain();
+      masterGain.connect(ctx.destination);
+      refreshOutput();
+    } catch (_) {
+      masterGain = null;
+      try { if (typeof ctx.close === 'function') ctx.close(); } catch (_) {}
+      ctx = null;
+    }
+    return ctx;
+  }
+  function tone(freq, duration, type, volume) {
+    if (muted || !audioEnabled()) return;
+    var audio = ensure();
+    if (!audio || !masterGain) return;
+    refreshOutput();
+    try {
+      var now = audio.currentTime;
+      var osc = audio.createOscillator();
+      var envelope = audio.createGain();
+      osc.type = type || 'sine'; osc.frequency.setValueAtTime(freq || 440, now);
+      envelope.gain.setValueAtTime(0.0001, now); envelope.gain.exponentialRampToValueAtTime(Math.max(0.0001, volume || 0.04), now + 0.01); envelope.gain.exponentialRampToValueAtTime(0.0001, now + (duration || 0.12));
+      osc.connect(envelope); envelope.connect(masterGain); osc.start(now); osc.stop(now + (duration || 0.12) + 0.02);
+    } catch (_) {}
+  }
+  function setMuted(value) { muted = !!value; if (muted) refreshOutput(); else ensure(); }
+  try {
+    if (window.gameConfig && typeof window.gameConfig.subscribe === 'function') {
+      window.gameConfig.subscribe(function (path) {
+        if (path === 'audio' || path === 'audio.enabled' || path === 'audio.masterVolume') refreshOutput();
+      });
+    }
+  } catch (_) {}
+  return {tone:tone,setMuted:setMuted,isMuted:function(){return muted;},ensure:ensure};
+}());
+window.THREADLINE_AUDIO = THREADLINE_AUDIO;
+
+
+/* ===== 06-route.js ===== */
+/* Threadline deterministic route rules. No DOM, timing source, or randomness. */
+var THREADLINE_RULE_CONFIG = window.gameConfig || window.__THREADLINE_BUILTIN_CONFIG__ || {};
+var ThreadlineRules = (function () {
+  'use strict';
+  var defaultConfig = THREADLINE_RULE_CONFIG || {};
+  var defaultBoardSpeed = Number(defaultConfig.board && defaultConfig.board.courierSpeedCellsPerSec);
+  function has(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
+  function clone(value) { return value === undefined ? value : JSON.parse(JSON.stringify(value)); }
+  function numberOr(value, fallback) { var result = Number(value); return isFinite(result) ? result : fallback; }
+  function pointKey(point) { return point.x + ':' + point.y; }
+  function samePoint(a, b) { return !!a && !!b && a.x === b.x && a.y === b.y; }
+  function goalOf(level) { return level && (level.target || level.exit); }
+  function configOr(config) { return config || defaultConfig || {}; }
+  function routeSettings(config) { return (configOr(config).route) || {}; }
+  function boardSettings(config) { return (configOr(config).board) || {}; }
+  function speedFor(level, config) {
+    var levelValue = level && Number(level.speed);
+    var boardValue = Number(boardSettings(config).courierSpeedCellsPerSec);
+    if (isFinite(boardValue) && boardValue > 0 && isFinite(defaultBoardSpeed) && defaultBoardSpeed > 0 && Math.abs(boardValue - defaultBoardSpeed) > 0.000001 && isFinite(levelValue) && levelValue > 0) return levelValue * boardValue / defaultBoardSpeed;
+    if (isFinite(levelValue) && levelValue > 0) return levelValue;
+    return isFinite(boardValue) && boardValue > 0 ? boardValue : 3.2;
+  }
+  function parFor(level) { return Math.max(0, numberOr(level && level.par, 0)); }
+  function budgetFor(level) { return Math.max(0, numberOr(level && level.budget, 0)); }
+  function starThreshold(level, config) {
+    var multiplier = numberOr(routeSettings(config).starBudgetMultiplier, 1);
+    if (multiplier < 0) multiplier = 0;
+    return Math.ceil(parFor(level) * multiplier);
+  }
+  function rewardStars(stars, config) {
+    var value = Number(stars);
+    if (!isFinite(value)) value = 0;
+    value = Math.max(0, Math.min(3, Math.round(value)));
+    var cap = config && config.rewardStars;
+    if (cap !== undefined && cap !== null) {
+      cap = Number(cap);
+      if (isFinite(cap)) value = Math.min(value, Math.max(0, Math.min(3, Math.round(cap))));
+    }
+    return value;
+  }
+  function starRule(name, config) {
+    var rules = routeSettings(config).starRules || {};
+    var value = numberOr(rules[name], name === 'short' ? 3 : (name === 'detour' ? 2 : (name === 'overBudget' ? 1 : 0)));
+    return Math.max(0, Math.min(3, Math.round(value)));
+  }
+  function starForRoute(level, route, hits, config) {
+    var length = routeLength(route);
+    var threshold = starThreshold(level, config);
+    var budget = budgetFor(level);
+    if (hits && hits.length) return {stars:starRule('failure', config),reason:'blocked',overBudget:false,threshold:threshold,budget:budget};
+    if (length > budget) return {stars:starRule('overBudget', config),reason:'over-budget',overBudget:true,threshold:threshold,budget:budget};
+    if (length <= threshold) return {stars:starRule('short', config),reason:'',overBudget:false,threshold:threshold,budget:budget};
+    return {stars:starRule('detour', config),reason:'',overBudget:false,threshold:threshold,budget:budget};
+  }
+  function inBounds(point, level) {
+    var goal = goalOf(level);
+    return point && level && level.grid && point.x >= 0 && point.y >= 0 && point.x < level.grid.cols && point.y < level.grid.rows && goal;
+  }
+  function hazardCellSet(level) {
+    var set = {};
+    var hazards = level.hazards || [];
+    for (var i = 0; i < hazards.length; i += 1) {
+      var cells = hazards[i].cells || [];
+      for (var j = 0; j < cells.length; j += 1) if (cells[j]) set[pointKey(cells[j])] = true;
+    }
+    return set;
+  }
+  function blockedCellSet(level, includeHazards) {
+    var set = {};
+    var blocked = level.blocked || [];
+    var i;
+    var key;
+    for (i = 0; i < blocked.length; i += 1) if (blocked[i]) set[pointKey(blocked[i])] = true;
+    if (includeHazards) {
+      var hazards = hazardCellSet(level);
+      for (key in hazards) if (has(hazards, key)) set[key] = true;
+    }
+    return set;
+  }
+  function neighbours(point) { return [{x:point.x+1,y:point.y},{x:point.x,y:point.y+1},{x:point.x-1,y:point.y},{x:point.x,y:point.y-1}]; }
+  function solverRoute(level, seed) {
+    if (!level || !level.start || !goalOf(level)) return null;
+    var blocked = blockedCellSet(level, true);
+    var queue = [clone(level.start)];
+    var came = {};
+    var seen = {};
+    var found = false;
+    var goal = goalOf(level);
+    seen[pointKey(level.start)] = true;
+    while (queue.length) {
+      var current = queue.shift();
+      if (samePoint(current, goal)) { found = true; break; }
+      var nexts = neighbours(current);
+      for (var i = 0; i < nexts.length; i += 1) {
+        var next = nexts[i];
+        var key = pointKey(next);
+        if (!inBounds(next, level) || blocked[key] || seen[key]) continue;
+        seen[key] = true;
+        came[key] = current;
+        queue.push(next);
+      }
+    }
+    if (!found) return null;
+    var route = [clone(goal)];
+    var cursor = clone(goal);
+    while (!samePoint(cursor, level.start)) {
+      cursor = clone(came[pointKey(cursor)]);
+      if (!cursor) return null;
+      route.push(cursor);
+    }
+    route.reverse();
+    return route;
+  }
+  function validHazard(hazard) {
+    if (!hazard || !hazard.type || !hazard.cells || !hazard.cells.length) return false;
+    if (hazard.type !== 'gate' && hazard.type !== 'fan' && hazard.type !== 'bridge') return false;
+    if (!(Number(hazard.period) > 0) || Number(hazard.openAt) < 0 || Number(hazard.openAt) > 1) return false;
+    for (var i = 0; i < hazard.cells.length; i += 1) {
+      if (!hazard.cells[i] || hazard.cells[i].x === undefined || hazard.cells[i].y === undefined) return false;
+    }
+    return true;
+  }
+  function validateLevels(levels, config) {
+    var problems = [];
+    var ids = {};
+    if (!levels || !levels.length) return ['no levels'];
+    for (var i = 0; i < levels.length; i += 1) {
+      var level = levels[i] || {};
+      var tag = level.id || 'level-' + i;
+      if (!level.id || ids[level.id]) problems.push(tag + ': missing or duplicate id');
+      ids[level.id] = true;
+      if (!level.grid || level.grid.cols < 2 || level.grid.rows < 2) problems.push(tag + ': invalid grid');
+      if (!inBounds(level.start, level) || !inBounds(goalOf(level), level)) problems.push(tag + ': start/target out of bounds');
+      if (!(level.par > 0) || !(level.budget > 0)) problems.push(tag + ': par/budget must be positive');
+      if (!(speedFor(level, config) > 0)) problems.push(tag + ': speed must be positive');
+      var blocked = level.blocked || [];
+      for (var b = 0; b < blocked.length; b += 1) if (!inBounds(blocked[b], level)) problems.push(tag + ': blocked cell out of bounds');
+      var hazards = level.hazards || [];
+      for (var h = 0; h < hazards.length; h += 1) {
+        if (!validHazard(hazards[h])) problems.push(tag + ': invalid hazard ' + h);
+        var cells = hazards[h].cells || [];
+        for (var c = 0; c < cells.length; c += 1) if (!inBounds(cells[c], level)) problems.push(tag + ': hazard cell out of bounds');
+      }
+      var route = solverRoute(level, 1);
+      if (!route) problems.push(tag + ': no safe solver route');
+      else if (routeLength(route) > level.budget) problems.push(tag + ': solver route exceeds budget');
+    }
+    return problems;
+  }
+  function routeLength(route) { return route && route.length ? route.length - 1 : 0; }
+  function validateRoute(level, route, config) {
+    if (!route || route.length < 2) return {ok:false,reason:'out-of-bounds',overBudget:false};
+    var goal = goalOf(level);
+    if (!samePoint(route[0], level.start) || !samePoint(route[route.length - 1], goal)) return {ok:false,reason:'out-of-bounds',overBudget:false};
+    var blocked = blockedCellSet(level, false);
+    for (var i = 0; i < route.length; i += 1) {
+      if (!inBounds(route[i], level) || blocked[pointKey(route[i])]) return {ok:false,reason:'blocked',overBudget:false};
+      if (i > 0) {
+        var dx = Math.abs(route[i].x - route[i - 1].x);
+        var dy = Math.abs(route[i].y - route[i - 1].y);
+        if (dx + dy !== 1) return {ok:false,reason:'out-of-bounds',overBudget:false};
+      }
+    }
+    var overBudget = routeLength(route) > budgetFor(level);
+    return {ok:true,reason:overBudget ? 'over-budget' : '',overBudget:overBudget};
+  }
+  function phaseAt(hazard, time) {
+    var period = Number(hazard && hazard.period);
+    if (!isFinite(period) || period <= 0) return 0;
+    var phase = (numberOr(time, 0) / period + numberOr(hazard.phase, 0)) % 1;
+    if (phase < 0) phase += 1;
+    return phase;
+  }
+  function hazardState(hazard, time) {
+    var openAt = Math.max(0, Math.min(1, numberOr(hazard && hazard.openAt, 0)));
+    var phase = phaseAt(hazard, time);
+    return {phase:phase,open:phase < openAt,openAt:openAt,type:hazard && hazard.type || ''};
+  }
+  function hazardAt(level, point, time) {
+    var hazards = level.hazards || [];
+    for (var i = 0; i < hazards.length; i += 1) {
+      var hazard = hazards[i];
+      var cells = hazard.cells || [];
+      for (var j = 0; j < cells.length; j += 1) {
+        if (samePoint(cells[j], point) && !hazardState(hazard, time).open) return hazard.type;
+      }
+    }
+    return '';
+  }
+  function newRun(levelId, seed, config) { return {levelId:levelId,seed:seed >>> 0,route:[],status:'drawing',time:0,stars:0,reason:''}; }
+  function createSimulation(level, route, seed, startOrConfig, maybeConfig) {
+    var startTime = 0;
+    var config = maybeConfig || defaultConfig;
+    if (typeof startOrConfig === 'number') startTime = Math.max(0, startOrConfig);
+    else config = startOrConfig || defaultConfig;
+    var valid = validateRoute(level, route, config);
+    var time = Math.max(0, numberOr(startTime, 0));
+    var world = {
+      level:clone(level),
+      route:clone(route || []),
+      seed:seed >>> 0,
+      status:valid.ok ? 'running' : 'failed',
+      time:time,
+      startTime:time,
+      index:0,
+      progress:0,
+      courier:clone(level && level.start),
+      hits:[],
+      stars:0,
+      reason:valid.reason || '',
+      overBudget:!!valid.overBudget,
+      speed:speedFor(level, config),
+      par:parFor(level),
+      budget:budgetFor(level),
+      starBudget:starThreshold(level, config),
+      score:0,
+      clearBonus:numberOr(routeSettings(config).clearBonus, 0),
+      pointsPerStar:numberOr(routeSettings(config).pointsPerStar, 10),
+      ruleConfig:config
+    };
+    return world;
+  }
+  function finishWorld(world) {
+    var result = starForRoute(world.level, world.route, world.hits, world.ruleConfig || defaultConfig);
+    world.overBudget = result.overBudget;
+    world.starBudget = result.threshold;
+    world.stars = result.stars;
+    world.reason = result.reason;
+    world.score = world.status === 'clear' ? world.clearBonus + world.stars * world.pointsPerStar : 0;
+  }
+  function stepSimulation(world, dt) {
+    if (!world || world.status !== 'running') return world;
+    var remaining = Math.max(0, Math.min(0.1, numberOr(dt, 0)));
+    var speed = numberOr(world.speed, 3.2);
+    if (speed <= 0) speed = 3.2;
+    while (remaining > 0 && world.status === 'running') {
+      if (world.index >= world.route.length - 1) {
+        world.status = 'clear';
+        finishWorld(world);
+        break;
+      }
+      var from = world.route[world.index];
+      var to = world.route[world.index + 1];
+      var distance = Math.max(0.0001, Math.abs(to.x - from.x) + Math.abs(to.y - from.y));
+      var left = distance - world.progress;
+      var move = Math.min(left, remaining * speed);
+      world.progress += move;
+      world.time += move / speed;
+      remaining -= move / speed;
+      if (world.progress >= distance - 0.00001) {
+        world.courier = clone(to);
+        world.index += 1;
+        world.progress = 0;
+        var hazard = hazardAt(world.level, to, world.time);
+        if (hazard) {
+          world.status = 'failed';
+          world.reason = 'blocked';
+          world.hits.push({x:to.x,y:to.y,type:hazard,time:world.time});
+          world.stars = 0;
+          world.score = 0;
+        }
+        if (world.index >= world.route.length - 1 && world.status === 'running') {
+          world.status = 'clear';
+          finishWorld(world);
+        }
+      } else {
+        world.courier = {x:from.x + (to.x - from.x) * (world.progress / distance),y:from.y + (to.y - from.y) * (world.progress / distance)};
+      }
+    }
+    return world;
+  }
+  function simulate(level, route, seed, startTime, config) {
+    if (typeof startTime === 'object') { config = startTime; startTime = 0; }
+    var world = createSimulation(level, route, seed, startTime, config);
+    var guard = 0;
+    while (world.status === 'running' && guard < 20000) {
+      stepSimulation(world, 1 / 60);
+      guard += 1;
+    }
+    if (world.status === 'running') {
+      world.status = 'failed';
+      world.reason = 'out-of-bounds';
+      world.stars = 0;
+      world.score = 0;
+    }
+    return world;
+  }
+  function dailyLevel(dateKey, dailyConfig) {
+    var daily = dailyConfig || defaultConfig.daily || {};
+    var template = daily.level || {};
+    var key = String(dateKey || '');
+    var prefix = String(daily.seedPrefix || '');
+    var phaseSteps = Math.max(1, Math.floor(numberOr(daily.phaseSteps, 1)));
+    var phaseStep = numberOr(daily.phaseStep, 0);
+    var phaseIndex = 0;
+    for (var i = 0; i < key.length; i += 1) phaseIndex = (phaseIndex * 31 + key.charCodeAt(i)) % phaseSteps;
+    var level = clone(template);
+    level.id = prefix + key;
+    level.name = {zh:(template.name && template.name.zh || '每日线路') + ' · ' + key,en:(template.name && template.name.en || 'Daily Route') + ' · ' + key};
+    level.hazards = level.hazards || [];
+    for (var h = 0; h < level.hazards.length; h += 1) {
+      level.hazards[h].phase = (phaseIndex * phaseStep + numberOr(level.hazards[h].phase, 0)) % 1;
+    }
+    return level;
+  }
+  function stateSignature(world) {
+    if (!world) return '';
+    return JSON.stringify({status:world.status,time:Math.round(world.time * 1000),startTime:Math.round(numberOr(world.startTime, 0) * 1000),index:world.index,stars:world.stars,reason:world.reason,score:world.score,overBudget:!!world.overBudget,hits:world.hits || []});
+  }
+  function bestRoute(levelId) { return levelId || ''; }
+  return {validateLevels:validateLevels,solverRoute:solverRoute,validateRoute:validateRoute,newRun:newRun,createSimulation:createSimulation,stepSimulation:stepSimulation,simulate:simulate,dailyLevel:dailyLevel,hazardState:hazardState,hazardAt:hazardAt,phaseAt:phaseAt,starForRoute:starForRoute,rewardStars:rewardStars,speedFor:speedFor,starThreshold:starThreshold,stateSignature:stateSignature,bestRoute:bestRoute,routeLength:routeLength};
+}());
+window.ThreadlineRules = ThreadlineRules;
+if (typeof module !== 'undefined' && module.exports) module.exports = ThreadlineRules;
+
+
+/* ===== 07-draw.js ===== */
+/* Procedural Canvas drawing primitives and board renderer. */
+var THREADLINE_DRAW = (function () {
+  'use strict';
+  function rect(ctx, x, y, w, h, fill, stroke, radius, lineWidth) {
+    var r = radius || 0;
+    ctx.beginPath();
+    if (r > 0) {
+      r = Math.min(r, w / 2, h / 2);
+      ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+    } else { ctx.rect(x, y, w, h); }
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth || 1; ctx.stroke(); }
+  }
+  function text(ctx, value, x, y, size, color, align, weight) {
+    ctx.font = (weight || '400') + ' ' + (size || 14) + 'px Arial, sans-serif';
+    ctx.fillStyle = color || '#3B3738'; ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle'; ctx.fillText(String(value), x, y);
+  }
+  function line(ctx, x1, y1, x2, y2, color, width, dash) {
+    ctx.beginPath(); ctx.setLineDash(dash || []); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = color; ctx.lineWidth = width || 1; ctx.stroke(); ctx.setLineDash([]);
+  }
+  function circle(ctx, x, y, r, fill, stroke, width) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width || 1; ctx.stroke(); }
+  }
+  function button(ctx, label, x, y, w, h, active, tone) {
+    var fill = active ? (tone || THREADLINE_THEME.red) : THREADLINE_THEME.ink;
+    var fg = active ? THREADLINE_THEME.cream : THREADLINE_THEME.paper;
+    rect(ctx, x, y, w, h, fill, null, 10, 0);
+    text(ctx, label, x + w / 2, y + h / 2, 12, fg, 'center', '700');
+  }
+  function paper(ctx, w, h, time) {
+    ctx.fillStyle = THREADLINE_THEME.paper; ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 0.12;
+    for (var i = 0; i < 7; i += 1) {
+      var y = 70 + i * 72 + Math.sin(time * 0.4 + i) * 2;
+      line(ctx, 16, y, w - 16, y + 3, THREADLINE_THEME.paper2, 1, [2, 5]);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function board(ctx, level, time) {
+    var cols = level.grid.cols;
+    var rows = level.grid.rows;
+    var geometry = THREADLINE_CORE.boardGeometry(cols, rows);
+    rect(ctx, geometry.left - 8, geometry.top - 8, geometry.width + 16, geometry.height + 16, 'rgba(59,55,56,0.08)', THREADLINE_THEME.paper2, 12, 1);
+    for (var y = 0; y < rows; y += 1) for (var x = 0; x < cols; x += 1) {
+      var r = THREADLINE_CORE.cellRect(x, y, cols, rows);
+      var fill = (x + y) % 2 === 0 ? 'rgba(255,248,232,0.30)' : 'rgba(228,201,165,0.22)';
+      rect(ctx, r.x - r.w * 0.39, r.y - r.h * 0.39, r.w * 0.78, r.h * 0.78, fill, null, 4, 0);
+    }
+    var blocked = level.blocked || [];
+    for (var b = 0; b < blocked.length; b += 1) {
+      var br = THREADLINE_CORE.cellRect(blocked[b].x, blocked[b].y, cols, rows);
+      rect(ctx, br.x - br.w * 0.34, br.y - br.h * 0.34, br.w * 0.68, br.h * 0.68, THREADLINE_THEME.ink, null, 4, 0);
+      line(ctx, br.x - br.w * 0.22, br.y - br.h * 0.22, br.x + br.w * 0.22, br.y + br.h * 0.22, THREADLINE_THEME.paper, 2);
+    }
+    var hazards = level.hazards || [];
+    for (var h = 0; h < hazards.length; h += 1) {
+      var hz = hazards[h];
+      var cells = hz.cells || [];
+      for (var c = 0; c < cells.length; c += 1) {
+        var hr = THREADLINE_CORE.cellRect(cells[c].x, cells[c].y, cols, rows);
+        var state = ThreadlineRules.hazardState(hz, time);
+        var alpha = state.open ? 0.28 : 0.95;
+        var color = hz.type === 'fan' ? THREADLINE_THEME.amber : (hz.type === 'bridge' ? THREADLINE_THEME.teal : THREADLINE_THEME.red);
+        ctx.globalAlpha = alpha;
+        rect(ctx, hr.x - hr.w * 0.33, hr.y - hr.h * 0.33, hr.w * 0.66, hr.h * 0.66, color, null, 5, 0);
+        ctx.globalAlpha = 1;
+        if (hz.type === 'fan') {
+          line(ctx, hr.x - hr.w * 0.18, hr.y, hr.x + hr.w * 0.18, hr.y, THREADLINE_THEME.ink, 2);
+          line(ctx, hr.x + hr.w * 0.18, hr.y, hr.x + hr.w * 0.04, hr.y - hr.h * 0.16, THREADLINE_THEME.ink, 2);
+        } else if (hz.type === 'gate') {
+          line(ctx, hr.x - hr.w * 0.26, hr.y - hr.h * 0.22, hr.x + hr.w * 0.26, hr.y + hr.h * 0.22, THREADLINE_THEME.cream, 2);
+        } else {
+          circle(ctx, hr.x, hr.y, Math.min(hr.w, hr.h) * 0.13, null, THREADLINE_THEME.cream, 2);
+        }
+      }
+    }
+    var sr = THREADLINE_CORE.cellRect(level.start.x, level.start.y, cols, rows);
+    var goal = level.target || level.exit;
+    var er = THREADLINE_CORE.cellRect(goal.x, goal.y, cols, rows);
+    circle(ctx, sr.x, sr.y, Math.min(sr.w, sr.h) * 0.28, THREADLINE_THEME.red, THREADLINE_THEME.cream, 2);
+    circle(ctx, er.x, er.y, Math.min(er.w, er.h) * 0.28, THREADLINE_THEME.teal, THREADLINE_THEME.cream, 2);
+    text(ctx, 'S', sr.x, sr.y, 11, THREADLINE_THEME.cream, 'center', '700');
+    text(ctx, 'E', er.x, er.y, 11, THREADLINE_THEME.cream, 'center', '700');
+  }
+  function route(ctx, points, color, alpha, width, cols, rows) {
+    if (!points || points.length < 2) return;
+    var columns = cols || 6;
+    var rowCount = rows || 8;
+    ctx.save(); ctx.globalAlpha = alpha === undefined ? 1 : alpha; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+    for (var i = 0; i < points.length; i += 1) { var p = THREADLINE_CORE.cellRect(points[i].x, points[i].y, columns, rowCount); if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }
+    ctx.strokeStyle = color || THREADLINE_THEME.ink; ctx.lineWidth = width || 6; ctx.stroke(); ctx.restore();
+  }
+  function courier(ctx, point, status, cols, rows) {
+    if (!point) return;
+    var r = THREADLINE_CORE.cellRect(point.x, point.y, cols || 6, rows || 8);
+    circle(ctx, r.x, r.y, 9, status === 'failed' ? THREADLINE_THEME.red : THREADLINE_THEME.cream, THREADLINE_THEME.ink, 2);
+    circle(ctx, r.x, r.y, 3, status === 'failed' ? THREADLINE_THEME.ink : THREADLINE_THEME.red, null, 0);
+  }
+  function particles(ctx, list) {
+    for (var i = 0; i < (list || []).length; i += 1) { var p = list[i]; circle(ctx, p.x, p.y, p.r || 2, p.color || THREADLINE_THEME.amber, null, 0); }
+  }
+  return {rect:rect,text:text,line:line,circle:circle,button:button,paper:paper,board:board,route:route,courier:courier,particles:particles};
+}());
+window.THREADLINE_DRAW = THREADLINE_DRAW;
+
+
+/* ===== 08-ui.js ===== */
+/* Immediate-mode hit regions. Coordinates are design-space units. */
+var THREADLINE_UI = (function () {
+  'use strict';
+  var hits = [];
+  function clear() { hits.length = 0; }
+  function hit(id, x, y, w, h) {
+    var core = window.__THREADLINE_CORE__;
+    if (core && core.config) {
+      var minTap = Math.max(1, Number(core.config.viewport && core.config.viewport.minTapSizePx) || 40);
+      var centerX = Number(x) + Number(w) / 2;
+      var centerY = Number(y) + Number(h) / 2;
+      w = Math.max(Number(w) || 0, minTap);
+      h = Math.max(Number(h) || 0, minTap);
+      x = centerX - w / 2;
+      y = centerY - h / 2;
+    }
+    if (core && typeof core.safeRect === 'function') {
+      var safe = core.safeRect(x, y, w, h);
+      x = safe.x; y = safe.y; w = safe.w; h = safe.h;
+    }
+    var region = {id:id,x:x,y:y,w:w,h:h,clientX:0,clientY:0,clientW:0,clientH:0};
+    if (core && core.layout) {
+      region.clientX = core.layout.stageX + x * core.layout.scale;
+      region.clientY = core.layout.stageY + y * core.layout.scale;
+      region.clientW = w * core.layout.scale;
+      region.clientH = h * core.layout.scale;
+    }
+    hits.push(region);
+  }
+  function pick(x, y) {
+    for (var i = hits.length - 1; i >= 0; i -= 1) { var r = hits[i]; if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r; }
+    return null;
+  }
+  function toast(text, time) { window.__THREADLINE_TOAST__ = {text:text,time:time || 1.2}; }
+  return {hits:hits,clear:clear,hit:hit,pick:pick,toast:toast};
+}());
+window.THREADLINE_UI = THREADLINE_UI;
+
+
+/* ===== 09-app.js ===== */
+/* Threadline scene machine, input, rendering, persistence, and test handle. */
+(function () {
+  'use strict';
+  var C = window.__THREADLINE_CORE__;
+  var I = window.THREADLINE_I18N;
+  var A = window.THREADLINE_ASSETS;
+  var D = window.THREADLINE_DRAW;
+  var U = window.THREADLINE_UI;
+  var R = window.ThreadlineRules;
+  var S = window.THREADLINE_AUDIO;
+  var canvas;
+  var ctx;
+  var APP = {scene:'legal',ready:false,time:0,last:0,paused:false,modal:'legal',agree:false,lang:'en',muted:false,progress:null,version:'1.0.2'};
+  var PLAY = {level:null,levelIndex:0,daily:false,seed:0,route:[],status:'drawing',world:null,pointerDown:false,resultDelay:0,particles:[],trail:[],notice:'',phaseTime:0,undoStack:[],autoPaused:false};
+  var RESULT = {data:null};
+  function tr(key) { return I.tr(key); }
+  function design() { return C.designDimensions(); }
+  function localized(value) { if (!value) return ''; if (typeof value === 'string') return value; return value[I.getLang()] || value[FALLBACK_LANG] || value.en || ''; }
+  function goalOf(level) { return level && (level.target || level.exit); }
+  function levelCount() { return C.config.levels.length; }
+  function levelAt(index) { return C.config.levels[Math.max(0, Math.min(levelCount() - 1, index))]; }
+  function dateKey() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function progress() {
+    if (!APP.progress) APP.progress = C.storageJson('progress', {unlocked:0,stars:{},bestLength:{},runs:0});
+    if (!APP.progress.stars) APP.progress.stars = {};
+    if (!APP.progress.bestLength) APP.progress.bestLength = {};
+    if (typeof APP.progress.unlocked !== 'number') APP.progress.unlocked = 0;
+    if (typeof APP.progress.runs !== 'number') APP.progress.runs = 0;
+    return APP.progress;
+  }
+  function saveProgress() { C.storagePutJson('progress', progress()); }
+  function totalStars() { var p = progress(), total = 0; for (var key in p.stars) if (Object.prototype.hasOwnProperty.call(p.stars, key)) total += p.stars[key]; return total; }
+  function makeSeed(level, daily) {
+    var key = daily ? String(C.config.daily && C.config.daily.seedPrefix || '') + dateKey() : 'level:' + level.id;
+    return C.hashText(key);
+  }
+  function clearTransient() {
+    PLAY.route = [];
+    PLAY.status = 'drawing';
+    PLAY.world = null;
+    PLAY.pointerDown = false;
+    PLAY.resultDelay = 0;
+    PLAY.particles = [];
+    PLAY.trail = [];
+    PLAY.notice = '';
+    PLAY.phaseTime = 0;
+    PLAY.undoStack = [];
+    PLAY.autoPaused = false;
+  }
+  function makeDrawingWorld() {
+    PLAY.world = R.createSimulation(PLAY.level, PLAY.route, PLAY.seed, PLAY.phaseTime, C.config);
+    PLAY.world.status = 'drawing';
+    PLAY.world.courier = {x:PLAY.level.start.x,y:PLAY.level.start.y};
+  }
+  function startLevel(index, daily) {
+    var level = daily ? R.dailyLevel(dateKey(), C.config.daily) : levelAt(index);
+    PLAY.level = level;
+    PLAY.levelIndex = index || 0;
+    PLAY.daily = !!daily;
+    PLAY.seed = makeSeed(level, daily);
+    clearTransient();
+    PLAY.route = [{x:level.start.x,y:level.start.y}];
+    makeDrawingWorld();
+    RESULT.data = null;
+    U.toast(tr('routeReady'), 0.8);
+    APP.scene = 'play';
+    APP.paused = false;
+    APP.last = 0;
+  }
+  function routePointKey(p) { return p.x + ':' + p.y; }
+  function same(a,b) { return a && b && a.x === b.x && a.y === b.y; }
+  function undoLimit() { return Math.max(0, Math.floor(Number(C.config.board && C.config.board.maxUndo) || 0)); }
+  function appendPoint(point) {
+    if (!point || PLAY.status !== 'drawing' || !PLAY.level) return false;
+    var last = PLAY.route[PLAY.route.length - 1];
+    if (same(last, point)) return false;
+    if (Math.abs(last.x - point.x) + Math.abs(last.y - point.y) !== 1) return false;
+    if (PLAY.route.length >= (Number(C.config.route && C.config.route.maxRoutePoints) || 80)) return false;
+    if (undoLimit() > 0) {
+      PLAY.undoStack.push({x:last.x,y:last.y});
+      while (PLAY.undoStack.length > undoLimit()) PLAY.undoStack.shift();
+    }
+    PLAY.route.push({x:point.x,y:point.y});
+    makeDrawingWorld();
+    S.tone(C.config.audio.drawTone, 0.045, 'triangle', 0.018);
+    return true;
+  }
+  function undo() {
+    if (PLAY.status !== 'drawing' || !PLAY.undoStack.length || APP.paused) return false;
+    PLAY.undoStack.pop();
+    PLAY.route.pop();
+    makeDrawingWorld();
+    return true;
+  }
+  function clearRoute() {
+    if (PLAY.status !== 'drawing' || !PLAY.level || APP.paused) return false;
+    PLAY.route = [{x:PLAY.level.start.x,y:PLAY.level.start.y}];
+    PLAY.undoStack = [];
+    makeDrawingWorld();
+    return true;
+  }
+  function release() {
+    if (PLAY.status !== 'drawing' || APP.paused) return false;
+    if (PLAY.route.length < 2) { U.toast(tr('routeEmpty'), 1.0); return false; }
+    var validation = R.validateRoute(PLAY.level, PLAY.route, C.config);
+    if (!validation.ok) { U.toast(tr('routeInvalid'), 1.0); return false; }
+    PLAY.status = 'running';
+    PLAY.world = R.createSimulation(PLAY.level, PLAY.route, PLAY.seed, PLAY.phaseTime, C.config);
+    PLAY.resultDelay = Number(C.config.board && C.config.board.resultDelaySec) || 0.55;
+    S.tone(C.config.audio.releaseTone, 0.16, 'sine', 0.04);
+    return true;
+  }
+  function finish() {
+    if (PLAY.status !== 'clear' && PLAY.status !== 'failed') return;
+    var world = PLAY.world;
+    var stars = world.stars || 0;
+    if (PLAY.daily) stars = R.rewardStars(stars, C.config.daily);
+    var score = world.score || 0;
+    if (PLAY.daily && stars !== (world.stars || 0) && world.status === 'clear') {
+      score = Number(C.config.route && C.config.route.clearBonus) + stars * (Number(C.config.route && C.config.route.pointsPerStar) || 10);
+    }
+    var data = {win:world.status === 'clear',stars:stars,reason:world.reason || '',levelId:PLAY.level.id,length:R.routeLength(PLAY.route),daily:PLAY.daily,par:world.par,budget:world.budget,starBudget:world.starBudget,score:score,phaseStart:world.startTime || 0};
+    if (data.win) {
+      var p = progress();
+      var old = p.stars[data.levelId] || 0;
+      p.stars[data.levelId] = Math.max(old, data.stars);
+      if (PLAY.daily) p.stars.daily = Math.max(p.stars.daily || 0, data.stars);
+      if (!PLAY.daily) p.unlocked = Math.max(p.unlocked, Math.min(levelCount() - 1, PLAY.levelIndex + 1));
+      p.bestLength[data.levelId] = Math.min(p.bestLength[data.levelId] === undefined ? 9999 : p.bestLength[data.levelId], data.length);
+      p.runs += 1;
+      saveProgress();
+    } else {
+      progress().runs += 1;
+      saveProgress();
+    }
+    RESULT.data = data;
+    APP.scene = 'result';
+    PLAY.status = 'done';
+  }
+  function nextLevel() {
+    if (PLAY.daily || PLAY.levelIndex + 1 >= levelCount()) { APP.scene = 'home'; return; }
+    startLevel(PLAY.levelIndex + 1, false);
+  }
+  function restart() { startLevel(PLAY.levelIndex, PLAY.daily); }
+  function goHome() { APP.scene = 'home'; APP.paused = false; PLAY.autoPaused = false; RESULT.data = null; }
+  function toggleLang() { APP.lang = APP.lang === 'en' ? 'zh' : 'en'; I.setLang(APP.lang); C.storageSet('lang', APP.lang); }
+  function toggleMute() { APP.muted = !APP.muted; S.setMuted(APP.muted); C.storageSet('mute', APP.muted ? '1' : '0'); }
+  function makeParticles(x, y, color, count) {
+    var list = [];
+    var random = C.seeded(C.hashText(x + ':' + y + ':' + APP.time));
+    var cap = Number(C.config.anim && C.config.anim.particleCap) || 90;
+    for (var i = 0; i < (count || 10) && list.length < cap; i += 1) list.push({x:x,y:y,vx:(random() - 0.5) * 80,vy:(random() - 0.5) * 80,life:0.6 + random() * 0.4,r:1 + random() * 2,color:color || THREADLINE_THEME.amber});
+    return list;
+  }
+  function control(id, label, x, y, w, h, active, tone) {
+    var r = C.safeRect(x, y, w, h);
+    D.button(ctx, label, r.x, r.y, r.w, r.h, active, tone);
+    U.hit(id, r.x, r.y, r.w, r.h);
+    return r;
+  }
+  function drawLegal() {
+    var size = design();
+    U.clear();
+    D.paper(ctx, size.width, size.height, APP.time);
+    D.text(ctx, tr('legalTitle'), size.width / 2, 130, 22, THREADLINE_THEME.ink, 'center', '700');
+    D.rect(ctx, 34, 172, 334, 184, 'rgba(255,248,232,0.76)', THREADLINE_THEME.paper2, 16, 1);
+    D.text(ctx, tr('legalBody'), 54, 220, 14, THREADLINE_THEME.ink, 'left', '400');
+    D.text(ctx, tr('procedural'), 54, 302, 12, THREADLINE_THEME.teal, 'left', '700');
+    D.text(ctx, tr('noNetwork'), 54, 326, 12, THREADLINE_THEME.red, 'left', '700');
+    control('agree', tr('agree'), 121, 392, 160, 44, true, THREADLINE_THEME.red);
+  }
+  function drawHome() {
+    var size = design();
+    U.clear();
+    D.paper(ctx, size.width, size.height, APP.time);
+    D.text(ctx, tr('title'), size.width / 2, 76, 30, THREADLINE_THEME.ink, 'center', '700');
+    D.text(ctx, tr('subtitle'), size.width / 2, 108, 12, THREADLINE_THEME.red, 'center', '700');
+    D.route(ctx, [{x:0,y:4},{x:1,y:4},{x:1,y:3},{x:2,y:3},{x:3,y:3},{x:4,y:4},{x:5,y:4}], THREADLINE_THEME.ink, 0.25, 5, 6, 8);
+    D.text(ctx, tr('progress'), 34, 164, 11, THREADLINE_THEME.muted, 'left', '700');
+    D.text(ctx, progress().unlocked + ' / ' + levelCount(), 368, 164, 12, THREADLINE_THEME.ink, 'right', '700');
+    D.text(ctx, tr('totalStars'), 34, 190, 11, THREADLINE_THEME.muted, 'left', '700');
+    D.text(ctx, String(totalStars()), 368, 190, 12, THREADLINE_THEME.ink, 'right', '700');
+    control('play', tr('play'), 42, 232, 318, 52, true, THREADLINE_THEME.red);
+    control('daily', tr('daily'), 42, 300, 318, 46, false, THREADLINE_THEME.ink);
+    control('howTo', tr('howTo'), 42, 362, 150, 42, false, THREADLINE_THEME.ink);
+    control('lang', tr('language'), 208, 362, 72, 42, false, THREADLINE_THEME.ink);
+    control('mute', APP.muted ? tr('muted') : tr('mute'), 288, 362, 72, 42, false, THREADLINE_THEME.ink);
+    D.text(ctx, tr('madeOffline'), 201, 500, 11, THREADLINE_THEME.muted, 'center', '400');
+    D.text(ctx, tr('copyright'), 201, 524, 10, THREADLINE_THEME.muted, 'center', '400');
+    if (APP.modal === 'help') {
+      D.rect(ctx, 26, 128, 350, 326, 'rgba(59,55,56,0.96)', null, 18, 0);
+      D.text(ctx, tr('howTo'), 201, 162, 22, THREADLINE_THEME.cream, 'center', '700');
+      D.text(ctx, tr('routeHelp'), 48, 218, 13, THREADLINE_THEME.paper, 'left', '400');
+      D.text(ctx, tr('movingHelp'), 48, 276, 13, THREADLINE_THEME.paper, 'left', '400');
+      control('closeHelp', tr('close'), 125, 382, 152, 42, true, THREADLINE_THEME.red);
+    }
+  }
+  function drawPlay() {
+    var size = design();
+    var bounds = C.safeDesignBounds();
+    var level = PLAY.level;
+    U.clear();
+    D.paper(ctx, size.width, size.height, APP.time);
+    D.text(ctx, tr('level') + ' ' + (PLAY.levelIndex + 1) + ' / ' + levelCount(), 24, bounds.top + 16, 12, THREADLINE_THEME.ink, 'left', '700');
+    D.text(ctx, localized(level.name), 378, bounds.top + 16, 12, THREADLINE_THEME.red, 'right', '700');
+    control('home', '‹', 344, bounds.top - 10, 34, 30, false, THREADLINE_THEME.ink);
+    D.text(ctx, tr('route'), 24, bounds.top + 38, 10, THREADLINE_THEME.muted, 'left', '700');
+    D.text(ctx, String(R.routeLength(PLAY.route)) + ' / ' + level.budget, 378, bounds.top + 38, 10, THREADLINE_THEME.muted, 'right', '700');
+    D.board(ctx, level, PLAY.phaseTime);
+    D.route(ctx, PLAY.route, PLAY.status === 'running' ? THREADLINE_THEME.ink : THREADLINE_THEME.red, 0.95, Number(C.config.board && C.config.board.routeWidthPx) || 7, level.grid.cols, level.grid.rows);
+    if (PLAY.world && PLAY.world.courier) D.courier(ctx, PLAY.world.courier, PLAY.world.status, level.grid.cols, level.grid.rows);
+    var buttonY = bounds.bottom - 38;
+    control('undo', tr('undo'), 24, buttonY, 82, 38, false, THREADLINE_THEME.ink);
+    control('clear', tr('clear'), 114, buttonY, 82, 38, false, THREADLINE_THEME.ink);
+    if (PLAY.status === 'running') control('pause', tr('release'), 208, buttonY, 170, 38, true, THREADLINE_THEME.teal);
+    else control('release', tr('release'), 208, buttonY, 170, 38, true, THREADLINE_THEME.red);
+    D.text(ctx, PLAY.status === 'running' ? tr('releaseHint') : tr('tapToDraw'), 201, bounds.bottom - 14, 10, THREADLINE_THEME.muted, 'center', '400');
+    if (APP.paused) {
+      D.rect(ctx, 80, 270, 242, 72, 'rgba(59,55,56,0.94)', null, 14, 0);
+      D.text(ctx, tr('autoPause'), 201, 292, 12, THREADLINE_THEME.cream, 'center', '700');
+      control('resume', tr('resume'), 139, 310, 124, 28, true, THREADLINE_THEME.red);
+    }
+  }
+  function drawResult() {
+    var size = design();
+    U.clear();
+    D.paper(ctx, size.width, size.height, APP.time);
+    var data = RESULT.data || {win:false,stars:0,reason:'out-of-bounds',length:0,score:0};
+    D.text(ctx, data.win ? tr('clearTitle') : tr('failTitle'), 201, 116, 26, data.win ? THREADLINE_THEME.teal : THREADLINE_THEME.red, 'center', '700');
+    D.text(ctx, data.win ? tr('levelComplete') : tr('levelFailed'), 201, 150, 13, THREADLINE_THEME.ink, 'center', '400');
+    for (var i = 0; i < 3; i += 1) D.circle(ctx, 164 + i * 37, 202, 12, i < data.stars ? THREADLINE_THEME.amber : 'rgba(117,107,97,0.18)', THREADLINE_THEME.ink, 1);
+    D.text(ctx, tr('routeLength') + '  ' + data.length, 201, 244, 12, THREADLINE_THEME.muted, 'center', '400');
+    D.text(ctx, tr('clearBonus') + '  ' + (data.score || 0), 201, 264, 10, THREADLINE_THEME.muted, 'center', '400');
+    if (!data.win) {
+      var reasonKey = data.reason === 'over-budget' ? 'reasonOverBudget' : (data.reason === 'blocked' ? 'reasonBlocked' : 'reasonBounds');
+      D.text(ctx, tr(reasonKey), 201, 288, 11, THREADLINE_THEME.red, 'center', '400');
+    } else if (data.reason === 'over-budget') {
+      D.text(ctx, tr('reasonOverBudget'), 201, 288, 11, THREADLINE_THEME.amber, 'center', '400');
+    }
+    control('retry', tr('retry'), 42, 338, 150, 48, true, THREADLINE_THEME.red);
+    control('resultHome', tr('home'), 210, 338, 150, 48, false, THREADLINE_THEME.ink);
+    if (data.win && !data.daily && PLAY.levelIndex + 1 < levelCount()) control('next', tr('next'), 42, 404, 318, 48, true, THREADLINE_THEME.teal);
+    D.text(ctx, tr('retryHint'), 201, 500, 11, THREADLINE_THEME.muted, 'center', '400');
+  }
+  function draw() {
+    if (APP.scene === 'legal') drawLegal();
+    else if (APP.scene === 'home') drawHome();
+    else if (APP.scene === 'play') drawPlay();
+    else drawResult();
+    if (window.__THREADLINE_TOAST__ && window.__THREADLINE_TOAST__.time > 0) D.text(ctx, window.__THREADLINE_TOAST__.text, 201, 450, 11, THREADLINE_THEME.ink, 'center', '700');
+  }
+  function update(dt) {
+    if (window.__THREADLINE_TOAST__) { window.__THREADLINE_TOAST__.time -= dt; if (window.__THREADLINE_TOAST__.time <= 0) window.__THREADLINE_TOAST__ = null; }
+    if (APP.paused) return;
+    if (APP.scene === 'play' && PLAY.status === 'drawing') {
+      PLAY.phaseTime += dt;
+      if (PLAY.world) PLAY.world.time = PLAY.phaseTime;
+    } else if (APP.scene === 'play' && PLAY.status === 'running' && PLAY.world) {
+      R.stepSimulation(PLAY.world, dt);
+      PLAY.phaseTime = PLAY.world.time;
+      PLAY.trail.push({x:PLAY.world.courier.x,y:PLAY.world.courier.y,t:PLAY.phaseTime});
+      if (PLAY.trail.length > 24) PLAY.trail.shift();
+      if (PLAY.world.status !== 'running') {
+        PLAY.status = PLAY.world.status;
+        PLAY.resultDelay = PLAY.world.status === 'clear' ? (Number(C.config.board && C.config.board.resultDelaySec) || 0.55) : 0.8;
+        if (PLAY.world.status === 'clear') { S.tone(C.config.audio.successTone, 0.3, 'sine', 0.06); PLAY.particles = makeParticles(340, 310, THREADLINE_THEME.teal, 20); }
+        else S.tone(C.config.audio.failTone, 0.2, 'sawtooth', 0.04);
+      }
+    } else if (APP.scene === 'play' && (PLAY.status === 'clear' || PLAY.status === 'failed')) {
+      PLAY.resultDelay -= dt;
+      if (PLAY.resultDelay <= 0) finish();
+    }
+    for (var i = PLAY.particles.length - 1; i >= 0; i -= 1) { var p = PLAY.particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0) PLAY.particles.splice(i, 1); }
+  }
+  function handleDown(clientX, clientY) {
+    var point = C.pointFromClient(clientX, clientY);
+    var region = U.pick(point.x, point.y);
+    if (region) {
+      if (region.id === 'agree') { APP.agree = true; C.storageSet('agreed', '1'); APP.scene = 'home'; S.tone(C.config.audio.clickTone, 0.06, 'sine', 0.03); return; }
+      if (region.id === 'closeHelp') { APP.modal = null; return; }
+      if (region.id === 'howTo') { APP.modal = 'help'; return; }
+      if (region.id === 'lang') { toggleLang(); return; }
+      if (region.id === 'mute') { toggleMute(); return; }
+      if (region.id === 'play') { startLevel(0, false); return; }
+      if (region.id === 'daily') { startLevel(0, true); return; }
+      if (region.id === 'home' || region.id === 'resultHome') { goHome(); return; }
+      if (region.id === 'retry') { restart(); return; }
+      if (region.id === 'next') { nextLevel(); return; }
+      if (region.id === 'release') { release(); return; }
+      if (region.id === 'undo') { undo(); return; }
+      if (region.id === 'clear') { clearRoute(); return; }
+      if (region.id === 'pause') { APP.paused = true; PLAY.autoPaused = false; return; }
+      if (region.id === 'resume') { APP.paused = false; PLAY.autoPaused = false; APP.last = 0; return; }
+    }
+    if (APP.scene === 'play' && PLAY.status === 'drawing' && !APP.paused) {
+      var cell = C.cellAt(point, PLAY.level.grid.cols, PLAY.level.grid.rows, C.config.board && C.config.board.drawSnapPx);
+      if (cell) { PLAY.pointerDown = true; if (PLAY.route.length === 0) PLAY.route.push({x:PLAY.level.start.x,y:PLAY.level.start.y}); appendPoint(cell); }
+    }
+  }
+  function handleMove(clientX, clientY) {
+    if (APP.scene === 'play' && PLAY.status === 'drawing' && PLAY.pointerDown && !APP.paused) {
+      var cell = C.cellAt(C.pointFromClient(clientX, clientY), PLAY.level.grid.cols, PLAY.level.grid.rows, C.config.board && C.config.board.drawSnapPx);
+      appendPoint(cell);
+    }
+  }
+  function handleUp() { PLAY.pointerDown = false; }
+  function onHidden() { APP.paused = true; PLAY.autoPaused = true; }
+  function onVisible() { if (PLAY.autoPaused) { APP.paused = false; PLAY.autoPaused = false; APP.last = 0; } if (APP.scene === 'play') U.toast(tr('autoPause'), 1.0); }
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    if (!APP.last) APP.last = ts;
+    var dt = Math.min(0.05, Math.max(0, (ts - APP.last) / 1000));
+    APP.last = ts;
+    if (!APP.paused) APP.time += dt;
+    if (!APP.ready) return;
+    update(dt);
+    draw();
+  }
+  function forceResult(win) {
+    if (!PLAY.level) return false;
+    if (!PLAY.world) makeDrawingWorld();
+    PLAY.world.status = win ? 'clear' : 'failed';
+    PLAY.world.reason = win ? '' : 'blocked';
+    PLAY.world.stars = win ? R.starForRoute(PLAY.level, PLAY.route, [], C.config).stars : 0;
+    PLAY.world.score = win ? (Number(C.config.route && C.config.route.clearBonus) || 0) + PLAY.world.stars * (Number(C.config.route && C.config.route.pointsPerStar) || 10) : 0;
+    PLAY.status = PLAY.world.status;
+    PLAY.resultDelay = 0;
+    finish();
+    return true;
+  }
+  function boot() {
+    canvas = document.getElementById('stage');
+    C.layout.canvas = canvas;
+    C.layout.ctx = canvas.getContext('2d');
+    ctx = C.layout.ctx;
+    C.resize();
+    APP.lang = C.readLocale();
+    I.setLang(APP.lang);
+    APP.muted = C.readBool('mute', false);
+    S.setMuted(APP.muted);
+    APP.agree = C.readBool('agreed', false);
+    APP.scene = APP.agree ? 'home' : 'legal';
+    APP.progress = progress();
+    A.request();
+    window.addEventListener('resize', C.resize, false);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) onHidden(); else onVisible(); }, false);
+    window.addEventListener('blur', onHidden, false);
+    canvas.addEventListener('pointerdown', function (e) { e.preventDefault(); handleDown(e.clientX, e.clientY); }, false);
+    canvas.addEventListener('pointermove', function (e) { e.preventDefault(); handleMove(e.clientX, e.clientY); }, false);
+    canvas.addEventListener('pointerup', function (e) { e.preventDefault(); handleUp(); }, false);
+    canvas.addEventListener('pointercancel', handleUp, false);
+    window.__THREADLINE__ = {
+      APP: APP,
+      PLAY: PLAY,
+      RESULT: RESULT,
+      api: {
+        validateLevels: function () { return R.validateLevels(C.config.levels, C.config); },
+        solverRoute: function (level, seed) { return R.solverRoute(level, seed); },
+        validateRoute: function (level, route) { return R.validateRoute(level, route, C.config); },
+        simulate: function (level, route, seed, startTime) { return R.simulate(level, route, seed, startTime, C.config); },
+        newRun: function (id, seed) { return R.newRun(id, seed, C.config); },
+        dailyLevel: function (key) { return R.dailyLevel(key, C.config.daily); },
+        hazardState: function (hazard, time) { return R.hazardState(hazard, time); },
+        starForRoute: function (level, route, hits) { return R.starForRoute(level, route, hits || [], C.config); },
+        rewardStars: function (stars) { return R.rewardStars(stars, C.config.daily); },
+        stateSignature: function (world) { return R.stateSignature(world); },
+        startLevel: startLevel,
+        restart: restart,
+        goHome: goHome,
+        appendPoint: appendPoint,
+        setPhaseTime: function (value) { PLAY.phaseTime = Math.max(0, Number(value) || 0); if (PLAY.world) PLAY.world.time = PLAY.phaseTime; },
+        undo: undo,
+        clear: clearRoute,
+        release: release,
+        getState: function () { return {scene:APP.scene,paused:APP.paused,level:PLAY.level,route:PLAY.route,status:PLAY.status,world:PLAY.world,phaseTime:PLAY.phaseTime,undoDepth:PLAY.undoStack.length,result:RESULT.data,progress:progress()}; },
+        forceResult: forceResult,
+        onHidden: onHidden,
+        onVisible: onVisible
+      },
+      hits: U.hits,
+      layout: C.layout,
+      config: C.config,
+      assets: A.state,
+      storage: {get:C.storageGet, set:C.storageSet},
+      onHidden: onHidden,
+      onVisible: onVisible
+    };
+    APP.ready = true;
+    requestAnimationFrame(frame);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, false); else boot();
+}());
+
+})();
+</script>
+</body>
+</html>

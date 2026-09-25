@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#F5E9D2">
+  <meta name="format-detection" content="telephone=no,email=no,address=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="description" content="Looploom - weave a small combination into a living performance.">
+  <title>Looploom</title>
+  <style>
+    html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#F5E9D2;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none;box-sizing:border-box}
+    body{padding:env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)}
+    #stage{display:block;position:fixed;left:0;top:0;touch-action:none;outline:none}
+  </style>
+</head>
+<body>
+  <canvas id="stage" aria-label="Looploom weaving board"></canvas>
+  <script>window.__LOOPLOOM_BUILTIN_CONFIG__ = {
+  "_comment": "Looploom operational parameters. Twelve motifs and eight trait commissions are defaults; board, tray, viewport, audio, and persistence remain runtime-configurable.",
+  "meta": {
+    "gameId": "looploom",
+    "version": "1.0.2",
+    "title": {
+      "zh": "环织机",
+      "en": "Looploom"
+    },
+    "subtitle": {
+      "zh": "把小小的组合织成一场持续表演",
+      "en": "Weave a small combination into a living performance"
+    }
+  },
+  "viewport": {
+    "designWidth": 402,
+    "designHeight": 619,
+    "guardTopPct": 0.05,
+    "guardBottomPct": 0.05,
+    "cornerClearPx": 26,
+    "minTapSizePx": 40,
+    "maxPixelRatio": 3,
+    "adaptiveQuality": {
+      "enabled": true,
+      "sampleFrames": 60,
+      "minFrames": 90,
+      "checkEvery": 30,
+      "slowFrameMs": 22,
+      "steps": [
+        2,
+        1.5
+      ]
+    }
+  },
+  "locale": {
+    "supported": [
+      "en",
+      "zh"
+    ],
+    "fallback": "en",
+    "followSystem": false
+  },
+  "board": {
+    "size": 3,
+    "initialTileLimit": 3,
+    "freeModeTileLimit": 9,
+    "cellSizePx": 78,
+    "gapPx": 6,
+    "leftPx": 84,
+    "topPx": 116,
+    "cellGapPx": 6,
+    "tileRadiusPx": 22
+  },
+  "tray": {
+    "columns": 4,
+    "widthPx": 84,
+    "heightPx": 42,
+    "gapXPx": 6,
+    "gapYPx": 6,
+    "leftPx": 18,
+    "topPx": 374
+  },
+  "motifs": [
+    {
+      "id": "sun-stitch",
+      "name": {
+        "zh": "日照针脚",
+        "en": "Sun Stitch"
+      },
+      "color": "gold",
+      "edge": "round",
+      "motion": "pulse",
+      "tone": 523,
+      "shape": "circle",
+      "rotationStates": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "blue-knot",
+      "name": {
+        "zh": "蓝结",
+        "en": "Blue Knot"
+      },
+      "color": "indigo",
+      "edge": "square",
+      "motion": "drift",
+      "tone": 392,
+      "shape": "square",
+      "rotationStates": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "coral-fold",
+      "name": {
+        "zh": "珊瑚折",
+        "en": "Coral Fold"
+      },
+      "color": "coral",
+      "edge": "zigzag",
+      "motion": "wave",
+      "tone": 587,
+      "shape": "diamond",
+      "rotationStates": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "mint-loop",
+      "name": {
+        "zh": "薄荷环",
+        "en": "Mint Loop"
+      },
+      "color": "mint",
+      "edge": "round",
+      "motion": "orbit",
+      "tone": 440,
+      "shape": "circle",
+      "rotationStates": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "cream-line",
+      "name": {
+        "zh": "奶线",
+        "en": "Cream Line"
+      },
+      "color": "cream",
+      "edge": "straight",
+      "motion": "steady",
+      "tone": 349,
+      "shape": "line",
+      "rotationStates": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "plum-turn",
+      "name": {
+        "zh": "梅色转弯",
+        "en": "Plum Turn"
+      },
+      "color": "plum",
+      "edge": "corner",
+      "motion": "turn",
+      "tone": 494,
+      "shape": "corner",
+      "rotationStates": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "amber-drop",
+      "name": {
+        "zh": "琥珀滴",
+        "en": "Amber Drop"
+      },
+      "color": "amber",
+      "edge": "round",
+      "motion": "fall",
+      "tone": 659,
+      "shape": "drop",
+      "rotationStates": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "teal-bridge",
+      "name": {
+        "zh": "青桥",
+        "en": "Teal Bridge"
+      },
+      "color": "teal",
+      "edge": "bridge",
+      "motion": "sway",
+      "tone": 330,
+      "shape": "bridge",
+      "rotationStates": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "rose-weave",
+      "name": {
+        "zh": "蔷薇织",
+        "en": "Rose Weave"
+      },
+      "color": "rose",
+      "edge": "zigzag",
+      "motion": "bloom",
+      "tone": 554,
+      "shape": "flower",
+      "rotationStates": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "ink-cell",
+      "name": {
+        "zh": "墨格",
+        "en": "Ink Cell"
+      },
+      "color": "ink",
+      "edge": "square",
+      "motion": "step",
+      "tone": 262,
+      "shape": "cell",
+      "rotationStates": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "lime-spark",
+      "name": {
+        "zh": "柠光",
+        "en": "Lime Spark"
+      },
+      "color": "lime",
+      "edge": "star",
+      "motion": "twinkle",
+      "tone": 698,
+      "shape": "star",
+      "rotationStates": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "dusk-arc",
+      "name": {
+        "zh": "暮弧",
+        "en": "Dusk Arc"
+      },
+      "color": "dusk",
+      "edge": "arc",
+      "motion": "sweep",
+      "tone": 311,
+      "shape": "arc",
+      "rotationStates": [
+        0,
+        90,
+        180,
+        270
+      ]
+    }
+  ],
+  "commissions": [
+    {
+      "id": "warm-pulse",
+      "title": {
+        "zh": "暖脉冲",
+        "en": "Warm Pulse"
+      },
+      "targetTraits": {
+        "color": "gold",
+        "motion": "pulse",
+        "edge": "round"
+      },
+      "requiredCount": 3,
+      "rewardText": {
+        "zh": "让圆环保持稳定的节拍。",
+        "en": "Keep the round rhythm steady."
+      }
+    },
+    {
+      "id": "quiet-square",
+      "title": {
+        "zh": "安静方格",
+        "en": "Quiet Square"
+      },
+      "targetTraits": {
+        "color": "indigo",
+        "edge": "square"
+      },
+      "requiredCount": 2,
+      "rewardText": {
+        "zh": "让靛蓝线条保持秩序。",
+        "en": "Keep the indigo lines in order."
+      }
+    },
+    {
+      "id": "coral-wave",
+      "title": {
+        "zh": "珊瑚波",
+        "en": "Coral Wave"
+      },
+      "targetTraits": {
+        "color": "coral",
+        "motion": "wave",
+        "edge": "zigzag"
+      },
+      "requiredCount": 3,
+      "rewardText": {
+        "zh": "让珊瑚色沿边缘流动。",
+        "en": "Let coral travel along the edge."
+      }
+    },
+    {
+      "id": "mint-orbit",
+      "title": {
+        "zh": "薄荷轨道",
+        "en": "Mint Orbit"
+      },
+      "targetTraits": {
+        "color": "mint",
+        "motion": "orbit"
+      },
+      "requiredCount": 2,
+      "rewardText": {
+        "zh": "让薄荷色绕着中心。",
+        "en": "Let mint orbit the center."
+      }
+    },
+    {
+      "id": "deep-turn",
+      "title": {
+        "zh": "深处转弯",
+        "en": "Deep Turn"
+      },
+      "targetTraits": {
+        "color": "plum",
+        "motion": "turn",
+        "tone": 494
+      },
+      "requiredCount": 2,
+      "rewardText": {
+        "zh": "让梅色在转角处发光。",
+        "en": "Let plum glow at the corner."
+      }
+    },
+    {
+      "id": "tide-sway",
+      "title": {
+        "zh": "潮色摇曳",
+        "en": "Tide Sway"
+      },
+      "targetTraits": {
+        "color": "teal",
+        "motion": "sway",
+        "edge": "bridge"
+      },
+      "requiredCount": 3,
+      "rewardText": {
+        "zh": "让青色连接两岸。",
+        "en": "Let teal connect both shores."
+      }
+    },
+    {
+      "id": "soft-bloom",
+      "title": {
+        "zh": "柔软花开",
+        "en": "Soft Bloom"
+      },
+      "targetTraits": {
+        "color": "rose",
+        "motion": "bloom",
+        "edge": "round"
+      },
+      "requiredCount": 2,
+      "rewardText": {
+        "zh": "让蔷薇图案慢慢展开。",
+        "en": "Let the rose pattern open slowly."
+      }
+    },
+    {
+      "id": "night-arc",
+      "title": {
+        "zh": "夜弧",
+        "en": "Night Arc"
+      },
+      "targetTraits": {
+        "color": "dusk",
+        "motion": "sweep",
+        "edge": "arc"
+      },
+      "requiredCount": 2,
+      "rewardText": {
+        "zh": "让暮色沿着弧线走完一圈。",
+        "en": "Let dusk complete one arc."
+      }
+    }
+  ],
+  "audio": {
+    "enabled": true,
+    "masterVolume": 0.22,
+    "baseTone": 330,
+    "crossfadeSec": 0.25,
+    "clickTone": 520,
+    "discoveryTone": 660,
+    "traitVolumes": {
+      "color": 0.18,
+      "edge": 0.2,
+      "motion": 0.2,
+      "tone": 0.24
+    }
+  },
+  "anim": {
+    "tilePopSec": 0.2,
+    "patternPulseSec": 0.8,
+    "particleCap": 120
+  },
+  "storage": {
+    "prefix": "looploom_",
+    "keys": {
+      "lang": "lang",
+      "agreed": "agreed",
+      "mute": "mute",
+      "progress": "progress"
+    },
+    "maxValueBytes": 262144
+  },
+  "palette": [
+    "#F5E9D2",
+    "#E7CDA9",
+    "#2C2940",
+    "#6A6680",
+    "#D55E52",
+    "#4F9C91",
+    "#D9A441",
+    "#FFF8E8",
+    "#A7D4C2",
+    "#B55E77",
+    "#7FB34A",
+    "#57506D"
+  ]
+};
+(function(){
+"use strict";
+/* ===== 01-core.js ===== */
+/* Looploom host contract, configuration, safe layout, storage, and math. */
+var LOOPLOOM_BUILTIN_CONFIG = window.__LOOPLOOM_BUILTIN_CONFIG__ || {};
+var LOOPLOOM_CONFIG;
+(function () {
+  'use strict';
+
+  function isObject(value) {
+    return value !== null && typeof value === 'object' && !Object.prototype.toString.call(value).match(/^\[object (Array|Function)\]$/);
+  }
+  function has(object, key) {
+    return Object.prototype.hasOwnProperty.call(object, key);
+  }
+  function cloneValue(value) {
+    var copy;
+    var i;
+    if (Object.prototype.toString.call(value) === '[object Array]') {
+      copy = [];
+      for (i = 0; i < value.length; i += 1) copy[i] = cloneValue(value[i]);
+      return copy;
+    }
+    if (isObject(value)) {
+      copy = {};
+      for (i in value) if (has(value, i)) copy[i] = cloneValue(value[i]);
+      return copy;
+    }
+    return value;
+  }
+  function mergeDefaults(target, defaults) {
+    var key;
+    if (!isObject(target) || !isObject(defaults)) return target;
+    for (key in defaults) {
+      if (!has(defaults, key)) continue;
+      if (!has(target, key) || target[key] === undefined) target[key] = cloneValue(defaults[key]);
+      else if (isObject(target[key]) && isObject(defaults[key])) mergeDefaults(target[key], defaults[key]);
+    }
+    return target;
+  }
+  function getPath(object, path, fallback) {
+    var parts = String(path || '').split('.');
+    var value = object;
+    var i;
+    for (i = 0; i < parts.length; i += 1) {
+      if (value === null || value === undefined) return fallback;
+      value = value[parts[i]];
+    }
+    return value === undefined ? fallback : value;
+  }
+  function setPath(object, path, value) {
+    var parts = String(path || '').split('.');
+    var target = object;
+    var i;
+    if (!parts.length) return value;
+    for (i = 0; i < parts.length - 1; i += 1) {
+      if (!target[parts[i]] || typeof target[parts[i]] !== 'object') target[parts[i]] = {};
+      target = target[parts[i]];
+    }
+    target[parts[parts.length - 1]] = value;
+    return value;
+  }
+
+  var config = isObject(window.gameConfig) ? window.gameConfig : {};
+  mergeDefaults(config, LOOPLOOM_BUILTIN_CONFIG);
+  try { delete window.__LOOPLOOM_BUILTIN_CONFIG__; } catch (_) {}
+  if (typeof config.get !== 'function') config.get = function (path, fallback) { return getPath(config, path, fallback); };
+  if (typeof config.set !== 'function') config.set = function (path, value) { return setPath(config, path, value); };
+  if (!config.source) config.source = 'builtin';
+  LOOPLOOM_CONFIG = config;
+  window.gameConfig = config;
+  var prefix = (config.storage && config.storage.prefix) || 'looploom_';
+
+  function clamp(value, low, high) {
+    return value < low ? low : (value > high ? high : value);
+  }
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  function hashText(text) {
+    var hash = 2166136261;
+    var value = String(text || '');
+    var i;
+    for (i = 0; i < value.length; i += 1) {
+      hash ^= value.charCodeAt(i);
+      hash += (hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24);
+    }
+    return hash >>> 0;
+  }
+
+  function seeded(seed) {
+    var value = (seed >>> 0) || 1;
+    return function () {
+      value += 0x6D2B79F5;
+      var t = value;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function safeInset(value) {
+    var number = Number(value);
+    return isFinite(number) && number > 0 ? number : 0;
+  }
+  function bridgeSafeArea() {
+    var result = {top: 0, right: 0, bottom: 0, left: 0, known: false};
+    try {
+      if (window.bridge && window.bridge.viewport && typeof window.bridge.viewport.getSafeArea === 'function') {
+        var value = window.bridge.viewport.getSafeArea();
+        if (isObject(value)) {
+          if (isObject(value.safeArea) && !value.top && !value.bottom) value = value.safeArea;
+          result.top = safeInset(value.top);
+          result.right = safeInset(value.right);
+          result.bottom = safeInset(value.bottom);
+          result.left = safeInset(value.left);
+          result.known = true;
+        }
+      }
+    } catch (_) {}
+    return result;
+  }
+  function cssEnvInsets() {
+    var result = {top: 0, right: 0, bottom: 0, left: 0};
+    var probe = null;
+    try {
+      if (!document || !document.body || typeof window.getComputedStyle !== 'function') return result;
+      probe = document.createElement('div');
+      probe.id = 'looploom-safe-area-probe';
+      probe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;' +
+        'padding-top:env(safe-area-inset-top,0px);padding-right:env(safe-area-inset-right,0px);' +
+        'padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);';
+      document.body.appendChild(probe);
+      var style = window.getComputedStyle(probe);
+      result.top = safeInset(parseFloat(style.paddingTop));
+      result.right = safeInset(parseFloat(style.paddingRight));
+      result.bottom = safeInset(parseFloat(style.paddingBottom));
+      result.left = safeInset(parseFloat(style.paddingLeft));
+    } catch (_) {}
+    if (probe && probe.parentNode) {
+      try { probe.parentNode.removeChild(probe); } catch (_) {}
+    }
+    return result;
+  }
+  function safeArea() {
+    var bridge = bridgeSafeArea();
+    var css = bridge.known ? {top: 0, right: 0, bottom: 0, left: 0} : cssEnvInsets();
+    return {
+      top: bridge.known ? bridge.top : css.top,
+      right: bridge.known ? bridge.right : css.right,
+      bottom: bridge.known ? bridge.bottom : css.bottom,
+      left: bridge.known ? bridge.left : css.left,
+      source: bridge.known ? 'bridge' : 'css'
+    };
+  }
+  function fittedInsets(value, width, height) {
+    var horizontal = value.left + value.right;
+    var vertical = value.top + value.bottom;
+    var factor;
+    var result = {top: value.top, right: value.right, bottom: value.bottom, left: value.left, source: value.source};
+    if (horizontal > width - 1) {
+      factor = (width - 1) / horizontal;
+      result.left *= factor;
+      result.right *= factor;
+    }
+    if (vertical > height - 1) {
+      factor = (height - 1) / vertical;
+      result.top *= factor;
+      result.bottom *= factor;
+    }
+    return result;
+  }
+
+  function storageName(key) {
+    var storage = config.storage || {};
+    var keys = storage.keys || {};
+    return (storage.prefix || prefix) + (keys[key] || key);
+  }
+
+  function storageGet(key) {
+    var full = storageName(key);
+    try {
+      if (window.bridge && window.bridge.storage) {
+        if (typeof window.bridge.storage.getItem === 'function') return window.bridge.storage.getItem(full);
+        if (typeof window.bridge.storage.get === 'function') return window.bridge.storage.get(full);
+      }
+    } catch (_) {}
+    try { return window.localStorage.getItem(full); } catch (_) { return null; }
+  }
+
+  function storageSet(key, value) {
+    var full = storageName(key);
+    var text = String(value);
+    var limit = Number(config.storage && config.storage.maxValueBytes) || 262144;
+    try {
+      if (text.length > limit) return false;
+      if (window.bridge && window.bridge.storage) {
+        if (typeof window.bridge.storage.setItem === 'function') {
+          window.bridge.storage.setItem(full, text);
+          return true;
+        }
+        if (typeof window.bridge.storage.set === 'function') {
+          window.bridge.storage.set(full, text);
+          return true;
+        }
+      }
+    } catch (_) {}
+    try { window.localStorage.setItem(full, text); return true; } catch (_) { return false; }
+  }
+
+  function storageJson(key, fallback) {
+    var raw = storageGet(key);
+    if (raw === null || raw === undefined || raw === '') return fallback;
+    if (typeof raw === 'object') return raw;
+    try { return JSON.parse(raw); } catch (_) { return fallback; }
+  }
+
+  function storagePutJson(key, value) { return storageSet(key, JSON.stringify(value)); }
+
+  function designDimensions() {
+    return {
+      width: Number(config.viewport && config.viewport.designWidth) || 402,
+      height: Number(config.viewport && config.viewport.designHeight) || 619
+    };
+  }
+
+  var layout = {
+    canvas: null,
+    ctx: null,
+    stageX: 0,
+    stageY: 0,
+    stageWidth: 402,
+    stageHeight: 619,
+    scale: 1,
+    width: 402,
+    height: 619,
+    dpr: 1,
+    safe: {top: 0, right: 0, bottom: 0, left: 0, source: 'css'},
+    safeSource: 'css'
+  };
+
+  function resize() {
+    var canvas = layout.canvas;
+    if (!canvas) return;
+    var width = Math.max(1, Number(window.innerWidth) || 402);
+    var height = Math.max(1, Number(window.innerHeight) || 619);
+    var dpr = Math.max(1, Math.min(Number(config.viewport && config.viewport.maxPixelRatio) || 3, Number(window.devicePixelRatio) || 1));
+    var dimensions = designDimensions();
+    var safe = fittedInsets(safeArea(), width, height);
+    var availableWidth = Math.max(1, width - safe.left - safe.right);
+    var availableHeight = Math.max(1, height - safe.top - safe.bottom);
+    var scale = Math.min(availableWidth / dimensions.width, availableHeight / dimensions.height);
+    var stageWidth = dimensions.width * scale;
+    var stageHeight = dimensions.height * scale;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
+    layout.stageX = safe.left + (availableWidth - stageWidth) / 2;
+    layout.stageY = safe.top + (availableHeight - stageHeight) / 2;
+    layout.stageWidth = stageWidth;
+    layout.stageHeight = stageHeight;
+    layout.scale = scale;
+    layout.dpr = dpr;
+    layout.width = width;
+    layout.height = height;
+    layout.safe = safe;
+    layout.safeSource = safe.source;
+    if (layout.ctx && typeof layout.ctx.setTransform === 'function') {
+      layout.ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * layout.stageX, dpr * layout.stageY);
+    }
+  }
+
+  function pointFromClient(clientX, clientY) {
+    var rect = layout.canvas.getBoundingClientRect();
+    return {
+      x: (clientX - rect.left - layout.stageX) / layout.scale,
+      y: (clientY - rect.top - layout.stageY) / layout.scale
+    };
+  }
+
+  function boardGeometry(cols, rows) {
+    var board = config.board || {};
+    var tray = config.tray || {};
+    var dimensions = designDimensions();
+    var rawColumns = Number(cols);
+    var rawRows = Number(rows);
+    var columns = isFinite(rawColumns) && rawColumns > 0 ? Math.floor(rawColumns) : Math.max(1, Math.floor(Number(board.size) || 3));
+    var rowsCount = isFinite(rawRows) && rawRows > 0 ? Math.floor(rawRows) : columns;
+    var gapValue = Number(board.gapPx);
+    if (!isFinite(gapValue)) gapValue = Number(board.cellGapPx);
+    if (!isFinite(gapValue)) gapValue = 6;
+    var gap = Math.max(0, gapValue);
+    var configuredCell = Number(board.cellSizePx);
+    if (!isFinite(configuredCell) || configuredCell < 1) configuredCell = 78;
+    var left = Number(board.leftPx);
+    var top = Number(board.topPx);
+    if (!isFinite(left)) left = 16;
+    if (!isFinite(top)) top = 116;
+    var safe = safeDesignBounds();
+    var trayTop = Number(tray.topPx);
+    if (!isFinite(trayTop)) trayTop = 374;
+    top = Math.max(top, safe.top + 26);
+    var widthCell = (dimensions.width - 48 - Math.max(0, columns - 1) * gap) / columns;
+    var heightCell = (trayTop - 8 - top - Math.max(0, rowsCount - 1) * gap) / rowsCount;
+    var cell = Math.max(1, Math.min(configuredCell, widthCell, heightCell));
+    var width = columns * cell + Math.max(0, columns - 1) * gap;
+    var height = rowsCount * cell + Math.max(0, rowsCount - 1) * gap;
+    if (left < 16 || left + width > dimensions.width - 16) left = (dimensions.width - width) / 2;
+    left = clamp(left, 16, Math.max(16, dimensions.width - width - 16));
+    if (top + height > trayTop - 4) top = Math.max(safe.top + 26, trayTop - 4 - height);
+    return {left: left, top: top, width: width, height: height, cell: cell, gap: gap, cols: columns, rows: rowsCount};
+  }
+
+  function cellAt(point, cols, rows) {
+    if (!point) return null;
+    var geometry = boardGeometry(cols, rows);
+    var x = Math.floor((point.x - geometry.left + geometry.gap) / (geometry.cell + geometry.gap));
+    var y = Math.floor((point.y - geometry.top + geometry.gap) / (geometry.cell + geometry.gap));
+    if (x < 0 || y < 0 || x >= geometry.cols || y >= geometry.rows) return null;
+    if (point.x < geometry.left || point.y < geometry.top || point.x > geometry.left + geometry.width || point.y > geometry.top + geometry.height) return null;
+    return {x: x, y: y};
+  }
+
+  function cellRect(x, y, cols, rows) {
+    var geometry = boardGeometry(cols, rows);
+    return {
+      x: geometry.left + (geometry.cell + geometry.gap) * x + geometry.cell / 2,
+      y: geometry.top + (geometry.cell + geometry.gap) * y + geometry.cell / 2,
+      w: geometry.cell,
+      h: geometry.cell
+    };
+  }
+
+  function safeDesignBounds() {
+    var dimensions = designDimensions();
+    var scale = layout.scale || 1;
+    var safe = layout.safe || {top: 0, right: 0, bottom: 0, left: 0};
+    var topInset = clamp((Number(safe.top) - layout.stageY) / scale, 0, dimensions.height);
+    var stageRight = layout.stageX + dimensions.width * scale;
+    var stageBottom = layout.stageY + dimensions.height * scale;
+    var rightInset = clamp((stageRight - (layout.width - Number(safe.right))) / scale, 0, dimensions.width);
+    var bottomInset = clamp((stageBottom - (layout.height - Number(safe.bottom))) / scale, 0, dimensions.height);
+    var leftInset = clamp((Number(safe.left) - layout.stageX) / scale, 0, dimensions.width);
+    var guardTop = dimensions.height * (Number(config.viewport && config.viewport.guardTopPct) || 0.05);
+    var guardBottom = dimensions.height * (Number(config.viewport && config.viewport.guardBottomPct) || 0.05);
+    var corner = Number(config.viewport && config.viewport.cornerClearPx) || 0;
+    var base = 16;
+    var contentTop = Math.min(dimensions.height - 1, guardTop + topInset);
+    var contentBottom = Math.max(contentTop, dimensions.height - guardBottom - bottomInset);
+    var contentLeft = Math.min(dimensions.width - 1, Math.max(base + leftInset, corner / 2));
+    var contentRight = Math.max(contentLeft, dimensions.width - Math.max(base + rightInset, corner / 2));
+    return {left: contentLeft, top: contentTop, right: contentRight, bottom: contentBottom};
+  }
+
+  function readLocale() {
+    var stored = storageGet('lang');
+    if (stored === 'zh' || stored === 'en') return stored;
+    return (config.locale && config.locale.fallback) || 'en';
+  }
+
+  function readBool(key, fallback) {
+    var value = storageGet(key);
+    return value === null || value === undefined ? fallback : value === '1' || value === 'true';
+  }
+
+  window.__LOOPLOOM_CORE__ = {
+    config: config,
+    clamp: clamp,
+    lerp: lerp,
+    hashText: hashText,
+    seeded: seeded,
+    safeArea: safeArea,
+    storageGet: storageGet,
+    storageSet: storageSet,
+    storageJson: storageJson,
+    storagePutJson: storagePutJson,
+    layout: layout,
+    resize: resize,
+    designDimensions: designDimensions,
+    pointFromClient: pointFromClient,
+    boardGeometry: boardGeometry,
+    cellAt: cellAt,
+    cellRect: cellRect,
+    safeDesignBounds: safeDesignBounds,
+    readLocale: readLocale,
+    readBool: readBool,
+    prefix: prefix
+  };
+}());
+window.LOOPLOOM_CONFIG = LOOPLOOM_CONFIG;
+window.LOOPLOOM_CORE = window.__LOOPLOOM_CORE__;
+
+
+/* ===== 02-i18n.js ===== */
+/* Looploom bilingual dictionary. English is the source and fallback locale. */
+var FALLBACK_LANG = 'en';
+var LOOPLOOM_I18N = (function () {
+  'use strict';
+  var DICT = {
+    title: {en: 'Looploom', zh: '环织机'},
+    subtitle: {en: 'Weave a small combination into a living performance', zh: '把小小的组合织成一场持续表演'},
+    agree: {en: 'AGREE', zh: '同意'},
+    legalTitle: {en: 'A small weaving contract', zh: '一份小小的织机约定'},
+    legalBody: {en: 'Place a motif. Turn it. Hear the pattern.', zh: '放置织片，转动，听见图案。'},
+    continue: {en: 'CONTINUE', zh: '继续'},
+    newPattern: {en: 'NEW PATTERN', zh: '新图案'},
+    freeWeave: {en: 'FREE WEAVE', zh: '自由编织'},
+    patterns: {en: 'PATTERNS', zh: '图案'},
+    discovered: {en: 'DISCOVERED', zh: '已发现'},
+    language: {en: '中文', zh: 'English'},
+    mute: {en: 'SOUND ON', zh: '声音开启'},
+    muted: {en: 'SOUND OFF', zh: '声音关闭'},
+    howTo: {en: 'HOW TO PLAY', zh: '玩法'},
+    close: {en: 'CLOSE', zh: '关闭'},
+    place: {en: 'PLACE', zh: '放置'},
+    rotate: {en: 'ROTATE', zh: '旋转'},
+    remove: {en: 'REMOVE', zh: '移除'},
+    back: {en: 'BACK', zh: '返回'},
+    home: {en: 'HOME', zh: '首页'},
+    next: {en: 'NEXT PATTERN', zh: '下一图案'},
+    free: {en: 'FREE', zh: '自由'},
+    complete: {en: 'PATTERN FOUND', zh: '发现新图案'},
+    newIdea: {en: 'A new idea is waiting in the tray.', zh: '托盘里有一个新想法。'},
+    dragTile: {en: 'Tap a motif, then tap a board square.', zh: '点击织片，再点击织板格子。'},
+    tapTile: {en: 'Tap a placed motif to rotate it.', zh: '点击已放置的织片进行旋转。'},
+    reset: {en: 'RESET', zh: '重置'},
+    pause: {en: 'PAUSE', zh: '暂停'},
+    resume: {en: 'RESUME', zh: '继续'},
+    noNetwork: {en: 'No network required', zh: '无需联网'},
+    procedural: {en: 'Procedural art and sound', zh: '程序化美术与声音'},
+    quiet: {en: 'Make something that sounds like you.', zh: '做出一点像你的声音。'},
+    pattern: {en: 'PATTERN', zh: '图案'},
+    traits: {en: 'TRAITS', zh: '特质'},
+    harmony: {en: 'HARMONY', zh: '和谐'},
+    motion: {en: 'MOTION', zh: '运动'},
+    color: {en: 'COLOR', zh: '颜色'},
+    edge: {en: 'EDGE', zh: '边缘'},
+    tone: {en: 'TONE', zh: '音调'},
+    noFail: {en: 'Nothing here can go wrong.', zh: '这里没有什么会出错。'},
+    story: {en: 'A pattern is a small performance.', zh: '图案是一场小型表演。'},
+    chapter: {en: 'CHAPTER', zh: '章节'},
+    freeMode: {en: 'FREE MODE', zh: '自由模式'},
+    target: {en: 'TARGET', zh: '目标'},
+    placed: {en: 'PLACED', zh: '已放置'},
+    selected: {en: 'SELECTED', zh: '已选择'},
+    chooseMotif: {en: 'Choose a motif from the tray.', zh: '从托盘中选择一枚织片。'},
+    commissionHint: {en: 'Cover the requested traits, then keep exploring.', zh: '满足委托特质后继续探索。'},
+    freeHint: {en: 'Free Weave has no score, timer, or forced ending.', zh: '自由编织没有分数、计时或强制结束。'},
+    autoPause: {en: 'PAUSED IN BACKGROUND', zh: '已在后台暂停'},
+    patternProgress: {en: 'PATTERN PROGRESS', zh: '图案进度'},
+    discoveredCount: {en: 'DISCOVERED COMBINATIONS', zh: '已发现组合'},
+    legalNote: {en: 'A quiet offline toy for your own pattern.', zh: '一个安静的离线织机玩具。'},
+    chapterOne: {en: 'Warm Pulse', zh: '暖脉冲'},
+    chapterTwo: {en: 'Quiet Square', zh: '安静方格'},
+    chapterThree: {en: 'Coral Wave', zh: '珊瑚波'},
+    chapterFour: {en: 'Mint Orbit', zh: '薄荷轨道'},
+    chapterFive: {en: 'Deep Turn', zh: '深处转弯'},
+    chapterSix: {en: 'Tide Sway', zh: '潮色摇曳'},
+    chapterSeven: {en: 'Soft Bloom', zh: '柔软花开'},
+    chapterEight: {en: 'Night Arc', zh: '夜弧'},
+    sunStitch: {en: 'Sun Stitch', zh: '日照针脚'},
+    blueKnot: {en: 'Blue Knot', zh: '蓝结'},
+    coralFold: {en: 'Coral Fold', zh: '珊瑚折'},
+    mintLoop: {en: 'Mint Loop', zh: '薄荷环'},
+    creamLine: {en: 'Cream Line', zh: '奶线'},
+    plumTurn: {en: 'Plum Turn', zh: '梅色转弯'},
+    amberDrop: {en: 'Amber Drop', zh: '琥珀滴'},
+    tealBridge: {en: 'Teal Bridge', zh: '青桥'},
+    roseWeave: {en: 'Rose Weave', zh: '蔷薇织'},
+    inkCell: {en: 'Ink Cell', zh: '墨格'},
+    limeSpark: {en: 'Lime Spark', zh: '柠光'},
+    duskArc: {en: 'Dusk Arc', zh: '暮弧'},
+    warmReward: {en: 'Keep the round rhythm steady.', zh: '让圆环保持稳定的节拍。'},
+    quietReward: {en: 'Keep the indigo lines in order.', zh: '让靛蓝线条保持秩序。'},
+    coralReward: {en: 'Let coral travel along the edge.', zh: '让珊瑚色沿边缘流动。'},
+    mintReward: {en: 'Let mint orbit the center.', zh: '让薄荷色绕着中心。'},
+    deepReward: {en: 'Let plum glow at the corner.', zh: '让梅色在转角处发光。'},
+    tideReward: {en: 'Let teal connect both shores.', zh: '让青色连接两岸。'},
+    roseReward: {en: 'Let the rose pattern open slowly.', zh: '让蔷薇图案慢慢展开。'},
+    nightReward: {en: 'Let dusk complete one arc.', zh: '让暮色沿着弧线走完一圈。'},
+    original: {en: 'Original offline game', zh: '原创离线游戏'},
+    privacy: {en: 'PRIVACY', zh: '隐私'},
+    tapToContinue: {en: 'Tap to continue', zh: '点击继续'},
+    freeModeShort: {en: 'FREE', zh: '自由'},
+    commission: {en: 'COMMISSION', zh: '委托'},
+    rotateHint: {en: 'Rotation is part of the pattern.', zh: '旋转也是图案的一部分。'},
+    noSelection: {en: 'Select a motif first.', zh: '请先选择一枚织片。'},
+    placedFeedback: {en: 'Motif placed. Listen for the new thread.', zh: '织片已放置，听听新的线条。'},
+    rotateFeedback: {en: 'Motif turned. The pattern changed.', zh: '织片已旋转，图案发生变化。'},
+    resetFeedback: {en: 'The board is clear; discoveries remain.', zh: '织板已清空，发现记录保留。'},
+    restartCommission: {en: 'RESTART COMMISSION', zh: '重启委托'},
+    discoveryFeedback: {en: 'A new pattern is alive.', zh: '新的图案已经苏醒。'}
+  };
+  var lang = FALLBACK_LANG;
+
+  function setLang(value) {
+    if (value === 'zh' || value === 'en') lang = value;
+  }
+
+  function tr(key) {
+    var item = DICT[key];
+    if (!item) return key;
+    return item[lang] || item[FALLBACK_LANG] || key;
+  }
+
+  return {DICT: DICT, setLang: setLang, tr: tr, getLang: function () { return lang; }};
+}());
+window.LOOPLOOM_I18N = LOOPLOOM_I18N;
+
+
+/* ===== 03-assets.js ===== */
+/* Optional platform asset bridge with procedural local fallback. */
+var LOOPLOOM_ASSETS = (function () {
+  'use strict';
+  var ids = ['icon', 'poster', 'grain', 'loom_board', 'motif_set', 'thread_fx', 'pattern_fx', 'discovery_fx', 'sfx_place', 'sfx_rotate', 'sfx_discover'];
+  var state = {host: false, requested: [], resolved: {}, calls: []};
+
+  function request() {
+    state.requested = ids.slice();
+    state.calls = [];
+    state.resolved = {};
+    var i;
+    if (window.lib && typeof window.lib.getAsset === 'function') {
+      state.host = true;
+      for (i = 0; i < ids.length; i += 1) {
+        (function (id) {
+          try {
+            var value = window.lib.getAsset(id);
+            state.calls.push(id);
+            if (value && typeof value.then === 'function') {
+              value.then(function () { state.resolved[id] = 'host'; }, function () { state.resolved[id] = 'local'; });
+            } else {
+              state.resolved[id] = value ? 'host' : 'local';
+            }
+          } catch (_) {
+            state.calls.push(id);
+            state.resolved[id] = 'local';
+          }
+        }(ids[i]));
+      }
+    }
+    for (i = 0; i < ids.length; i += 1) {
+      if (!state.resolved[ids[i]]) {
+        state.resolved[ids[i]] = ids[i] === 'icon' || ids[i] === 'poster' || ids[i] === 'grain' ? 'local' : 'procedural';
+      }
+    }
+    return state;
+  }
+
+  return {ids: ids, request: request, state: state};
+}());
+window.LOOPLOOM_ASSETS = LOOPLOOM_ASSETS;
+
+
+/* ===== 04-theme.js ===== */
+/* Looploom palette. */
+var LOOPLOOM_THEME = (function () {
+  'use strict';
+  var palette = LOOPLOOM_CONFIG.palette || ['#F5E9D2', '#E7CDA9', '#2C2940', '#6A6680', '#D55E52', '#4F9C91', '#D9A441', '#FFF8E8', '#A7D4C2', '#B55E77', '#7FB34A', '#57506D'];
+  function color(index) { return palette[index % palette.length]; }
+  return {
+    palette: palette,
+    color: color,
+    paper: color(0),
+    paper2: color(1),
+    ink: color(2),
+    muted: color(3),
+    coral: color(4),
+    teal: color(5),
+    amber: color(6),
+    cream: color(7),
+    mint: color(8),
+    rose: color(9),
+    lime: color(10),
+    dusk: color(11)
+  };
+}());
+window.LOOPLOOM_THEME = LOOPLOOM_THEME;
+
+
+/* ===== 05-audio.js ===== */
+/* Tiny Web Audio synth for motif edits and pattern loops. */
+var LOOPLOOM_AUDIO = (function () {
+  'use strict';
+  var ctx = null;
+  var masterGain = null;
+  var muted = false;
+
+  function currentAudioConfig() {
+    var config = window.gameConfig;
+    if (!config || typeof config !== 'object') config = LOOPLOOM_CONFIG;
+    return config && config.audio && typeof config.audio === 'object' ? config.audio : {};
+  }
+
+  function audioEnabled() {
+    return currentAudioConfig().enabled !== false;
+  }
+
+  function currentMasterVolume() {
+    var volume = Number(currentAudioConfig().masterVolume);
+    return isFinite(volume) ? volume : 0.22;
+  }
+
+  function syncMasterGain() {
+    if (!masterGain) return false;
+    try {
+      masterGain.gain.value = currentMasterVolume();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function ensureMasterGain(audio) {
+    if (masterGain) return true;
+    try {
+      var gain = audio.createGain();
+      if (!gain || !gain.gain || typeof gain.connect !== 'function') return false;
+      gain.gain.value = currentMasterVolume();
+      gain.connect(audio.destination);
+      masterGain = gain;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function ensure() {
+    if (!audioEnabled()) return null;
+    if (ctx) {
+      ensureMasterGain(ctx);
+      return masterGain ? ctx : null;
+    }
+    try {
+      var AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtor) {
+        ctx = new AudioCtor();
+        ensureMasterGain(ctx);
+      }
+    } catch (_) {
+      ctx = null;
+    }
+    return ctx && masterGain ? ctx : null;
+  }
+
+  function tone(frequency, duration, type, volume) {
+    if (muted || !audioEnabled()) return false;
+    var audio = ensure();
+    if (!audio || !masterGain || !syncMasterGain()) return false;
+    try {
+      if (audio.state === 'suspended' && typeof audio.resume === 'function') audio.resume();
+      var now = audio.currentTime;
+      var oscillator = audio.createOscillator();
+      var gain = audio.createGain();
+      var length = Number(duration) || 0.15;
+      var level = Number(volume) || 0.035;
+      oscillator.type = type || 'sine';
+      oscillator.frequency.setValueAtTime(Number(frequency) || 440, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, level), now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
+      oscillator.connect(gain);
+      gain.connect(masterGain);
+      oscillator.start(now);
+      oscillator.stop(now + length + 0.02);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function setMuted(value) { muted = !!value; }
+
+  function isMuted() { return muted; }
+
+  function suspend() {
+    if (ctx && typeof ctx.suspend === 'function') {
+      try { ctx.suspend(); } catch (_) {}
+    }
+  }
+
+  function resume() {
+    if (ctx && typeof ctx.resume === 'function') {
+      syncMasterGain();
+      try { ctx.resume(); } catch (_) {}
+    }
+  }
+
+  return {tone: tone, setMuted: setMuted, isMuted: isMuted, ensure: ensure, suspend: suspend, resume: resume};
+}());
+window.LOOPLOOM_AUDIO = LOOPLOOM_AUDIO;
+
+
+/* ===== 06-loom.js ===== */
+/* Looploom deterministic textile rules. */
+var LOOPLOOM_RULES_FALLBACK_CONFIG = (typeof window !== 'undefined' && window.gameConfig) ||
+  (typeof window !== 'undefined' && window.__LOOPLOOM_BUILTIN_CONFIG__) || {};
+var LooploomRules = (function () {
+  'use strict';
+
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  function has(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
+  function asArray(value) { return Object.prototype.toString.call(value) === '[object Array]' ? value : [value]; }
+  function configData() {
+    if (typeof window !== 'undefined' && window.gameConfig) return window.gameConfig;
+    return LOOPLOOM_RULES_FALLBACK_CONFIG || {};
+  }
+  function configValue(name) {
+    var data = configData();
+    var value;
+    if (!data) return undefined;
+    if (typeof data.get === 'function') {
+      try { value = data.get(name, undefined); } catch (_) { value = undefined; }
+    }
+    if (value === undefined) value = data[name];
+    return value;
+  }
+  function configList(name) {
+    var value = configValue(name);
+    return Object.prototype.toString.call(value) === '[object Array]' ? value : [];
+  }
+  function getConfig() { return configData(); }
+  function getMotifs() { return configList('motifs'); }
+  function getCommissions() { return configList('commissions'); }
+  function getBoard() {
+    var board = configValue('board');
+    return board && typeof board === 'object' ? board : {};
+  }
+  function optionalMotifs(value) {
+    if (value !== undefined) return value;
+    var configured = getMotifs();
+    return configured.length ? configured : undefined;
+  }
+  function motifDef(motifs, id) {
+    var i;
+    motifs = motifs || [];
+    for (i = 0; i < motifs.length; i += 1) if (motifs[i] && motifs[i].id === id) return motifs[i];
+    return null;
+  }
+  function validTrait(motifs, key, value) {
+    var i;
+    var selected;
+    if (value === undefined || value === null) return false;
+    selected = asArray(value);
+    for (i = 0; i < (motifs || []).length; i += 1) {
+      if (motifs[i] && selected.indexOf(motifs[i][key]) >= 0) return true;
+    }
+    return false;
+  }
+  function traitMatches(value, expected) {
+    return asArray(expected).indexOf(value) >= 0;
+  }
+  function targetKeys(target) {
+    var keys = [];
+    var key;
+    for (key in target || {}) if (has(target, key)) keys.push(key);
+    return keys;
+  }
+
+  function normalizeBoardSize(value, fallback) {
+    var size = Number(value);
+    if (!isFinite(size) || size < 1) size = Number(fallback) || 3;
+    return Math.max(1, Math.floor(size));
+  }
+  function boardSizeValue(value) {
+    if (value === undefined) value = getBoard().size;
+    if (value && typeof value === 'object') value = value.size;
+    return normalizeBoardSize(value, 3);
+  }
+  function hasPlayableSolution(motifs, commission, maxCount) {
+    var target = commission && commission.targetTraits ? commission.targetTraits : {};
+    var keys = targetKeys(target);
+    var selected = [];
+    var covered = {};
+    var i;
+    var j;
+    var key;
+    var candidate;
+    var required = Number(commission && commission.requiredCount) || 0;
+    if (required < 1 || maxCount < required) return false;
+    for (i = 0; i < keys.length; i += 1) {
+      key = keys[i];
+      candidate = null;
+      for (j = 0; j < selected.length; j += 1) {
+        var selectedMotif = motifDef(motifs, selected[j]);
+        if (selectedMotif && traitMatches(selectedMotif[key], target[key])) {
+          candidate = selectedMotif;
+          break;
+        }
+      }
+      if (!candidate) {
+        for (j = 0; j < (motifs || []).length; j += 1) {
+          if (selected.indexOf(motifs[j].id) < 0 && traitMatches(motifs[j][key], target[key])) {
+            candidate = motifs[j];
+            break;
+          }
+        }
+      }
+      if (!candidate) return false;
+      if (selected.indexOf(candidate.id) < 0) selected.push(candidate.id);
+      covered[key] = true;
+    }
+    for (i = 0; i < (motifs || []).length && selected.length < required; i += 1) {
+      if (selected.indexOf(motifs[i].id) < 0) selected.push(motifs[i].id);
+    }
+    for (i = 0; i < keys.length; i += 1) if (!covered[keys[i]]) return false;
+    return selected.length >= required;
+  }
+
+  function validateCatalog(motifs, commissions, board) {
+    var problems = [];
+    var ids = {};
+    var commissionIds = {};
+    var i;
+    var j;
+    if (motifs === undefined) motifs = getMotifs();
+    if (commissions === undefined) commissions = getCommissions();
+    if (board === undefined) board = getBoard();
+    var boardSpec = board || {size: 3, initialTileLimit: 3, freeModeTileLimit: 9};
+    var rawSize = boardSpec.size;
+    var size = Number(rawSize);
+    var sizeValid = rawSize !== undefined && rawSize !== null && isFinite(size) && Math.floor(size) === size && size >= 1 && size <= 5;
+    var side = normalizeBoardSize(rawSize, 3);
+    var capacity = side * side;
+    var initialLimit = Number(boardSpec.initialTileLimit);
+    var freeLimit = Number(boardSpec.freeModeTileLimit);
+    var initialValid = isFinite(initialLimit) && Math.floor(initialLimit) === initialLimit && initialLimit >= 1 && initialLimit <= capacity;
+    var freeValid = isFinite(freeLimit) && Math.floor(freeLimit) === freeLimit && freeLimit >= 1 && freeLimit <= capacity;
+    if (!sizeValid) problems.push('board.size must be an integer from 1 to 5');
+    if (!initialValid) problems.push('board.initialTileLimit must fit the configured board');
+    if (!freeValid) problems.push('board.freeModeTileLimit must fit the configured board');
+    if (!motifs || motifs.length !== 12) problems.push('expected 12 motifs');
+    for (i = 0; i < (motifs || []).length; i += 1) {
+      var motif = motifs[i] || {};
+      if (!motif.id || ids[motif.id]) problems.push('duplicate or missing motif ' + (motif.id || i));
+      ids[motif.id] = true;
+      if (!motif.color || !motif.edge || !motif.motion || motif.tone === undefined || !motif.shape) problems.push('invalid motif ' + (motif.id || i));
+      if (!motif.name || !motif.name.en || !motif.name.zh) problems.push('motif needs bilingual name ' + (motif.id || i));
+      if (!motif.rotationStates || motif.rotationStates.length !== 4) problems.push('motif needs four rotation states ' + (motif.id || i));
+    }
+    if (!commissions || !commissions.length) problems.push('expected at least one commission');
+    for (j = 0; j < (commissions || []).length; j += 1) {
+      var commission = commissions[j] || {};
+      var target = commission.targetTraits || {};
+      var keys = targetKeys(target);
+      var required = Number(commission.requiredCount);
+      if (!commission.id || commissionIds[commission.id]) problems.push('commission ' + j + ' has a missing or duplicate id');
+      commissionIds[commission.id] = true;
+      if (keys.length < 2) problems.push('commission ' + (commission.id || j) + ' needs two target traits');
+      if (!commission.title || !commission.title.en || !commission.title.zh) problems.push('commission needs bilingual title ' + (commission.id || j));
+      if (!commission.rewardText || !commission.rewardText.en || !commission.rewardText.zh) problems.push('commission needs bilingual reward ' + (commission.id || j));
+      if (!(required > 0) || Math.floor(required) !== required || required > 9) problems.push('commission ' + (commission.id || j) + ' has invalid requiredCount');
+      for (i = 0; i < keys.length; i += 1) {
+        if (!validTrait(motifs, keys[i], target[keys[i]])) problems.push('commission ' + (commission.id || j) + ' has unavailable trait ' + keys[i]);
+      }
+      for (i = 0; i < keys.length; i += 1) {
+        var covered = false;
+        for (var m = 0; m < (motifs || []).length; m += 1) {
+          if (traitMatches(motifs[m][keys[i]], target[keys[i]])) { covered = true; break; }
+        }
+        if (!covered) problems.push('commission ' + (commission.id || j) + ' cannot cover ' + keys[i]);
+      }
+      if (sizeValid && initialValid && freeValid && !hasPlayableSolution(motifs, commission, initialLimit)) {
+        problems.push('commission ' + (commission.id || j) + ' is not playable within the board limits');
+      }
+    }
+    return problems;
+  }
+
+  function newSession(seed, allowedMotifIds, freeMode, tileLimit, size) {
+    var configuredBoard = getBoard();
+    var side = boardSizeValue(size);
+    var board = [];
+    var i;
+    var ids = [];
+    if (allowedMotifIds === undefined) {
+      var configuredMotifs = getMotifs();
+      for (i = 0; i < configuredMotifs.length; i += 1) ids.push(configuredMotifs[i].id);
+      allowedMotifIds = ids.length ? ids : undefined;
+    }
+    if (tileLimit === undefined) tileLimit = freeMode ? (Number(configuredBoard.freeModeTileLimit) || 9) : (Number(configuredBoard.initialTileLimit) || 3);
+    for (i = 0; i < side * side; i += 1) board.push(null);
+    var session = {
+      seed: seed >>> 0,
+      board: board,
+      size: side,
+      cols: side,
+      rows: side,
+      commissionIndex: 0,
+      discovered: [],
+      freeMode: !!freeMode,
+      visits: 0,
+      tileLimit: tileLimit
+    };
+    if (allowedMotifIds) session.allowedMotifIds = allowedMotifIds.slice();
+    return session;
+  }
+
+  function resizeSession(session, size, motifs, tileLimit) {
+    if (!session) return newSession(1, undefined, false, tileLimit, size);
+    var sourceBoard = session.board || [];
+    var oldColumns = Math.max(1, Number(session.cols) || Math.sqrt(sourceBoard.length) || 1);
+    var configuredMotifs = optionalMotifs(motifs);
+    var allowed = session.allowedMotifIds ? session.allowedMotifIds.slice() : undefined;
+    var resized = newSession(session.seed, allowed, session.freeMode, tileLimit, size);
+    var i;
+    var x;
+    var y;
+    var target;
+    var tile;
+    if (allowed && configuredMotifs) {
+      resized.allowedMotifIds = [];
+      for (i = 0; i < allowed.length; i += 1) if (motifDef(configuredMotifs, allowed[i])) resized.allowedMotifIds.push(allowed[i]);
+    }
+    for (i = 0; i < sourceBoard.length; i += 1) {
+      if (!sourceBoard[i]) continue;
+      x = Math.floor(i / oldColumns);
+      y = i % oldColumns;
+      if (x >= resized.size || y >= resized.size) continue;
+      target = x * resized.size + y;
+      tile = configuredMotifs ? motifToTile(configuredMotifs, sourceBoard[i].id) : {id: sourceBoard[i].id, rotation: sourceBoard[i].rotation || 0};
+      if (!tile) continue;
+      tile.rotation = (Number(sourceBoard[i].rotation) || 0) % 4;
+      resized.board[target] = tile;
+    }
+    resized.commissionIndex = session.commissionIndex || 0;
+    resized.discovered = (session.discovered || []).slice();
+    resized.visits = session.visits || 0;
+    return resized;
+  }
+
+  function placedCount(session) {
+    var count = 0;
+    var i;
+    for (i = 0; i < (session.board || []).length; i += 1) if (session.board[i]) count += 1;
+    return count;
+  }
+
+  function placeTile(session, tileId, cellIndex, motifs) {
+    if (!session || !session.board || typeof cellIndex !== 'number' || cellIndex < 0 || cellIndex >= session.board.length) return {ok: false, reason: 'out-of-bounds'};
+    if (session.board[cellIndex]) return {ok: false, reason: 'occupied'};
+    if (session.allowedMotifIds && session.allowedMotifIds.indexOf(tileId) < 0) return {ok: false, reason: 'unknown-motif'};
+    motifs = optionalMotifs(motifs);
+    if (motifs && !motifDef(motifs, tileId)) return {ok: false, reason: 'unknown-motif'};
+    var limit = session.freeMode ? (session.tileLimit || 9) : (session.tileLimit || 3);
+    if (placedCount(session) >= limit) return {ok: false, reason: 'tile-limit'};
+    var i;
+    for (i = 0; i < session.board.length; i += 1) if (session.board[i] && session.board[i].id === tileId) return {ok: false, reason: 'duplicate'};
+    session.board[cellIndex] = motifs ? motifToTile(motifs, tileId) : {id: tileId, rotation: 0};
+    return {ok: true, cellIndex: cellIndex, tile: session.board[cellIndex]};
+  }
+
+  function rotateTile(session, cellIndex) {
+    if (!session || !session.board || !session.board[cellIndex]) return {ok: false, rotation: 0};
+    var rotation = (Number(session.board[cellIndex].rotation) || 0) + 1;
+    session.board[cellIndex].rotation = rotation % 4;
+    return {ok: true, rotation: session.board[cellIndex].rotation};
+  }
+
+  function removeTile(session, cellIndex) {
+    if (!session || !session.board || !session.board[cellIndex]) return {ok: false};
+    session.board[cellIndex] = null;
+    return {ok: true, cellIndex: cellIndex};
+  }
+
+  function hash(value) {
+    var result = 2166136261;
+    var text = String(value);
+    var i;
+    for (i = 0; i < text.length; i += 1) {
+      result ^= text.charCodeAt(i);
+      result += (result << 1) + (result << 4) + (result << 7) + (result << 8) + (result << 24);
+    }
+    return result >>> 0;
+  }
+
+  function valueScore(value) {
+    var text = String(value === undefined ? '' : value);
+    var score = 0;
+    var i;
+    for (i = 0; i < text.length; i += 1) score += text.charCodeAt(i);
+    return score;
+  }
+
+  function tileMotif(tile, motifs) {
+    if (!tile) return null;
+    if (tile.motif) return tile.motif;
+    motifs = optionalMotifs(motifs);
+    return motifDef(motifs, tile.id);
+  }
+
+  function evaluateLayout(session, motifs) {
+    if (!session) session = newSession(1);
+    motifs = optionalMotifs(motifs);
+    var traits = {color: 0, motion: 0, edge: 0, tone: 0, harmony: 0};
+    var counts = {color: {}, motion: {}, edge: {}, tone: {}};
+    var placed = 0;
+    var rotationTotal = 0;
+    var serial = '';
+    var i;
+    for (i = 0; i < (session.board || []).length; i += 1) {
+      var tile = session.board[i];
+      if (!tile) continue;
+      var motif = tileMotif(tile, motifs);
+      if (!motif) continue;
+      placed += 1;
+      rotationTotal += Number(tile.rotation) || 0;
+      serial += i + ':' + tile.id + ':' + (Number(tile.rotation) || 0) + ';';
+      var color = String(motif.color || '');
+      var motion = String(motif.motion || '');
+      var edge = String(motif.edge || '');
+      var toneKey = String(motif.tone || 0);
+      traits.color += valueScore(color) + (Number(tile.rotation) || 0) * 3;
+      traits.motion += valueScore(motion) + (Number(tile.rotation) || 0) * 5;
+      traits.edge += valueScore(edge) + (Number(tile.rotation) || 0) * 7;
+      traits.tone += Number(motif.tone) || 0;
+      counts.color[color] = (counts.color[color] || 0) + 1;
+      counts.motion[motion] = (counts.motion[motion] || 0) + 1;
+      counts.edge[edge] = (counts.edge[edge] || 0) + 1;
+      counts.tone[toneKey] = (counts.tone[toneKey] || 0) + 1;
+    }
+    traits.harmony = placed ? Math.max(0, Math.min(100, 100 - Math.round((rotationTotal + placed) % 17))) : 0;
+    return {
+      traits: traits,
+      counts: counts,
+      placed: placed,
+      loopSeed: hash(serial),
+      visualState: {placed: placed, hue: hash(serial) % 360, rotationTotal: rotationTotal},
+      discoveredPatternIds: (session.discovered || []).slice()
+    };
+  }
+
+  function motifToTile(motifs, id) {
+    motifs = optionalMotifs(motifs);
+    var motif = motifDef(motifs, id);
+    if (!motif) return null;
+    return {
+      id: motif.id,
+      rotation: 0,
+      motif: motif,
+      colorValue: valueScore(motif.color),
+      motionValue: valueScore(motif.motion),
+      edgeValue: valueScore(motif.edge),
+      tone: Number(motif.tone) || 0
+    };
+  }
+
+  function discoverPattern(session, motifs, commission) {
+    motifs = optionalMotifs(motifs);
+    if (!session) session = newSession(1);
+    if (commission === undefined) commission = session.freeMode ? null : (getCommissions()[session.commissionIndex || 0] || null);
+    var evaluation = evaluateLayout(session, motifs);
+    var target = commission && commission.targetTraits ? commission.targetTraits : {};
+    var keys = targetKeys(target);
+    var covered = {};
+    var matching = 0;
+    var i;
+    var key;
+    for (i = 0; i < (session.board || []).length; i += 1) {
+      var tile = session.board[i];
+      var motif = tileMotif(tile, motifs);
+      if (!motif) continue;
+      var hasMatch = false;
+      for (var k = 0; k < keys.length; k += 1) {
+        key = keys[k];
+        if (traitMatches(motif[key], target[key])) {
+          covered[key] = true;
+          hasMatch = true;
+        }
+      }
+      if (hasMatch) matching += 1;
+    }
+    var missing = [];
+    for (i = 0; i < keys.length; i += 1) if (!covered[keys[i]]) missing.push(keys[i]);
+    var required = commission ? Number(commission.requiredCount) || 1 : 0;
+    evaluation.matches = matching;
+    evaluation.matchRequired = required;
+    evaluation.coveredTraits = keys.filter(function (item) { return covered[item]; });
+    evaluation.missingTraits = missing;
+    evaluation.discovered = !!commission && evaluation.placed >= required && missing.length === 0;
+    return evaluation;
+  }
+
+  function stateSignature(value) { return JSON.stringify(value); }
+
+  return {
+    validateCatalog: validateCatalog,
+    newSession: newSession,
+    resizeSession: resizeSession,
+    placeTile: placeTile,
+    rotateTile: rotateTile,
+    removeTile: removeTile,
+    evaluateLayout: evaluateLayout,
+    motifToTile: motifToTile,
+    discoverPattern: discoverPattern,
+    stateSignature: stateSignature,
+    placedCount: placedCount,
+    motifDef: motifDef,
+    traitMatches: traitMatches,
+    getConfig: getConfig,
+    getMotifs: getMotifs,
+    getCommissions: getCommissions,
+    getBoard: getBoard
+  };
+}());
+if (typeof window !== 'undefined') window.LooploomRules = LooploomRules;
+if (typeof module !== 'undefined' && module.exports) module.exports = LooploomRules;
+
+
+/* ===== 07-draw.js ===== */
+/* Procedural Looploom textile drawing helpers. */
+var LOOPLOOM_DRAW = (function () {
+  'use strict';
+
+  function rect(ctx, x, y, width, height, fill, stroke, radius, lineWidth) {
+    var r = Math.min(radius || 0, width / 2, height / 2);
+    ctx.beginPath();
+    if (r > 0) {
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + width - r, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+      ctx.lineTo(x + width, y + height - r);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+      ctx.lineTo(x + r, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    } else {
+      ctx.rect(x, y, width, height);
+    }
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth || 1; ctx.stroke(); }
+  }
+
+  function text(ctx, value, x, y, size, color, align, weight) {
+    ctx.font = (weight || '400') + ' ' + (size || 14) + 'px Arial, sans-serif';
+    ctx.fillStyle = color || LOOPLOOM_THEME.ink;
+    ctx.textAlign = align || 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(value), x, y);
+  }
+
+  function line(ctx, x1, y1, x2, y2, color, width) {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width || 1;
+    ctx.stroke();
+  }
+
+  function circle(ctx, x, y, radius, fill, stroke, width) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width || 1; ctx.stroke(); }
+  }
+
+  function button(ctx, label, x, y, width, height, active, tone) {
+    rect(ctx, x, y, width, height, active ? (tone || LOOPLOOM_THEME.coral) : LOOPLOOM_THEME.ink, null, 10, 0);
+    text(ctx, label, x + width / 2, y + height / 2, 12, active ? LOOPLOOM_THEME.cream : LOOPLOOM_THEME.paper, 'center', '700');
+  }
+
+  function paper(ctx, width, height, time) {
+    var i;
+    ctx.fillStyle = LOOPLOOM_THEME.paper;
+    ctx.fillRect(0, 0, width, height);
+    ctx.globalAlpha = 0.12;
+    for (i = 0; i < 8; i += 1) {
+      var y = 64 + i * 76 + Math.sin(time * 0.3 + i) * 2;
+      line(ctx, 14, y, width - 14, y + 3, LOOPLOOM_THEME.paper2, 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function cell(ctx, centerX, centerY, cellSize, active) {
+    rect(ctx, centerX - cellSize / 2 + 3, centerY - cellSize / 2 + 3, cellSize - 6, cellSize - 6, active ? 'rgba(255,248,232,0.78)' : 'rgba(231,205,169,0.38)', LOOPLOOM_THEME.paper2, 10, 1);
+  }
+
+  function tile(ctx, motif, x, y, rotation, selected) {
+    if (!motif) return;
+    var colors = {
+      gold: LOOPLOOM_THEME.amber,
+      indigo: LOOPLOOM_THEME.ink,
+      coral: LOOPLOOM_THEME.coral,
+      mint: LOOPLOOM_THEME.mint,
+      cream: LOOPLOOM_THEME.cream,
+      plum: LOOPLOOM_THEME.dusk,
+      amber: LOOPLOOM_THEME.amber,
+      teal: LOOPLOOM_THEME.teal,
+      rose: LOOPLOOM_THEME.rose,
+      ink: LOOPLOOM_THEME.ink,
+      lime: LOOPLOOM_THEME.lime,
+      dusk: LOOPLOOM_THEME.dusk
+    };
+    var color = colors[motif.color] || LOOPLOOM_THEME.coral;
+    var radius = motif.shape === 'line' ? 18 : 25;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate((Number(rotation) || 0) * Math.PI / 2);
+    if (selected) {
+      ctx.globalAlpha = 0.3;
+      circle(ctx, 0, 0, 31, LOOPLOOM_THEME.amber, null, 0);
+      ctx.globalAlpha = 1;
+    }
+    ctx.beginPath();
+    if (motif.shape === 'square' || motif.shape === 'cell') {
+      ctx.rect(-radius, -radius, radius * 2, radius * 2);
+    } else if (motif.shape === 'diamond') {
+      ctx.moveTo(0, -radius);
+      ctx.lineTo(radius, 0);
+      ctx.lineTo(0, radius);
+      ctx.lineTo(-radius, 0);
+      ctx.closePath();
+    } else if (motif.shape === 'line') {
+      ctx.rect(-radius, -7, radius * 2, 14);
+    } else if (motif.shape === 'corner') {
+      ctx.moveTo(-radius, radius);
+      ctx.lineTo(-radius, -radius);
+      ctx.lineTo(radius, -radius);
+      ctx.lineTo(radius, 0);
+      ctx.lineTo(0, 0);
+      ctx.lineTo(0, radius);
+      ctx.closePath();
+    } else if (motif.shape === 'bridge') {
+      ctx.moveTo(-radius, radius / 2);
+      ctx.quadraticCurveTo(0, -radius, radius, radius / 2);
+      ctx.lineTo(radius, radius);
+      ctx.lineTo(-radius, radius);
+      ctx.closePath();
+    } else if (motif.shape === 'flower') {
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    } else if (motif.shape === 'star') {
+      for (var i = 0; i < 10; i += 1) {
+        var angle = -Math.PI / 2 + i * Math.PI / 5;
+        var distance = i % 2 === 0 ? radius : radius * 0.48;
+        var px = Math.cos(angle) * distance;
+        var py = Math.sin(angle) * distance;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    } else {
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    }
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = LOOPLOOM_THEME.cream;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    line(ctx, -12, 0, 12, 0, LOOPLOOM_THEME.cream, 2);
+    ctx.restore();
+  }
+
+  return {rect: rect, text: text, line: line, circle: circle, button: button, paper: paper, cell: cell, tile: tile};
+}());
+window.LOOPLOOM_DRAW = LOOPLOOM_DRAW;
+
+
+/* ===== 08-ui.js ===== */
+/* Immediate-mode hit regions for Looploom. */
+var LOOPLOOM_UI = (function () {
+  'use strict';
+  var hits = [];
+
+  function clear() { hits.length = 0; }
+  function hit(id, x, y, width, height) {
+    var core = window.__LOOPLOOM_CORE__;
+    var minTap = core && core.config && core.config.viewport ? Number(core.config.viewport.minTapSizePx) || 40 : 40;
+    var region = {
+      id: id,
+      x: Number(x) || 0,
+      y: Number(y) || 0,
+      w: Math.max(0, Number(width) || 0),
+      h: Math.max(0, Number(height) || 0)
+    };
+    if (region.w < minTap) {
+      region.x -= (minTap - region.w) / 2;
+      region.w = minTap;
+    }
+    if (region.h < minTap) {
+      region.y -= (minTap - region.h) / 2;
+      region.h = minTap;
+    }
+    if (core && typeof core.safeDesignBounds === 'function') {
+      var safe = core.safeDesignBounds();
+      if (safe.right - safe.left >= minTap && region.w < minTap) region.w = minTap;
+      if (safe.bottom - safe.top >= minTap && region.h < minTap) region.h = minTap;
+      region.x = Math.max(safe.left, Math.min(region.x, safe.right - region.w));
+      region.y = Math.max(safe.top, Math.min(region.y, safe.bottom - region.h));
+      var left = Math.max(region.x, safe.left);
+      var top = Math.max(region.y, safe.top);
+      var right = Math.min(region.x + region.w, safe.right);
+      var bottom = Math.min(region.y + region.h, safe.bottom);
+      if (right <= left || bottom <= top) return null;
+      region.x = left;
+      region.y = top;
+      region.w = right - left;
+      region.h = bottom - top;
+    }
+    hits.push(region);
+    return region;
+  }
+  function pick(x, y) {
+    var i;
+    for (i = hits.length - 1; i >= 0; i -= 1) {
+      var region = hits[i];
+      if (x >= region.x && x <= region.x + region.w && y >= region.y && y <= region.y + region.h) return region;
+    }
+    return null;
+  }
+  function toast(value, time) { window.__LOOPLOOM_TOAST__ = {text: value, time: time || 1.2}; }
+
+  return {hits: hits, clear: clear, hit: hit, pick: pick, toast: toast};
+}());
+window.LOOPLOOM_UI = LOOPLOOM_UI;
+
+
+/* ===== 09-app.js ===== */
+/* Looploom scene machine, tile input, audio feedback, persistence, and test handle. */
+(function () {
+  'use strict';
+  var C = window.__LOOPLOOM_CORE__;
+  var I = window.LOOPLOOM_I18N;
+  var A = window.LOOPLOOM_ASSETS;
+  var D = window.LOOPLOOM_DRAW;
+  var U = window.LOOPLOOM_UI;
+  var R = window.LooploomRules;
+  var S = window.LOOPLOOM_AUDIO;
+  var canvas;
+  var ctx;
+  var APP = {
+    scene: 'legal',
+    ready: false,
+    time: 0,
+    last: 0,
+    paused: false,
+    modal: null,
+    agree: false,
+    lang: 'en',
+    muted: false,
+    progress: null,
+    version: "1.0.2"
+  };
+  var PLAY = {
+    session: null,
+    mode: 'commission',
+    commissionIndex: 0,
+    selectedTile: null,
+    selectedCell: -1,
+    pointerDown: false,
+    particles: [],
+    lastEvaluation: null
+  };
+  var RESULT = {data: null};
+  var runtimeConfigSignature = '';
+
+  function tr(key) { return I.tr(key); }
+  function design() { return C.designDimensions(); }
+  function localized(value) {
+    if (!value) return '';
+    if (typeof value === 'string') return value;
+    return value[I.getLang()] || value[FALLBACK_LANG] || value.en || '';
+  }
+  function progress() {
+    if (!APP.progress) APP.progress = C.storageJson('progress', {discovered: [], freeModeVisits: 0});
+    if (!APP.progress.discovered) APP.progress.discovered = [];
+    if (typeof APP.progress.freeModeVisits !== 'number') APP.progress.freeModeVisits = 0;
+    return APP.progress;
+  }
+  function save() { C.storagePutJson('progress', progress()); }
+  function motifIds() {
+    var ids = [];
+    var motifs = R.getMotifs();
+    var i;
+    for (i = 0; i < motifs.length; i += 1) ids.push(motifs[i].id);
+    return ids;
+  }
+  function motif(id) { return R.motifDef(R.getMotifs(), id); }
+  function commission(index) { return R.getCommissions()[index] || null; }
+  function boardSize() {
+    var value = Number(R.getBoard().size);
+    return isFinite(value) && value > 0 ? Math.max(1, Math.floor(value)) : 3;
+  }
+  function currentConfigSignature() {
+    try {
+      return JSON.stringify({
+        viewport: C.config.viewport,
+        board: C.config.board,
+        tray: C.config.tray,
+        motifs: R.getMotifs(),
+        commissions: R.getCommissions()
+      });
+    } catch (_) { return ''; }
+  }
+  function syncRuntimeConfig() {
+    var signature = currentConfigSignature();
+    var commissions;
+    if (signature === runtimeConfigSignature) return;
+    C.resize();
+    commissions = R.getCommissions();
+    if (PLAY.commissionIndex >= commissions.length) PLAY.commissionIndex = Math.max(0, commissions.length - 1);
+    if (PLAY.session) {
+      if (PLAY.session.size !== boardSize()) {
+        PLAY.session = R.resizeSession(PLAY.session, boardSize());
+        if (PLAY.selectedCell >= PLAY.session.board.length) PLAY.selectedCell = -1;
+        if (PLAY.selectedTile && !motif(PLAY.selectedTile)) PLAY.selectedTile = null;
+      }
+      PLAY.session.commissionIndex = PLAY.commissionIndex;
+    }
+    if (APP.scene === 'result') {
+      RESULT.data = null;
+      APP.scene = 'play';
+    }
+    if (APP.scene === 'play' && PLAY.session) evaluate();
+    runtimeConfigSignature = signature;
+  }
+  function cellPoint(index) { return C.cellRect(index % boardSize(), Math.floor(index / boardSize()), boardSize(), boardSize()); }
+  function trayRect(index) {
+    var tray = C.config.tray || {};
+    var columns = Number(tray.columns) || 4;
+    var width = Number(tray.widthPx) || 84;
+    var height = Number(tray.heightPx) || 42;
+    var gapX = Number(tray.gapXPx);
+    var gapY = Number(tray.gapYPx);
+    var left = Number(tray.leftPx);
+    var top = Number(tray.topPx);
+    if (!isFinite(gapX)) gapX = 6;
+    if (!isFinite(gapY)) gapY = 6;
+    if (!isFinite(left)) left = 18;
+    if (!isFinite(top)) top = 374;
+    var geometry = C.boardGeometry(boardSize(), boardSize());
+    var bounds = C.safeDesignBounds();
+    var rows = Math.ceil(R.getMotifs().length / columns);
+    var minimumTop = geometry.top + geometry.height + 8;
+    var maximumTop = bounds.bottom - rows * height - Math.max(0, rows - 1) * gapY - 8;
+    top = Math.max(minimumTop, Math.min(top, maximumTop));
+    return {
+      x: left + (index % columns) * (width + gapX),
+      y: top + Math.floor(index / columns) * (height + gapY),
+      w: width,
+      h: height
+    };
+  }
+  function addParticles(x, y, color, count) {
+    var random = C.seeded(C.hashText(x + ':' + y + ':' + APP.time));
+    var limit = Number(C.config.anim && C.config.anim.particleCap) || 120;
+    var i;
+    for (i = 0; i < count && PLAY.particles.length < limit; i += 1) {
+      PLAY.particles.push({x: x, y: y, vx: (random() - 0.5) * 70, vy: (random() - 0.5) * 70, life: 0.5 + random() * 0.5, color: color || LOOPLOOM_THEME.amber});
+    }
+  }
+  function clearTransient() {
+    PLAY.selectedTile = null;
+    PLAY.selectedCell = -1;
+    PLAY.pointerDown = false;
+    PLAY.particles = [];
+  }
+  function startCommission(index) {
+    var bounded = Math.max(0, Math.min(R.getCommissions().length - 1, index));
+    PLAY.mode = 'commission';
+    PLAY.commissionIndex = bounded;
+    PLAY.session = R.newSession(C.hashText('looploom-commission-' + bounded), undefined, false);
+    PLAY.lastEvaluation = null;
+    clearTransient();
+    RESULT.data = null;
+    APP.scene = 'play';
+    APP.paused = false;
+    evaluate();
+  }
+  function startFree() {
+    var visits = progress().freeModeVisits;
+    PLAY.mode = 'free';
+    PLAY.commissionIndex = 0;
+    PLAY.session = R.newSession(C.hashText('looploom-free-' + visits), undefined, true);
+    PLAY.lastEvaluation = null;
+    clearTransient();
+    progress().freeModeVisits = visits + 1;
+    save();
+    RESULT.data = null;
+    APP.scene = 'play';
+    APP.paused = false;
+    evaluate();
+    U.toast(tr('freeHint'), 1.1);
+  }
+  function evaluate() {
+    var active = PLAY.mode === 'commission' ? commission(PLAY.commissionIndex) : null;
+    var evaluation = R.discoverPattern(PLAY.session, undefined, active);
+    PLAY.lastEvaluation = evaluation;
+    if (active && evaluation.discovered) {
+      RESULT.data = {
+        commissionId: active.id,
+        title: active.title,
+        reward: active.rewardText,
+        complete: true,
+        discovered: true,
+        failure: false,
+        count: evaluation.placed,
+        matchRequired: evaluation.matchRequired,
+        loopSeed: evaluation.loopSeed
+      };
+      if (progress().discovered.indexOf(active.id) < 0) progress().discovered.push(active.id);
+      save();
+      APP.scene = 'result';
+      S.tone((Number(C.config.audio && C.config.audio.discoveryTone) || 660), 0.3, 'sine', 0.05);
+      U.toast(tr('discoveryFeedback'), 1.2);
+    }
+    return evaluation;
+  }
+  function placeSelected(cellIndex) {
+    if (!PLAY.selectedTile || cellIndex < 0) {
+      U.toast(tr('noSelection'), 0.8);
+      return false;
+    }
+    var placed = R.placeTile(PLAY.session, PLAY.selectedTile, cellIndex);
+    if (!placed.ok) {
+      U.toast(tr('newIdea'), 0.8);
+      return false;
+    }
+    var tile = PLAY.session.board[cellIndex];
+    PLAY.selectedTile = null;
+    PLAY.selectedCell = cellIndex;
+    var point = cellPoint(cellIndex);
+    addParticles(point.x, point.y, tile.motif.color === 'coral' ? LOOPLOOM_THEME.coral : LOOPLOOM_THEME.teal, 10);
+    S.tone(tile.tone, 0.1, 'triangle', 0.035);
+    U.toast(tr('placedFeedback'), 0.8);
+    evaluate();
+    return true;
+  }
+  function rotateCell(cellIndex) {
+    if (!PLAY.session.board[cellIndex]) return false;
+    var rotated = R.rotateTile(PLAY.session, cellIndex);
+    if (!rotated.ok) return false;
+    PLAY.selectedCell = cellIndex;
+    var point = cellPoint(cellIndex);
+    addParticles(point.x, point.y, LOOPLOOM_THEME.amber, 6);
+    S.tone(420 + rotated.rotation * 55, 0.08, 'sine', 0.03);
+    U.toast(tr('rotateFeedback'), 0.7);
+    evaluate();
+    return true;
+  }
+  function removeCell(cellIndex) {
+    var removed = R.removeTile(PLAY.session, cellIndex);
+    if (!removed.ok) return false;
+    PLAY.selectedCell = -1;
+    evaluate();
+    return true;
+  }
+  function resetBoard() {
+    var free = PLAY.mode === 'free';
+    PLAY.session = R.newSession(PLAY.session.seed, undefined, free);
+    PLAY.selectedTile = null;
+    PLAY.selectedCell = -1;
+    PLAY.lastEvaluation = null;
+    evaluate();
+    U.toast(tr('resetFeedback'), 0.9);
+  }
+  function nextCommission() {
+    if (PLAY.mode === 'free') {
+      APP.scene = 'home';
+      return;
+    }
+    if (PLAY.commissionIndex < R.getCommissions().length - 1) startCommission(PLAY.commissionIndex + 1);
+    else APP.scene = 'home';
+  }
+  function restart() {
+    if (PLAY.mode === 'free') startFree();
+    else startCommission(PLAY.commissionIndex);
+  }
+  function goHome() {
+    APP.scene = 'home';
+    APP.paused = false;
+    APP.modal = null;
+  }
+  function toggleLang() {
+    APP.lang = APP.lang === 'en' ? 'zh' : 'en';
+    I.setLang(APP.lang);
+    C.storageSet('lang', APP.lang);
+  }
+  function toggleMute() {
+    APP.muted = !APP.muted;
+    S.setMuted(APP.muted);
+    C.storageSet('mute', APP.muted ? '1' : '0');
+  }
+  function forceDiscover() {
+    if (PLAY.mode !== 'commission') return false;
+    var active = commission(PLAY.commissionIndex);
+    var motifs = R.getMotifs();
+    var selected = [];
+    var targetKeys = [];
+    var key;
+    if (!active) return false;
+    for (key in active.targetTraits) if (Object.prototype.hasOwnProperty.call(active.targetTraits, key)) targetKeys.push(key);
+    for (var k = 0; k < targetKeys.length; k += 1) {
+      for (var m = 0; m < motifs.length; m += 1) {
+        var candidate = motifs[m];
+        if (selected.indexOf(candidate.id) < 0 && R.traitMatches(candidate[targetKeys[k]], active.targetTraits[targetKeys[k]])) {
+          selected.push(candidate.id);
+          break;
+        }
+      }
+    }
+    for (var n = 0; n < motifs.length && selected.length < active.requiredCount; n += 1) {
+      if (selected.indexOf(motifs[n].id) < 0) selected.push(motifs[n].id);
+    }
+    PLAY.session = R.newSession(PLAY.session.seed, undefined, false);
+    for (var i = 0; i < selected.length && i < PLAY.session.board.length; i += 1) R.placeTile(PLAY.session, selected[i], i);
+    PLAY.selectedTile = null;
+    PLAY.selectedCell = -1;
+    evaluate();
+    return APP.scene === 'result';
+  }
+
+  function drawLegal() {
+    var size = design();
+    U.clear();
+    D.paper(ctx, size.width, size.height, APP.time);
+    D.text(ctx, tr('legalTitle'), 201, 116, 23, LOOPLOOM_THEME.ink, 'center', '700');
+    D.rect(ctx, 34, 164, 334, 184, 'rgba(255,248,232,0.82)', LOOPLOOM_THEME.paper2, 16, 1);
+    D.text(ctx, tr('legalBody'), 54, 214, 14, LOOPLOOM_THEME.ink);
+    D.text(ctx, tr('procedural'), 54, 286, 12, LOOPLOOM_THEME.teal, 'left', '700');
+    D.text(ctx, tr('noNetwork'), 54, 312, 12, LOOPLOOM_THEME.coral, 'left', '700');
+    D.text(ctx, tr('legalNote'), 54, 338, 11, LOOPLOOM_THEME.muted);
+    D.button(ctx, tr('agree'), 121, 394, 160, 44, true, LOOPLOOM_THEME.coral);
+    U.hit('agree', 121, 394, 160, 44);
+  }
+
+  function drawHome() {
+    var size = design();
+    U.clear();
+    D.paper(ctx, size.width, size.height, APP.time);
+    D.text(ctx, tr('title'), 201, 88, 30, LOOPLOOM_THEME.ink, 'center', '700');
+    D.text(ctx, tr('subtitle'), 201, 120, 12, LOOPLOOM_THEME.coral, 'center', '700');
+    D.tile(ctx, motif('sun-stitch'), 142, 210, 0, false);
+    D.tile(ctx, motif('blue-knot'), 260, 210, 1, false);
+    D.line(ctx, 110, 280, 292, 280, LOOPLOOM_THEME.teal, 2);
+    D.text(ctx, tr('discovered') + '  ' + progress().discovered.length + '/' + R.getCommissions().length, 201, 316, 12, LOOPLOOM_THEME.muted, 'center', '400');
+    D.button(ctx, tr('newPattern'), 42, 344, 318, 48, true, LOOPLOOM_THEME.coral);
+    U.hit('newPattern', 42, 344, 318, 48);
+    D.button(ctx, tr('freeWeave'), 42, 404, 318, 44, false, LOOPLOOM_THEME.ink);
+    U.hit('freeWeave', 42, 404, 318, 44);
+    D.button(ctx, tr('language'), 42, 468, 100, 40, false, LOOPLOOM_THEME.ink);
+    U.hit('lang', 42, 468, 100, 40);
+    D.button(ctx, tr('howTo'), 150, 468, 100, 40, false, LOOPLOOM_THEME.ink);
+    U.hit('howTo', 150, 468, 100, 40);
+    D.button(ctx, APP.muted ? tr('muted') : tr('mute'), 258, 468, 102, 40, false, LOOPLOOM_THEME.ink);
+    U.hit('mute', 258, 468, 102, 40);
+    if (APP.modal === 'help') {
+      D.rect(ctx, 26, 132, 350, 326, 'rgba(44,41,64,0.96)', null, 18, 0);
+      D.text(ctx, tr('howTo'), 201, 168, 22, LOOPLOOM_THEME.cream, 'center', '700');
+      D.text(ctx, tr('dragTile'), 48, 226, 13, LOOPLOOM_THEME.paper);
+      D.text(ctx, tr('tapTile'), 48, 276, 13, LOOPLOOM_THEME.paper);
+      D.text(ctx, tr('noFail'), 48, 326, 13, LOOPLOOM_THEME.amber);
+      D.button(ctx, tr('close'), 125, 386, 152, 42, true, LOOPLOOM_THEME.coral);
+      U.hit('closeHelp', 125, 386, 152, 42);
+    }
+  }
+
+  function drawPlay() {
+    var size = design();
+    var active = PLAY.mode === 'commission' ? commission(PLAY.commissionIndex) : null;
+    var geometry = C.boardGeometry(boardSize(), boardSize());
+    var bounds = C.safeDesignBounds();
+    var headerY = Math.max(72, bounds.top + 12);
+    var i;
+    var motifs = R.getMotifs();
+    var trayConfig = C.config.tray || {};
+    var trayColumns = Number(trayConfig.columns) || 4;
+    var trayHeight = Number(trayConfig.heightPx) || 42;
+    var trayGapY = Number(trayConfig.gapYPx);
+    if (!isFinite(trayGapY)) trayGapY = 6;
+    var firstTray = trayRect(0);
+    var trayRows = Math.ceil(motifs.length / trayColumns);
+    var trayBottom = firstTray.y + Math.max(0, trayRows - 1) * (trayHeight + trayGapY) + trayHeight;
+    var controlsY = Math.min(550, bounds.bottom - 40);
+    controlsY = Math.max(controlsY, trayBottom + 8);
+    controlsY = Math.min(controlsY, bounds.bottom - 40);
+    var statsY = Math.min(firstTray.y - 8, geometry.top + geometry.height + 16);
+    U.clear();
+    D.paper(ctx, size.width, size.height, APP.time);
+    D.button(ctx, '‹', 344, headerY, 34, 40, false, LOOPLOOM_THEME.ink);
+    U.hit('back', 344, headerY, 34, 40);
+    D.text(ctx, PLAY.mode === 'free' ? tr('freeMode') : tr('chapter') + ' ' + (PLAY.commissionIndex + 1), 24, headerY + 16, 12, LOOPLOOM_THEME.ink, 'left', '700');
+    D.text(ctx, active ? localized(active.title) : tr('quiet'), 328, headerY + 16, 12, LOOPLOOM_THEME.coral, 'right', '700');
+    for (i = 0; i < PLAY.session.board.length; i += 1) {
+      var point = cellPoint(i);
+      var tile = PLAY.session.board[i];
+      D.cell(ctx, point.x, point.y, geometry.cell, !!tile);
+      if (tile) D.tile(ctx, tile.motif || motif(tile.id), point.x, point.y, tile.rotation, i === PLAY.selectedCell);
+      U.hit('cell:' + i, point.x - geometry.cell / 2, point.y - geometry.cell / 2, geometry.cell, geometry.cell);
+    }
+    var evaluation = PLAY.lastEvaluation || R.evaluateLayout(PLAY.session);
+    D.text(ctx, tr('traits') + '  ' + tr('harmony') + ' ' + evaluation.traits.harmony + '  ' + tr('placed') + ' ' + evaluation.placed, 24, statsY, 10, LOOPLOOM_THEME.muted, 'left', '700');
+    D.text(ctx, PLAY.selectedTile ? tr('selected') + ': ' + localized(motif(PLAY.selectedTile).name) : tr('chooseMotif'), 378, statsY, 10, LOOPLOOM_THEME.coral, 'right', '700');
+    for (i = 0; i < motifs.length; i += 1) {
+      var tray = trayRect(i);
+      var trayMotif = motifs[i];
+      D.rect(ctx, tray.x, tray.y, tray.w, tray.h, PLAY.selectedTile === trayMotif.id ? 'rgba(217,164,65,0.55)' : 'rgba(255,248,232,0.72)', LOOPLOOM_THEME.paper2, 9, 1);
+      D.tile(ctx, trayMotif, tray.x + tray.w / 2, tray.y + tray.h / 2, 0, PLAY.selectedTile === trayMotif.id);
+      U.hit('tile:' + trayMotif.id, tray.x, tray.y, tray.w, tray.h);
+    }
+    D.text(ctx, active ? tr('commissionHint') : tr('freeHint'), 201, Math.min(controlsY - 8, trayBottom + 18), 9, LOOPLOOM_THEME.muted, 'center', '400');
+    D.button(ctx, tr('reset'), 24, controlsY, 82, 40, false, LOOPLOOM_THEME.ink);
+    U.hit('reset', 24, controlsY, 82, 40);
+    D.button(ctx, PLAY.mode === 'free' ? tr('home') : tr('next'), 142, controlsY, 236, 40, true, LOOPLOOM_THEME.teal);
+    U.hit(PLAY.mode === 'free' ? 'home' : 'next', 142, controlsY, 236, 40);
+  }
+
+  function drawResult() {
+    var size = design();
+    var data = RESULT.data || {};
+    U.clear();
+    D.paper(ctx, size.width, size.height, APP.time);
+    D.text(ctx, tr('complete'), 201, 116, 24, LOOPLOOM_THEME.teal, 'center', '700');
+    D.text(ctx, data.title ? localized(data.title) : tr('pattern'), 201, 150, 14, LOOPLOOM_THEME.ink, 'center', '700');
+    D.tile(ctx, motif('coral-fold'), 201, 240, 0, false);
+    D.text(ctx, tr('discovered') + '  ' + progress().discovered.length + '/' + R.getCommissions().length, 201, 316, 12, LOOPLOOM_THEME.coral, 'center', '700');
+    D.text(ctx, data.reward ? localized(data.reward) : tr('quiet'), 201, 356, 12, LOOPLOOM_THEME.muted, 'center', '400');
+    D.text(ctx, tr('patternProgress') + '  ' + (data.count || 0) + '/' + (data.matchRequired || data.count || 0), 201, 370, 10, LOOPLOOM_THEME.muted, 'center', '400');
+    D.button(ctx, tr('next'), 42, 380, 318, 40, true, LOOPLOOM_THEME.teal);
+    U.hit('next', 42, 380, 318, 40);
+    D.button(ctx, tr('freeWeave'), 42, 424, 318, 40, false, LOOPLOOM_THEME.ink);
+    U.hit('freeWeave', 42, 424, 318, 40);
+    D.button(ctx, tr('restartCommission'), 42, 468, 318, 40, false, LOOPLOOM_THEME.coral);
+    U.hit('restart', 42, 468, 318, 40);
+    D.button(ctx, tr('home'), 42, 512, 318, 40, false, LOOPLOOM_THEME.ink);
+    U.hit('resultHome', 42, 512, 318, 40);
+  }
+
+  function drawPaused() {
+    D.rect(ctx, 80, 274, 242, 72, 'rgba(44,41,64,0.94)', null, 14, 0);
+    D.text(ctx, tr('autoPause'), 201, 296, 12, LOOPLOOM_THEME.cream, 'center', '700');
+    D.button(ctx, tr('resume'), 139, 314, 124, 28, true, LOOPLOOM_THEME.coral);
+    U.hit('resume', 139, 314, 124, 28);
+  }
+
+  function draw() {
+    syncRuntimeConfig();
+    if (APP.scene === 'legal') drawLegal();
+    else if (APP.scene === 'home') drawHome();
+    else if (APP.scene === 'play') drawPlay();
+    else drawResult();
+    if (APP.paused && APP.scene === 'play') drawPaused();
+    if (window.__LOOPLOOM_TOAST__ && window.__LOOPLOOM_TOAST__.time > 0) D.text(ctx, window.__LOOPLOOM_TOAST__.text, 201, 82, 10, LOOPLOOM_THEME.ink, 'center', '700');
+  }
+
+  function update(dt) {
+    if (window.__LOOPLOOM_TOAST__) {
+      window.__LOOPLOOM_TOAST__.time -= dt;
+      if (window.__LOOPLOOM_TOAST__.time <= 0) window.__LOOPLOOM_TOAST__ = null;
+    }
+    if (APP.paused) return;
+    for (var i = PLAY.particles.length - 1; i >= 0; i -= 1) {
+      var particle = PLAY.particles[i];
+      particle.x += particle.vx * dt;
+      particle.y += particle.vy * dt;
+      particle.life -= dt;
+      if (particle.life <= 0) PLAY.particles.splice(i, 1);
+    }
+  }
+
+  function handleDown(clientX, clientY) {
+    var point = C.pointFromClient(clientX, clientY);
+    var region = U.pick(point.x, point.y);
+    if (region) {
+      if (region.id === 'agree') {
+        APP.agree = true;
+        C.storageSet('agreed', '1');
+        APP.scene = 'home';
+        S.tone(520, 0.08, 'sine', 0.025);
+        return;
+      }
+      if (region.id === 'closeHelp') { APP.modal = null; return; }
+      if (region.id === 'howTo') { APP.modal = 'help'; return; }
+      if (region.id === 'lang') { toggleLang(); return; }
+      if (region.id === 'mute') { toggleMute(); return; }
+      if (region.id === 'newPattern') { startCommission(0); return; }
+      if (region.id === 'freeWeave') { startFree(); return; }
+      if (region.id === 'back' || region.id === 'resultHome') { goHome(); return; }
+      if (region.id === 'reset') { resetBoard(); return; }
+      if (region.id === 'restart') { restart(); return; }
+      if (region.id === 'next') { nextCommission(); return; }
+      if (region.id === 'home') { goHome(); return; }
+      if (region.id === 'resume') { APP.paused = false; S.resume(); return; }
+      if (region.id.indexOf('tile:') === 0) {
+        if (!APP.paused) {
+          PLAY.selectedTile = region.id.slice(5);
+          PLAY.selectedCell = -1;
+        }
+        return;
+      }
+      if (region.id.indexOf('cell:') === 0) {
+        if (!APP.paused) {
+          var cellIndex = Number(region.id.slice(5));
+          if (PLAY.selectedTile) placeSelected(cellIndex);
+          else rotateCell(cellIndex);
+        }
+        return;
+      }
+    }
+    if (APP.scene === 'play' && !APP.paused) PLAY.pointerDown = true;
+  }
+
+  function handleUp() { PLAY.pointerDown = false; }
+  function onHidden() { APP.paused = true; S.suspend(); }
+  function onVisible() { APP.paused = false; APP.last = 0; S.resume(); if (APP.scene === 'play') U.toast(tr('dragTile'), 0.8); }
+  function frame(timestamp) {
+    requestAnimationFrame(frame);
+    if (!APP.last) APP.last = timestamp;
+    var dt = Math.min(0.05, Math.max(0, (timestamp - APP.last) / 1000));
+    APP.last = timestamp;
+    APP.time += dt;
+    if (!APP.ready) return;
+    update(dt);
+    draw();
+  }
+
+  function boot() {
+    canvas = document.getElementById('stage');
+    C.layout.canvas = canvas;
+    C.layout.ctx = canvas.getContext('2d');
+    ctx = C.layout.ctx;
+    C.resize();
+    APP.lang = C.readLocale();
+    I.setLang(APP.lang);
+    APP.muted = C.readBool('mute', false);
+    S.setMuted(APP.muted);
+    APP.agree = C.readBool('agreed', false);
+    APP.scene = APP.agree ? 'home' : 'legal';
+    progress();
+    A.request();
+    window.addEventListener('resize', C.resize, false);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) onHidden(); else onVisible(); }, false);
+    window.addEventListener('blur', onHidden, false);
+    canvas.addEventListener('pointerdown', function (event) { event.preventDefault(); handleDown(event.clientX, event.clientY); }, false);
+    canvas.addEventListener('pointermove', function (event) { event.preventDefault(); }, false);
+    canvas.addEventListener('pointerup', function (event) { event.preventDefault(); handleUp(); }, false);
+    canvas.addEventListener('pointercancel', handleUp, false);
+    var api = {
+      validateCatalog: function () { return R.validateCatalog(); },
+      newSession: function (seed) { return R.newSession(seed, undefined, false); },
+      placeTile: function (session, id, cellIndex) { return R.placeTile(session, id, cellIndex); },
+      rotateTile: function (session, cellIndex) { return R.rotateTile(session, cellIndex); },
+      removeTile: function (session, cellIndex) { return R.removeTile(session, cellIndex); },
+      evaluateLayout: function (session) { return R.evaluateLayout(session || PLAY.session); },
+      discoverPattern: function (session, active) { return R.discoverPattern(session || PLAY.session, undefined, active); },
+      stateSignature: function (value) { return R.stateSignature(value); },
+      startCommission: startCommission,
+      startFree: startFree,
+      resetBoard: resetBoard,
+      restart: restart,
+      goHome: goHome,
+      toggleLang: toggleLang,
+      toggleMute: toggleMute,
+      syncConfig: syncRuntimeConfig,
+      getState: function () {
+        return {
+          scene: APP.scene,
+          paused: APP.paused,
+          mode: PLAY.mode,
+          commissionIndex: PLAY.commissionIndex,
+          commissionTotal: R.getCommissions().length,
+          board: PLAY.session ? PLAY.session.board : null,
+          session: PLAY.session,
+          selectedTile: PLAY.selectedTile,
+          selectedCell: PLAY.selectedCell,
+          evaluation: PLAY.lastEvaluation,
+          result: RESULT.data,
+          progress: progress()
+        };
+      },
+      forceDiscover: forceDiscover,
+      onHidden: onHidden,
+      onVisible: onVisible,
+      motifIds: motifIds,
+      getMotif: motif,
+      getCommission: commission
+    };
+    window.__LOOPLOOM__ = {
+      APP: APP,
+      PLAY: PLAY,
+      RESULT: RESULT,
+      app: APP,
+      api: api,
+      hits: U.hits,
+      layout: C.layout,
+      config: C.config,
+      assets: A.state,
+      storage: {get: C.storageGet, set: C.storageSet},
+      onHidden: onHidden,
+      onVisible: onVisible
+    };
+    APP.ready = true;
+    requestAnimationFrame(frame);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, false);
+  else boot();
+}());
+
+})();</script>
+</body>
+</html>
