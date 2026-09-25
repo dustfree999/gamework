@@ -1,0 +1,2007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#F3E4C5">
+<meta name="format-detection" content="telephone=no,email=no,address=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Shadow Window - let the shadows tell a forgotten story.">
+<title>Shadow Window</title>
+<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#F3E4C5;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none}#stage{display:block;position:fixed;left:0;top:0;touch-action:none;outline:none}</style>
+</head>
+<body><canvas id="stage"></canvas><script>window.__SHADOWWINDOW_VERSION__ = "1.0.4";
+window.__SHADOWWINDOW_BUILTIN_CONFIG__ = {
+  "_comment": "Shadow Window operational parameters. Six paper-diorama chapters, three layers, and light-angle reveal thresholds are the single source of truth.",
+  "version": "1.0.4",
+  "meta": {
+    "gameId": "shadowwindow",
+    "title": {
+      "zh": "影窗",
+      "en": "Shadow Window"
+    },
+    "subtitle": {
+      "zh": "让阴影讲出被遗忘的故事",
+      "en": "Let the shadows tell a forgotten story"
+    }
+  },
+  "viewport": {
+    "designWidth": 402,
+    "designHeight": 619,
+    "guardTopPct": 0.05,
+    "guardBottomPct": 0.05,
+    "cornerClearPx": 26,
+    "minTapSizePx": 40,
+    "maxPixelRatio": 3,
+    "adaptiveQuality": {
+      "enabled": true,
+      "sampleFrames": 60,
+      "minFrames": 90,
+      "checkEvery": 30,
+      "slowFrameMs": 22,
+      "steps": [
+        2,
+        1.5
+      ]
+    }
+  },
+  "locale": {
+    "supported": [
+      "en",
+      "zh"
+    ],
+    "fallback": "en",
+    "followSystem": false
+  },
+  "light": {
+    "minX": 32,
+    "maxX": 370,
+    "minY": 116,
+    "maxY": 518,
+    "radius": 118,
+    "angleStep": 0.01,
+    "shadowSoftness": 0.55
+  },
+  "scenes": [
+    {
+      "id": "waiting-room",
+      "title": {
+        "zh": "候车室",
+        "en": "The Waiting Room"
+      },
+      "durationSec": 45,
+      "layers": [
+        {
+          "depth": 0,
+          "alpha": 0.35,
+          "blocks": [
+            {
+              "x": 0,
+              "y": 0,
+              "w": 402,
+              "h": 619
+            }
+          ]
+        },
+        {
+          "depth": 1,
+          "alpha": 0.62,
+          "blocks": [
+            {
+              "x": 34,
+              "y": 168,
+              "w": 334,
+              "h": 34
+            },
+            {
+              "x": 76,
+              "y": 250,
+              "w": 250,
+              "h": 28
+            },
+            {
+              "x": 124,
+              "y": 330,
+              "w": 154,
+              "h": 150
+            }
+          ]
+        },
+        {
+          "depth": 2,
+          "alpha": 0.9,
+          "blocks": [
+            {
+              "x": 62,
+              "y": 204,
+              "w": 46,
+              "h": 46
+            },
+            {
+              "x": 292,
+              "y": 204,
+              "w": 46,
+              "h": 46
+            }
+          ]
+        }
+      ],
+      "fragments": [
+        {
+          "id": "ticket",
+          "region": {
+            "x": 116,
+            "y": 222,
+            "r": 26
+          },
+          "requiresLightAngle": 0.9,
+          "revealText": {
+            "zh": "有人把车票压在椅背下。",
+            "en": "Someone left a ticket under the seat."
+          }
+        },
+        {
+          "id": "clock",
+          "region": {
+            "x": 276,
+            "y": 222,
+            "r": 28
+          },
+          "requiresLightAngle": 0.9,
+          "revealText": {
+            "zh": "时钟停在最后一班车之后。",
+            "en": "The clock stopped after the last train."
+          }
+        },
+        {
+          "id": "lamp",
+          "region": {
+            "x": 200,
+            "y": 390,
+            "r": 32
+          },
+          "requiresLightAngle": 1.1,
+          "revealText": {
+            "zh": "灯还亮着，像在等人。",
+            "en": "The lamp is still waiting."
+          }
+        }
+      ],
+      "completionRule": "collect_all"
+    },
+    {
+      "id": "paper-orchard",
+      "title": {
+        "zh": "纸果园",
+        "en": "Paper Orchard"
+      },
+      "durationSec": 50,
+      "layers": [
+        {
+          "depth": 0,
+          "alpha": 0.35,
+          "blocks": [
+            {
+              "x": 0,
+              "y": 0,
+              "w": 402,
+              "h": 619
+            }
+          ]
+        },
+        {
+          "depth": 1,
+          "alpha": 0.65,
+          "blocks": [
+            {
+              "x": 48,
+              "y": 190,
+              "w": 42,
+              "h": 250
+            },
+            {
+              "x": 310,
+              "y": 170,
+              "w": 42,
+              "h": 270
+            },
+            {
+              "x": 100,
+              "y": 310,
+              "w": 210,
+              "h": 34
+            }
+          ]
+        },
+        {
+          "depth": 2,
+          "alpha": 0.9,
+          "blocks": [
+            {
+              "x": 68,
+              "y": 160,
+              "w": 72,
+              "h": 62
+            },
+            {
+              "x": 260,
+              "y": 150,
+              "w": 76,
+              "h": 68
+            },
+            {
+              "x": 180,
+              "y": 290,
+              "w": 54,
+              "h": 54
+            }
+          ]
+        }
+      ],
+      "fragments": [
+        {
+          "id": "birdcage",
+          "region": {
+            "x": 106,
+            "y": 190,
+            "r": 30
+          },
+          "requiresLightAngle": 1.0,
+          "revealText": {
+            "zh": "空鸟笼里落着一片叶子。",
+            "en": "A leaf rests inside the empty cage."
+          }
+        },
+        {
+          "id": "rain",
+          "region": {
+            "x": 202,
+            "y": 250,
+            "r": 34
+          },
+          "requiresLightAngle": 1.1,
+          "revealText": {
+            "zh": "雨水沿着叶脉写下一封信。",
+            "en": "Rain writes a letter along the veins."
+          }
+        },
+        {
+          "id": "roots",
+          "region": {
+            "x": 202,
+            "y": 420,
+            "r": 36
+          },
+          "requiresLightAngle": 1.2,
+          "revealText": {
+            "zh": "根须在地下交换了位置。",
+            "en": "The roots traded places underground."
+          }
+        },
+        {
+          "id": "window",
+          "region": {
+            "x": 300,
+            "y": 205,
+            "r": 30
+          },
+          "requiresLightAngle": 1.0,
+          "revealText": {
+            "zh": "窗里没有人，只有一盏灯。",
+            "en": "No one is inside, only a lamp."
+          }
+        }
+      ],
+      "completionRule": "collect_all"
+    },
+    {
+      "id": "lantern-canal",
+      "title": {
+        "zh": "灯河",
+        "en": "Lantern Canal"
+      },
+      "durationSec": 50,
+      "layers": [
+        {
+          "depth": 0,
+          "alpha": 0.35,
+          "blocks": [
+            {
+              "x": 0,
+              "y": 0,
+              "w": 402,
+              "h": 619
+            }
+          ]
+        },
+        {
+          "depth": 1,
+          "alpha": 0.65,
+          "blocks": [
+            {
+              "x": 0,
+              "y": 330,
+              "w": 402,
+              "h": 80
+            },
+            {
+              "x": 62,
+              "y": 240,
+              "w": 278,
+              "h": 24
+            },
+            {
+              "x": 120,
+              "y": 130,
+              "w": 24,
+              "h": 160
+            }
+          ]
+        },
+        {
+          "depth": 2,
+          "alpha": 0.9,
+          "blocks": [
+            {
+              "x": 74,
+              "y": 380,
+              "w": 58,
+              "h": 32
+            },
+            {
+              "x": 178,
+              "y": 400,
+              "w": 48,
+              "h": 30
+            },
+            {
+              "x": 282,
+              "y": 370,
+              "w": 56,
+              "h": 34
+            }
+          ]
+        }
+      ],
+      "fragments": [
+        {
+          "id": "boat",
+          "region": {
+            "x": 108,
+            "y": 396,
+            "r": 28
+          },
+          "requiresLightAngle": 1.0,
+          "revealText": {
+            "zh": "纸船顺流而下，没有目的地。",
+            "en": "A paper boat drifts without a destination."
+          }
+        },
+        {
+          "id": "bridge",
+          "region": {
+            "x": 200,
+            "y": 252,
+            "r": 34
+          },
+          "requiresLightAngle": 1.0,
+          "revealText": {
+            "zh": "桥下藏着一盏未点的灯。",
+            "en": "An unlit lamp waits under the bridge."
+          }
+        },
+        {
+          "id": "current",
+          "region": {
+            "x": 310,
+            "y": 388,
+            "r": 30
+          },
+          "requiresLightAngle": 1.1,
+          "revealText": {
+            "zh": "水流把名字推向远方。",
+            "en": "The current carries a name away."
+          }
+        },
+        {
+          "id": "home",
+          "region": {
+            "x": 132,
+            "y": 160,
+            "r": 32
+          },
+          "requiresLightAngle": 1.2,
+          "revealText": {
+            "zh": "岸上的窗子为谁亮着？",
+            "en": "Which window is waiting ashore?"
+          }
+        }
+      ],
+      "completionRule": "collect_all"
+    },
+    {
+      "id": "glass-weather",
+      "title": {
+        "zh": "玻璃天气",
+        "en": "Glass Weather"
+      },
+      "durationSec": 55,
+      "layers": [
+        {
+          "depth": 0,
+          "alpha": 0.35,
+          "blocks": [
+            {
+              "x": 0,
+              "y": 0,
+              "w": 402,
+              "h": 619
+            }
+          ]
+        },
+        {
+          "depth": 1,
+          "alpha": 0.65,
+          "blocks": [
+            {
+              "x": 46,
+              "y": 142,
+              "w": 310,
+              "h": 306
+            },
+            {
+              "x": 82,
+              "y": 184,
+              "w": 238,
+              "h": 224
+            },
+            {
+              "x": 198,
+              "y": 142,
+              "w": 18,
+              "h": 306
+            }
+          ]
+        },
+        {
+          "depth": 2,
+          "alpha": 0.9,
+          "blocks": [
+            {
+              "x": 106,
+              "y": 218,
+              "w": 46,
+              "h": 46
+            },
+            {
+              "x": 248,
+              "y": 302,
+              "w": 42,
+              "h": 42
+            },
+            {
+              "x": 150,
+              "y": 350,
+              "w": 80,
+              "h": 22
+            }
+          ]
+        }
+      ],
+      "fragments": [
+        {
+          "id": "storm",
+          "region": {
+            "x": 126,
+            "y": 238,
+            "r": 28
+          },
+          "requiresLightAngle": 0.9,
+          "revealText": {
+            "zh": "玻璃上停着一场小风暴。",
+            "en": "A small storm waits on the glass."
+          }
+        },
+        {
+          "id": "figure",
+          "region": {
+            "x": 270,
+            "y": 322,
+            "r": 28
+          },
+          "requiresLightAngle": 1.0,
+          "revealText": {
+            "zh": "窗外的人没有带伞。",
+            "en": "The person outside brought no umbrella."
+          }
+        },
+        {
+          "id": "letter",
+          "region": {
+            "x": 192,
+            "y": 360,
+            "r": 30
+          },
+          "requiresLightAngle": 1.1,
+          "revealText": {
+            "zh": "信纸被雨打湿了一角。",
+            "en": "Rain dampened one corner of the letter."
+          }
+        },
+        {
+          "id": "switch",
+          "region": {
+            "x": 208,
+            "y": 180,
+            "r": 28
+          },
+          "requiresLightAngle": 1.2,
+          "revealText": {
+            "zh": "开关旁写着：回来。",
+            "en": "Beside the switch: come back."
+          }
+        },
+        {
+          "id": "light",
+          "region": {
+            "x": 278,
+            "y": 188,
+            "r": 28
+          },
+          "requiresLightAngle": 1.0,
+          "revealText": {
+            "zh": "灯亮起时，雨停了。",
+            "en": "When the lamp lit, the rain stopped."
+          }
+        }
+      ],
+      "completionRule": "collect_all"
+    },
+    {
+      "id": "last-map",
+      "title": {
+        "zh": "最后的地图",
+        "en": "The Last Map"
+      },
+      "durationSec": 60,
+      "layers": [
+        {
+          "depth": 0,
+          "alpha": 0.35,
+          "blocks": [
+            {
+              "x": 0,
+              "y": 0,
+              "w": 402,
+              "h": 619
+            }
+          ]
+        },
+        {
+          "depth": 1,
+          "alpha": 0.65,
+          "blocks": [
+            {
+              "x": 40,
+              "y": 174,
+              "w": 322,
+              "h": 230
+            },
+            {
+              "x": 96,
+              "y": 220,
+              "w": 210,
+              "h": 140
+            },
+            {
+              "x": 200,
+              "y": 174,
+              "w": 18,
+              "h": 230
+            }
+          ]
+        },
+        {
+          "depth": 2,
+          "alpha": 0.9,
+          "blocks": [
+            {
+              "x": 72,
+              "y": 260,
+              "w": 46,
+              "h": 46
+            },
+            {
+              "x": 284,
+              "y": 238,
+              "w": 46,
+              "h": 46
+            },
+            {
+              "x": 202,
+              "y": 320,
+              "w": 48,
+              "h": 36
+            }
+          ]
+        }
+      ],
+      "fragments": [
+        {
+          "id": "border",
+          "region": {
+            "x": 96,
+            "y": 220,
+            "r": 32
+          },
+          "requiresLightAngle": 0.9,
+          "revealText": {
+            "zh": "地图的边界被人擦去了。",
+            "en": "Someone erased the map's border."
+          }
+        },
+        {
+          "id": "station",
+          "region": {
+            "x": 202,
+            "y": 274,
+            "r": 34
+          },
+          "requiresLightAngle": 1.0,
+          "revealText": {
+            "zh": "车站只剩一个方向。",
+            "en": "The station has only one direction left."
+          }
+        },
+        {
+          "id": "north",
+          "region": {
+            "x": 300,
+            "y": 260,
+            "r": 28
+          },
+          "requiresLightAngle": 1.1,
+          "revealText": {
+            "zh": "北边标着一颗未完成的星。",
+            "en": "An unfinished star marks the north."
+          }
+        },
+        {
+          "id": "route",
+          "region": {
+            "x": 202,
+            "y": 336,
+            "r": 30
+          },
+          "requiresLightAngle": 1.2,
+          "revealText": {
+            "zh": "路线在海上折返。",
+            "en": "The route turns back at sea."
+          }
+        },
+        {
+          "id": "signature",
+          "region": {
+            "x": 106,
+            "y": 336,
+            "r": 28
+          },
+          "requiresLightAngle": 1.0,
+          "revealText": {
+            "zh": "签名写给还没有离开的人。",
+            "en": "The signature is for someone who has not left."
+          }
+        }
+      ],
+      "completionRule": "collect_all"
+    },
+    {
+      "id": "homecoming",
+      "title": {
+        "zh": "归途",
+        "en": "Homecoming"
+      },
+      "durationSec": 60,
+      "layers": [
+        {
+          "depth": 0,
+          "alpha": 0.35,
+          "blocks": [
+            {
+              "x": 0,
+              "y": 0,
+              "w": 402,
+              "h": 619
+            }
+          ]
+        },
+        {
+          "depth": 1,
+          "alpha": 0.65,
+          "blocks": [
+            {
+              "x": 52,
+              "y": 250,
+              "w": 298,
+              "h": 180
+            },
+            {
+              "x": 126,
+              "y": 160,
+              "w": 150,
+              "h": 100
+            },
+            {
+              "x": 62,
+              "y": 420,
+              "w": 278,
+              "h": 28
+            }
+          ]
+        },
+        {
+          "depth": 2,
+          "alpha": 0.9,
+          "blocks": [
+            {
+              "x": 168,
+              "y": 278,
+              "w": 66,
+              "h": 92
+            },
+            {
+              "x": 90,
+              "y": 200,
+              "w": 44,
+              "h": 44
+            },
+            {
+              "x": 270,
+              "y": 198,
+              "w": 46,
+              "h": 46
+            }
+          ]
+        }
+      ],
+      "fragments": [
+        {
+          "id": "door",
+          "region": {
+            "x": 201,
+            "y": 330,
+            "r": 32
+          },
+          "requiresLightAngle": 0.9,
+          "revealText": {
+            "zh": "门缝里透出熟悉的暖色。",
+            "en": "A familiar warmth slips through the door."
+          }
+        },
+        {
+          "id": "table",
+          "region": {
+            "x": 112,
+            "y": 222,
+            "r": 30
+          },
+          "requiresLightAngle": 1.0,
+          "revealText": {
+            "zh": "桌上仍有两只杯子。",
+            "en": "Two cups remain on the table."
+          }
+        },
+        {
+          "id": "window",
+          "region": {
+            "x": 292,
+            "y": 222,
+            "r": 30
+          },
+          "requiresLightAngle": 1.0,
+          "revealText": {
+            "zh": "窗外的树比记忆里更高。",
+            "en": "The tree outside is taller than memory."
+          }
+        },
+        {
+          "id": "voice",
+          "region": {
+            "x": 201,
+            "y": 200,
+            "r": 34
+          },
+          "requiresLightAngle": 1.2,
+          "revealText": {
+            "zh": "有人轻声说：欢迎回来。",
+            "en": "Someone whispers: welcome home."
+          }
+        },
+        {
+          "id": "path",
+          "region": {
+            "x": 201,
+            "y": 450,
+            "r": 32
+          },
+          "requiresLightAngle": 1.1,
+          "revealText": {
+            "zh": "回家的路终于被看见。",
+            "en": "The way home is finally visible."
+          }
+        }
+      ],
+      "completionRule": "collect_all"
+    }
+  ],
+  "audio": {
+    "enabled": true,
+    "masterVolume": 0.24,
+    "paperTone": 260,
+    "revealTone": 540,
+    "chapterTone": 660
+  },
+  "anim": {
+    "lightGlowSec": 0.3,
+    "revealSec": 0.45,
+    "chapterSec": 0.6,
+    "particleCap": 80
+  },
+  "storage": {
+    "prefix": "shadowwindow_",
+    "keys": {
+      "lang": "lang",
+      "agreed": "agreed",
+      "mute": "mute",
+      "progress": "progress"
+    },
+    "maxValueBytes": 262144
+  },
+  "palette": [
+    "#F3E4C5",
+    "#E4C9A5",
+    "#2F2A2A",
+    "#6D625B",
+    "#D98252",
+    "#E7B35A",
+    "#7EA39A",
+    "#FFF7E4",
+    "#B9A48D",
+    "#A85D48",
+    "#6C847C",
+    "#F2C879"
+  ]
+};
+(function(){
+"use strict";
+/* ===== 01-core.js ===== */
+/* Shadow Window host contract, configuration, safe layout, storage, and math. */
+var SHADOWWINDOW_BUILTIN_CONFIG = window.__SHADOWWINDOW_BUILTIN_CONFIG__ || {};
+var SHADOWWINDOW_CONFIG = SHADOWWINDOW_BUILTIN_CONFIG;
+try { delete window.__SHADOWWINDOW_BUILTIN_CONFIG__; } catch (_) {}
+(function () {
+  'use strict';
+  function isObject(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
+  function cloneDefault(value) {
+    if (Array.isArray(value)) {
+      var array = [];
+      for (var i = 0; i < value.length; i += 1) array.push(cloneDefault(value[i]));
+      return array;
+    }
+    if (isObject(value)) {
+      var object = {};
+      for (var key in value) if (Object.prototype.hasOwnProperty.call(value, key)) object[key] = cloneDefault(value[key]);
+      return object;
+    }
+    return value;
+  }
+  function mergeDefaults(target, defaults) {
+    if (!isObject(target) || !isObject(defaults)) return target;
+    for (var key in defaults) {
+      if (!Object.prototype.hasOwnProperty.call(defaults, key)) continue;
+      if (!Object.prototype.hasOwnProperty.call(target, key) || target[key] === undefined) {
+        target[key] = cloneDefault(defaults[key]);
+      } else if (isObject(target[key]) && isObject(defaults[key])) {
+        mergeDefaults(target[key], defaults[key]);
+      }
+    }
+    return target;
+  }
+  var config = isObject(window.gameConfig) ? window.gameConfig : {};
+  mergeDefaults(config, SHADOWWINDOW_BUILTIN_CONFIG);
+  var cfg = config;
+  var configListeners = [];
+  function getPath(obj, path, fallback) {
+    var parts = String(path || '').split('.');
+    var value = obj;
+    for (var i = 0; i < parts.length; i += 1) {
+      if (value === null || value === undefined) return fallback;
+      value = value[parts[i]];
+    }
+    return value === undefined ? fallback : value;
+  }
+  function setPath(obj, path, value) {
+    var parts = String(path || '').split('.');
+    var target = obj;
+    for (var i = 0; i < parts.length - 1; i += 1) {
+      if (!target[parts[i]] || typeof target[parts[i]] !== 'object') target[parts[i]] = {};
+      target = target[parts[i]];
+    }
+    target[parts[parts.length - 1]] = value;
+    return value;
+  }
+  config.get = function (path, fallback) { return getPath(config, path, fallback); };
+  config.set = function (path, value) {
+    var result = setPath(config, path, value);
+    var key = String(path || '');
+    for (var i = 0; i < configListeners.length; i += 1) {
+      try { configListeners[i](key, result, config); } catch (_) {}
+    }
+    return result;
+  };
+  config.subscribe = function (listener) {
+    if (typeof listener !== 'function') return function () {};
+    configListeners.push(listener);
+    return function () {
+      for (var i = configListeners.length - 1; i >= 0; i -= 1) {
+        if (configListeners[i] === listener) { configListeners.splice(i, 1); return; }
+      }
+    };
+  };
+  config.source = 'game_config.json';
+  window.gameConfig = config;
+  SHADOWWINDOW_CONFIG = config;
+
+  function clamp(value, low, high) { return value < low ? low : (value > high ? high : value); }
+  function number(value, fallback) {
+    var n = Number(value);
+    return isFinite(n) ? n : fallback;
+  }
+  function hashText(text) {
+    var h = 2166136261;
+    text = String(text || '');
+    for (var i = 0; i < text.length; i += 1) {
+      h ^= text.charCodeAt(i);
+      h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24);
+    }
+    return h >>> 0;
+  }
+  function seeded(seed) {
+    var value = (seed >>> 0) || 1;
+    return function () {
+      value += 0x6D2B79F5;
+      var t = value;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function cssEnvInsets() {
+    var out = {top: 0, right: 0, bottom: 0, left: 0};
+    try {
+      var probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left);';
+      document.body.appendChild(probe);
+      var style = window.getComputedStyle(probe);
+      out.top = number(parseFloat(style.paddingTop), 0);
+      out.right = number(parseFloat(style.paddingRight), 0);
+      out.bottom = number(parseFloat(style.paddingBottom), 0);
+      out.left = number(parseFloat(style.paddingLeft), 0);
+      document.body.removeChild(probe);
+    } catch (_) {}
+    return out;
+  }
+  function safeArea() {
+    var host = {top: 0, right: 0, bottom: 0, left: 0};
+    try {
+      if (window.bridge && window.bridge.viewport && typeof window.bridge.viewport.getSafeArea === 'function') {
+        var value = window.bridge.viewport.getSafeArea();
+        if (value && value.safeArea && typeof value.safeArea === 'object') value = value.safeArea;
+        if (value && typeof value === 'object') {
+          host.top = Math.max(0, number(value.top, 0));
+          host.right = Math.max(0, number(value.right, 0));
+          host.bottom = Math.max(0, number(value.bottom, 0));
+          host.left = Math.max(0, number(value.left, 0));
+          if (value.height && value.y !== undefined && !value.top && !value.bottom) {
+            host.top = Math.max(0, number(value.y, 0));
+            host.bottom = Math.max(0, number(window.innerHeight, 0) - host.top - number(value.height, 0));
+          }
+        }
+      }
+    } catch (_) {}
+    var css = cssEnvInsets();
+    return {
+      top: Math.max(host.top, css.top),
+      right: Math.max(host.right, css.right),
+      bottom: Math.max(host.bottom, css.bottom),
+      left: Math.max(host.left, css.left)
+    };
+  }
+  function storageKey(name) {
+    var keys = cfg.storage && cfg.storage.keys;
+    return (cfg.storage && cfg.storage.prefix ? cfg.storage.prefix : 'shadowwindow_') + (keys && keys[name] ? keys[name] : name);
+  }
+  function storageGet(name) {
+    var key = storageKey(name);
+    try {
+      if (window.bridge && window.bridge.storage) {
+        if (typeof window.bridge.storage.getItem === 'function') return window.bridge.storage.getItem(key);
+        if (typeof window.bridge.storage.get === 'function') return window.bridge.storage.get(key);
+      }
+    } catch (_) {}
+    try { return window.localStorage.getItem(key); } catch (_) { return null; }
+  }
+  function storageSet(name, value) {
+    var key = storageKey(name);
+    var text = String(value);
+    var maxBytes = number(cfg.storage && cfg.storage.maxValueBytes, 262144);
+    try {
+      if (text.length > maxBytes) return false;
+      if (window.bridge && window.bridge.storage) {
+        if (typeof window.bridge.storage.setItem === 'function') { window.bridge.storage.setItem(key, text); return true; }
+        if (typeof window.bridge.storage.set === 'function') { window.bridge.storage.set(key, text); return true; }
+      }
+    } catch (_) {}
+    try { window.localStorage.setItem(key, text); return true; } catch (_) { return false; }
+  }
+  function storageJson(name, fallback) {
+    var raw = storageGet(name);
+    if (!raw) return fallback;
+    try { return JSON.parse(raw); } catch (_) { return fallback; }
+  }
+  function storagePutJson(name, value) { return storageSet(name, JSON.stringify(value)); }
+  function dimensions() {
+    return {
+      width: number(cfg.viewport && cfg.viewport.designWidth, 402),
+      height: number(cfg.viewport && cfg.viewport.designHeight, 619)
+    };
+  }
+  var layout = {
+    canvas: null,
+    ctx: null,
+    stageX: 0,
+    stageY: 0,
+    stageW: 402,
+    stageH: 619,
+    scale: 1,
+    width: 402,
+    height: 619,
+    dpr: 1,
+    designWidth: 402,
+    designHeight: 619,
+    cornerClearPx: 26,
+    contentLeft: 26,
+    contentTop: 31,
+    contentRight: 376,
+    contentBottom: 588,
+    safe: {top: 0, right: 0, bottom: 0, left: 0}
+  };
+  function resize() {
+    var canvas = layout.canvas;
+    if (!canvas) return;
+    var viewport = dimensions();
+    var width = Math.max(1, number(window.innerWidth, viewport.width));
+    var height = Math.max(1, number(window.innerHeight, viewport.height));
+    var insets = safeArea();
+    var leftInset = Math.min(Math.max(0, insets.left), width - 1);
+    var rightInset = Math.min(Math.max(0, insets.right), width - leftInset - 1);
+    var topInset = Math.min(Math.max(0, insets.top), height - 1);
+    var bottomInset = Math.min(Math.max(0, insets.bottom), height - topInset - 1);
+    var availableWidth = Math.max(1, width - leftInset - rightInset);
+    var availableHeight = Math.max(1, height - topInset - bottomInset);
+    var scale = Math.min(availableWidth / viewport.width, availableHeight / viewport.height);
+    var viewportConfig = cfg.viewport || {};
+    var dpr = Math.max(1, Math.min(number(viewportConfig.maxPixelRatio, 3), number(window.devicePixelRatio, 1)));
+    var stageW = viewport.width * scale;
+    var stageH = viewport.height * scale;
+    var stageX = leftInset + (availableWidth - stageW) / 2;
+    var stageY = topInset + (availableHeight - stageH) / 2;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
+    if (layout.ctx && typeof layout.ctx.setTransform === 'function') layout.ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * stageX, dpr * stageY);
+    layout.stageX = stageX;
+    layout.stageY = stageY;
+    layout.stageW = stageW;
+    layout.stageH = stageH;
+    layout.scale = scale;
+    layout.dpr = dpr;
+    layout.width = width;
+    layout.height = height;
+    layout.designWidth = viewport.width;
+    layout.designHeight = viewport.height;
+    layout.safe = insets;
+    var guardTop = viewport.height * Math.max(0, number(viewportConfig.guardTopPct, 0.05));
+    var guardBottom = viewport.height * Math.max(0, number(viewportConfig.guardBottomPct, 0.05));
+    var corner = Math.max(0, number(viewportConfig.cornerClearPx, 26));
+    var insetInStage = function (inset, origin, size) { return clamp((inset - origin) / scale, 0, size); };
+    var safeTop = insetInStage(insets.top, stageY, viewport.height);
+    var safeBottom = insetInStage(insets.bottom, stageY + stageH, viewport.height);
+    var safeLeft = insetInStage(insets.left, stageX, viewport.width);
+    var safeRight = insetInStage(insets.right, stageX + stageW, viewport.width);
+    var left = Math.max(corner, safeLeft);
+    var right = viewport.width - Math.max(corner, safeRight);
+    var topGuard = Math.max(guardTop, corner, safeTop);
+    var bottomGuard = Math.max(guardBottom, corner, safeBottom);
+    var bottom = viewport.height - bottomGuard;
+    if (right < left) { left = 0; right = viewport.width; }
+    if (bottom < topGuard) { topGuard = 0; bottom = viewport.height; }
+    layout.cornerClearPx = corner;
+    layout.contentLeft = left;
+    layout.contentRight = right;
+    layout.contentTop = topGuard;
+    layout.contentBottom = bottom;
+  }
+  function pointFromClient(clientX, clientY) {
+    var rect = layout.canvas.getBoundingClientRect();
+    return {
+      x: (clientX - rect.left - layout.stageX) / layout.scale,
+      y: (clientY - rect.top - layout.stageY) / layout.scale
+    };
+  }
+  function safeDesignBounds() {
+    return {
+      left: layout.contentLeft,
+      top: layout.contentTop,
+      right: layout.contentRight,
+      bottom: layout.contentBottom,
+      width: layout.contentRight - layout.contentLeft,
+      height: layout.contentBottom - layout.contentTop
+    };
+  }
+  function cellAt(point, cols, rows) {
+    if (!point || cols <= 0 || rows <= 0) return null;
+    var d = dimensions();
+    var left = layout.contentLeft;
+    var top = layout.contentTop;
+    var boardW = d.width - left * 2;
+    var boardH = d.height - top - (d.height - layout.contentBottom);
+    var cw = boardW / cols;
+    var ch = boardH / rows;
+    var x = Math.floor((point.x - left) / cw);
+    var y = Math.floor((point.y - top) / ch);
+    if (x < 0 || y < 0 || x >= cols || y >= rows) return null;
+    return {x: x, y: y};
+  }
+  function cellRect(x, y, cols, rows) {
+    var d = dimensions();
+    var left = layout.contentLeft;
+    var top = layout.contentTop;
+    var boardW = d.width - left * 2;
+    var boardH = d.height - top - (d.height - layout.contentBottom);
+    var cw = boardW / cols;
+    var ch = boardH / rows;
+    return {x: left + cw * (x + 0.5), y: top + ch * (y + 0.5), w: cw, h: ch};
+  }
+  function readLocale() {
+    var stored = storageGet('lang');
+    if (stored === 'zh' || stored === 'en') return stored;
+    return cfg.locale && cfg.locale.fallback === 'zh' ? 'zh' : 'en';
+  }
+  function readBool(name, fallback) {
+    var value = storageGet(name);
+    return value === null ? fallback : value === '1' || value === 'true';
+  }
+  window.__SHADOWWINDOW_CORE__ = {
+    config: config,
+    clamp: clamp,
+    number: number,
+    hashText: hashText,
+    seeded: seeded,
+    safeArea: safeArea,
+    storageGet: storageGet,
+    storageSet: storageSet,
+    storageJson: storageJson,
+    storagePutJson: storagePutJson,
+    layout: layout,
+    resize: resize,
+    dimensions: dimensions,
+    pointFromClient: pointFromClient,
+    safeDesignBounds: safeDesignBounds,
+    cellAt: cellAt,
+    cellRect: cellRect,
+    readLocale: readLocale,
+    readBool: readBool
+  };
+}());
+window.SHADOWWINDOW_CORE = window.__SHADOWWINDOW_CORE__;
+
+
+/* ===== 02-i18n.js ===== */
+/* Shadow Window bilingual dictionary. English is the source and fallback locale. */
+var FALLBACK_LANG = 'en';
+var SHADOWWINDOW_I18N = (function () {
+  'use strict';
+  var DICT = {
+    title:{en:'Shadow Window',zh:'影窗'}, subtitle:{en:'Let the shadows tell a forgotten story',zh:'让阴影讲出被遗忘的故事'},
+    agree:{en:'AGREE',zh:'同意'}, legalTitle:{en:'A small story contract',zh:'一份小小的故事约定'}, legalBody:{en:'Move the light. Find the hidden story.',zh:'移动光线，寻找藏起的故。'},
+    continue:{en:'CONTINUE',zh:'继续'}, chapters:{en:'CHAPTERS',zh:'章节'}, fragments:{en:'FRAGMENTS',zh:'碎片'}, language:{en:'中文',zh:'English'}, mute:{en:'SOUND ON',zh:'声音开启'}, muted:{en:'SOUND OFF',zh:'声音关闭'}, howTo:{en:'HOW TO PLAY',zh:'玩法'}, close:{en:'CLOSE',zh:'关闭'},
+    light:{en:'LIGHT',zh:'光源'}, dragLight:{en:'Drag the light through the paper.',zh:'在纸面上拖动光源。'}, reveal:{en:'REVEAL',zh:'发现'}, collect:{en:'COLLECT',zh:'收入图鉴'}, next:{en:'NEXT CHAPTER',zh:'下一章'}, chapterDone:{en:'CHAPTER RESTORED',zh:'章节已重现'}, allFound:{en:'ALL FRAGMENTS FOUND',zh:'全部碎片已找到'}, home:{en:'HOME',zh:'首页'}, reset:{en:'RESET',zh:'重置'}, restart:{en:'RESTART',zh:'重开当前章节'}, pause:{en:'PAUSE',zh:'暂停'}, resume:{en:'RESUME',zh:'继续'}, autoPause:{en:'Paused in the background',zh:'已在后台暂停'}, noNetwork:{en:'No network required',zh:'无需联网'}, procedural:{en:'Procedural art and sound',zh:'程序化美术与声音'}, privacy:{en:'PRIVACY',zh:'隐私'}, original:{en:'Original offline game',zh:'原创离线游戏'},
+    waitingRoom:{en:'The Waiting Room',zh:'候车室'}, paperOrchard:{en:'Paper Orchard',zh:'纸果园'}, lanternCanal:{en:'Lantern Canal',zh:'灯河'}, glassWeather:{en:'Glass Weather',zh:'玻璃天气'}, lastMap:{en:'The Last Map',zh:'最后的地图'}, homecoming:{en:'Homecoming',zh:'归途'},
+    ticket:{en:'Someone left a ticket under the seat.',zh:'有人把车票压在椅背下。'}, clock:{en:'The clock stopped after the last train.',zh:'时钟停在最后一班车之后。'}, lamp:{en:'The lamp is still waiting.',zh:'灯还亮着，像在等人。'}, birdcage:{en:'A leaf rests inside the empty cage.',zh:'空鸟笼里落着一片叶子。'}, rain:{en:'Rain writes a letter along the veins.',zh:'雨水沿着叶脉写下一封信。'}, roots:{en:'The roots traded places underground.',zh:'根须在地下交换了位置。'}, window:{en:'No one is inside, only a lamp.',zh:'窗里没有人，只有一盏灯。'}, boat:{en:'A paper boat drifts without a destination.',zh:'纸船顺流而下，没有目的地。'}, bridge:{en:'An unlit lamp waits under the bridge.',zh:'桥下藏着一盏未点的灯。'}, current:{en:'The current carries a name away.',zh:'水流把名字推向远方。'}, home:{en:'Which window is waiting ashore?',zh:'岸上的窗子为谁亮着？'}, storm:{en:'A small storm waits on the glass.',zh:'玻璃上停着一场小风暴。'}, figure:{en:'The person outside brought no umbrella.',zh:'窗外的人没有带伞。'}, letter:{en:'Rain dampened one corner of the letter.',zh:'信纸被雨打湿了一角。'}, switch:{en:'Beside the switch: come back.',zh:'开关旁写着：回来。'}, lightWord:{en:'When the lamp lit, the rain stopped.',zh:'灯亮起时，雨停了。'}, border:{en:"Someone erased the map's border.",zh:'地图的边界被人擦去了。'}, station:{en:'The station has only one direction left.',zh:'车站只剩一个方向。'}, north:{en:'An unfinished star marks the north.',zh:'北边标着一颗未完成的星。'}, route:{en:'The route turns back at sea.',zh:'路线在海上折返。'}, signature:{en:'The signature is for someone who has not left.',zh:'签名写给还没有离开的人。'}, door:{en:'A familiar warmth slips through the door.',zh:'门缝里透出熟悉的暖色。'}, table:{en:'Two cups remain on the table.',zh:'桌上仍有两只杯子。'}, windowWord:{en:'The tree outside is taller than memory.',zh:'窗外的树比记忆里更高。'}, voice:{en:'Someone whispers: welcome home.',zh:'有人轻声说：欢迎回来。'}, path:{en:'The way home is finally visible.',zh:'回家的路终于被看见。'},
+    quiet:{en:'A quiet place to look closer.',zh:'一个可以安静靠近的地方。'}, noFail:{en:'Nothing can be lost here.',zh:'这里没有什么会失去。'}, keepLooking:{en:'Keep looking. The story is in the edges.',zh:'继续寻找，故事藏在边缘里。'}, chapterProgress:{en:'Fragments in this chapter',zh:'本章碎片'}, found:{en:'FOUND',zh:'已发现'}, back:{en:'BACK',zh:'返回'}, complete:{en:'COMPLETE',zh:'完成'}, unknown:{en:'UNKNOWN',zh:'未知'}, lightHint:{en:'The shadow changes when the light moves.',zh:'移动光线，阴影就会改变。'}, safeTitle:{en:'A safe, offline story',zh:'安全、离线的故事'}, madeOffline:{en:'Made for offline play',zh:'为离线游玩而生'}, tapToContinue:{en:'Tap to continue',zh:'点击继续'}, story:{en:'STORY',zh:'故事'}, fragment:{en:'FRAGMENT',zh:'碎片'}, chapter:{en:'CHAPTER',zh:'章节'}, nextHint:{en:'The next page is waiting.',zh:'下一页在等你。'}, allChapters:{en:'A whole small world, restored.',zh:'一整个小世界被重新拼起。'}
+  };
+  var lang='en';
+  function setLang(value){if(value==='zh'||value==='en')lang=value;}
+  function tr(key){var row=DICT[key];if(!row)return key;return row[lang]||row.en||key;}
+  return {DICT:DICT,setLang:setLang,tr:tr,getLang:function(){return lang;}};
+}());
+window.SHADOWWINDOW_I18N = SHADOWWINDOW_I18N;
+
+
+/* ===== 03-assets.js ===== */
+/* Optional platform asset bridge with procedural local fallback. */
+var SHADOWWINDOW_ASSETS = (function () {
+  'use strict';
+  var ids=['icon','poster','grain','diorama_layers','light_mask','fragment_reveal','chapter_ambience','sfx_paper','sfx_reveal','sfx_chapter'];
+  var state={host:false,requested:[],resolved:{},calls:[]};
+  function request(){
+    state.requested=ids.slice();
+    if(window.lib&&typeof window.lib.getAsset==='function'){
+      state.host=true;
+      for(var i=0;i<ids.length;i+=1)(function(id){try{var value=window.lib.getAsset(id);state.calls.push(id);if(value&&typeof value.then==='function')value.then(function(){state.resolved[id]='host';},function(){state.resolved[id]='local';});else state.resolved[id]=value?'host':'local';}catch(_){state.resolved[id]='local';}}(ids[i]));
+    }
+    for(var j=0;j<ids.length;j+=1)if(!state.resolved[ids[j]])state.resolved[ids[j]]=ids[j]==='icon'||ids[j]==='poster'||ids[j]==='grain'?'local':'procedural';
+    return state;
+  }
+  return {ids:ids,request:request,state:state};
+}());
+window.SHADOWWINDOW_ASSETS=SHADOWWINDOW_ASSETS;
+
+
+/* ===== 04-theme.js ===== */
+/* Shadow Window palette and drawing tokens. */
+var SHADOWWINDOW_THEME=(function(){
+  'use strict';var palette=SHADOWWINDOW_CONFIG.palette||['#F3E4C5','#E4C9A5','#2F2A2A','#6D625B','#D98252','#E7B35A','#7EA39A','#FFF7E4','#B9A48D','#A85D48','#6C847C','#F2C879'];
+  function color(i){return palette[i%palette.length];}
+  return {palette:palette,color:color,paper:color(0),paper2:color(1),ink:color(2),muted:color(3),amber:color(4),gold:color(5),teal:color(6),cream:color(7),coral:color(9)};
+}());
+window.SHADOWWINDOW_THEME=SHADOWWINDOW_THEME;
+
+
+/* ===== 05-audio.js ===== */
+/* Tiny Web Audio synth for paper, reveal, and chapter tones. */
+var SHADOWWINDOW_AUDIO=(function(){
+  'use strict';
+  var ctx=null,masterGain=null,muted=false;
+  function configValue(path,fallback){try{if(window.gameConfig&&typeof window.gameConfig.get==='function')return window.gameConfig.get(path,fallback);}catch(_){}return fallback;}
+  function audioEnabled(){return configValue('audio.enabled',false)!==false;}
+  function masterVolume(){var value=Number(configValue('audio.masterVolume',0));if(!isFinite(value))value=0;return value<0?0:(value>1?1:value);}
+  function outputLevel(){return !muted&&audioEnabled()?masterVolume():0;}
+  function setGainValue(audio,gain,value){if(!gain||!gain.gain)return;var now=0;try{now=Number(audio.currentTime)||0;}catch(_){}try{if(typeof gain.gain.cancelScheduledValues==='function')gain.gain.cancelScheduledValues(now);if(typeof gain.gain.setValueAtTime==='function')gain.gain.setValueAtTime(value,now);else gain.gain.value=value;}catch(_){try{gain.gain.value=value;}catch(_){}}}
+  function refreshOutput(){if(ctx&&masterGain)setGainValue(ctx,masterGain,outputLevel());}
+  function ensure(){if(!audioEnabled())return null;if(ctx&&masterGain){refreshOutput();return ctx;}if(ctx)return null;try{var C=window.AudioContext||window.webkitAudioContext;if(C)ctx=new C();}catch(_){ctx=null;}if(!ctx)return null;try{masterGain=ctx.createGain();masterGain.connect(ctx.destination);refreshOutput();}catch(_){masterGain=null;try{if(typeof ctx.close==='function')ctx.close();}catch(_){}ctx=null;}return ctx;}
+  function tone(freq,duration,type,volume){if(muted||!audioEnabled())return;var audio=ensure();if(!audio||!masterGain)return;refreshOutput();try{var now=audio.currentTime,osc=audio.createOscillator(),envelope=audio.createGain();osc.type=type||'sine';osc.frequency.setValueAtTime(freq||440,now);envelope.gain.setValueAtTime(.0001,now);envelope.gain.exponentialRampToValueAtTime(Math.max(.0001,volume||.035),now+.015);envelope.gain.exponentialRampToValueAtTime(.0001,now+(duration||.15));osc.connect(envelope);envelope.connect(masterGain);osc.start(now);osc.stop(now+(duration||.15)+.02);}catch(_){}}
+  function setMuted(value){muted=!!value;if(muted)refreshOutput();else ensure();}
+  try{if(window.gameConfig&&typeof window.gameConfig.subscribe==='function')window.gameConfig.subscribe(function(path){if(path==='audio'||path==='audio.enabled'||path==='audio.masterVolume')refreshOutput();});}catch(_){}
+  return {tone:tone,setMuted:setMuted,isMuted:function(){return muted;},ensure:ensure};
+}());
+window.SHADOWWINDOW_AUDIO=SHADOWWINDOW_AUDIO;
+
+
+/* ===== 06-route.js ===== */
+/* Threadline deterministic route rules. No DOM, timing source, or randomness. */
+var ThreadlineRules = (function () {
+  'use strict';
+  function pointKey(point) { return point.x + ':' + point.y; }
+  function samePoint(a, b) { return !!a && !!b && a.x === b.x && a.y === b.y; }
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  function inBounds(point, level) { return point && point.x >= 0 && point.y >= 0 && point.x < level.grid.cols && point.y < level.grid.rows; }
+  function hazardCellSet(level) { var set = {}; var hazards = level.hazards || []; for (var i=0;i<hazards.length;i+=1) { var cells=hazards[i].cells||[]; for(var j=0;j<cells.length;j+=1)set[pointKey(cells[j])]=true; } return set; }
+  function blockedCellSet(level, includeHazards) { var set={}; var blocked=level.blocked||[]; var i; for(i=0;i<blocked.length;i+=1)set[pointKey(blocked[i])]=true; if(includeHazards){var hazards=hazardCellSet(level);for(var key in hazards)if(hazards.hasOwnProperty(key))set[key]=true;} return set; }
+  function neighbours(point) { return [{x:point.x+1,y:point.y},{x:point.x,y:point.y+1},{x:point.x-1,y:point.y},{x:point.x,y:point.y-1}]; }
+  function solverRoute(level, seed) {
+    if (!level || !level.start || !level.exit) return null;
+    var blocked=blockedCellSet(level,true), queue=[clone(level.start)], came={}, seen={}, found=false; seen[pointKey(level.start)]=true;
+    while(queue.length){var current=queue.shift();if(samePoint(current,level.exit)){found=true;break;}var nexts=neighbours(current);for(var i=0;i<nexts.length;i+=1){var next=nexts[i],key=pointKey(next);if(!inBounds(next,level)||blocked[key]||seen[key])continue;seen[key]=true;came[key]=current;queue.push(next);}}
+    if(!found)return null;var route=[clone(level.exit)],cursor=clone(level.exit);while(!samePoint(cursor,level.start)){cursor=clone(came[pointKey(cursor)]);if(!cursor)return null;route.push(cursor);}route.reverse();return route;
+  }
+  function validHazard(hazard) { if(!hazard||!hazard.type||!hazard.cells||!hazard.cells.length)return false;if(hazard.type!=='gate'&&hazard.type!=='fan'&&hazard.type!=='bridge')return false;if(!(hazard.period>0)||hazard.openAt<0||hazard.openAt>1)return false;for(var i=0;i<hazard.cells.length;i+=1)if(!hazard.cells[i]||!hazard.cells[i].x||hazard.cells[i].y===undefined)return false;return true; }
+  function validateLevels(levels) {
+    var problems=[],ids={};if(!levels||!levels.length)return['no levels'];
+    for(var i=0;i<levels.length;i+=1){var level=levels[i],tag=level.id||('level-'+i);if(!level.id||ids[level.id])problems.push(tag+': missing or duplicate id');ids[level.id]=true;if(!level.grid||level.grid.cols<2||level.grid.rows<2)problems.push(tag+': invalid grid');if(!inBounds(level.start,level)||!inBounds(level.exit,level))problems.push(tag+': start/exit out of bounds');if(!(level.par>0)||!(level.budget>0))problems.push(tag+': par/budget must be positive');var blocked=level.blocked||[];for(var b=0;b<blocked.length;b+=1)if(!inBounds(blocked[b],level))problems.push(tag+': blocked cell out of bounds');var hazards=level.hazards||[];for(var h=0;h<hazards.length;h+=1){if(!validHazard(hazards[h]))problems.push(tag+': invalid hazard '+h);var cells=hazards[h].cells||[];for(var c=0;c<cells.length;c+=1)if(!inBounds(cells[c],level))problems.push(tag+': hazard cell out of bounds');}var route=solverRoute(level,1);if(!route)problems.push(tag+': no safe solver route');else if(route.length-1>level.budget)problems.push(tag+': solver route exceeds budget');}
+    return problems;
+  }
+  function routeLength(route){return route&&route.length?route.length-1:0;}
+  function validateRoute(level,route){if(!route||route.length<2)return{ok:false,reason:'out-of-bounds'};if(!samePoint(route[0],level.start)||!samePoint(route[route.length-1],level.exit))return{ok:false,reason:'out-of-bounds'};if(route.length-1>level.budget)return{ok:false,reason:'budget'};var blocked=blockedCellSet(level,false);for(var i=0;i<route.length;i+=1){if(!inBounds(route[i],level)||blocked[pointKey(route[i])])return{ok:false,reason:'blocked'};if(i>0){var dx=Math.abs(route[i].x-route[i-1].x),dy=Math.abs(route[i].y-route[i-1].y);if(dx+dy!==1)return{ok:false,reason:'out-of-bounds'};}}return{ok:true,reason:''};}
+  function hazardAt(level,point,time){var hazards=level.hazards||[];for(var i=0;i<hazards.length;i+=1){var hazard=hazards[i],cells=hazard.cells||[];for(var j=0;j<cells.length;j+=1){if(!samePoint(cells[j],point))continue;var phase=((time/hazard.period)+(hazard.phase||0))%1;if(phase<0)phase+=1;if(phase<hazard.openAt)return hazard.type;}}return'';}
+  function newRun(levelId,seed){return{levelId:levelId,seed:seed>>>0,route:[],status:'drawing',time:0,stars:0,reason:''};}
+  function createSimulation(level,route,seed){var valid=validateRoute(level,route);return{level:level,route:clone(route||[]),seed:seed>>>0,status:valid.ok?'running':'failed',time:0,index:0,progress:0,courier:clone(level.start),hits:[],stars:0,reason:valid.reason,speed:level.speed||3.2};}
+  function stepSimulation(world,dt){if(!world||world.status!=='running')return world;var remaining=Math.max(0,Math.min(0.1,dt||0)),speed=world.speed;while(remaining>0&&world.status==='running'){if(world.index>=world.route.length-1){world.status='clear';world.stars=world.hits.length?2:3;break;}var from=world.route[world.index],to=world.route[world.index+1],distance=Math.max(0.0001,Math.abs(to.x-from.x)+Math.abs(to.y-from.y)),left=distance-world.progress,move=Math.min(left,remaining*speed);world.progress+=move;world.time+=move/speed;remaining-=move/speed;if(world.progress>=distance-0.00001){world.courier=clone(to);world.index+=1;world.progress=0;var hazard=hazardAt(world.level,to,world.time);if(hazard){world.status='failed';world.reason='blocked';world.hits.push({x:to.x,y:to.y,type:hazard,time:world.time});}if(world.index>=world.route.length-1){world.status=world.hits.length?'failed':'clear';world.stars=world.hits.length?2:3;}}else{world.courier={x:from.x+(to.x-from.x)*(world.progress/distance),y:from.y+(to.y-from.y)*(world.progress/distance)};}}return world;}
+  function simulate(level,route,seed){var world=createSimulation(level,route,seed),guard=0;while(world.status==='running'&&guard<10000){stepSimulation(world,1/60);guard+=1;}if(world.status==='running'){world.status='failed';world.reason='out-of-bounds';}return world;}
+  function dailyLevel(dateKey){var base={id:'daily-'+dateKey,name:{zh:'每日线路 · '+dateKey,en:'Daily Route · '+dateKey},grid:{cols:6,rows:8},start:{x:0,y:4},exit:{x:5,y:4},blocked:[{x:2,y:4}],hazards:[{type:'gate',cells:[{x:3,y:4}],period:2.4,phase:(dateKey.length%5)*0.1,openAt:0.5}],par:7,budget:18,chapter:0};if(!solverRoute(base,1))base.blocked=[];return base;}
+  function stateSignature(world){if(!world)return '';return JSON.stringify({status:world.status,time:Math.round(world.time*1000),index:world.index,stars:world.stars,reason:world.reason,hits:world.hits||[]});}
+  function bestRoute(levelId){return levelId||'';}
+  return {validateLevels:validateLevels,solverRoute:solverRoute,newRun:newRun,createSimulation:createSimulation,stepSimulation:stepSimulation,simulate:simulate,dailyLevel:dailyLevel,stateSignature:stateSignature,bestRoute:bestRoute,routeLength:routeLength};
+}());
+window.ThreadlineRules = ThreadlineRules;
+if (typeof module !== 'undefined' && module.exports) module.exports = ThreadlineRules;
+
+
+/* ===== 06-shadow.js ===== */
+/* Shadow Window deterministic story reveal rules. */
+var ShadowWindowRules = (function () {
+  'use strict';
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  function angleDiff(a, b) {
+    var d = Math.abs(a - b) % (Math.PI * 2);
+    return d > Math.PI ? Math.PI * 2 - d : d;
+  }
+  function pointInLight(fragment, light) {
+    var dx = light.x - fragment.region.x;
+    var dy = light.y - fragment.region.y;
+    var distance = Math.sqrt(dx * dx + dy * dy);
+    var angle = Math.atan2(dy, dx);
+    return distance <= (light.radius || 118) && angleDiff(angle, light.angle || 0) <= (fragment.requiresLightAngle || 1);
+  }
+  function sceneFrom(source, sceneId, session) {
+    if (Array.isArray(source)) return {id: sceneId, fragments: source, completionRule: 'collect_all'};
+    if (typeof source === 'number') return {id: sceneId, fragmentCount: source, completionRule: 'collect_all'};
+    if (source && source.fragments) return source;
+    if (source && source.scenes) {
+      for (var i = 0; i < source.scenes.length; i += 1) if (source.scenes[i].id === sceneId) return source.scenes[i];
+    }
+    if (session && session.sceneDefs) {
+      for (var j = 0; j < session.sceneDefs.length; j += 1) if (session.sceneDefs[j].id === sceneId) return session.sceneDefs[j];
+    }
+    if (session && session.scene && session.scene.id === sceneId) return session.scene;
+    return null;
+  }
+  function expectedFragments(scene, source) {
+    if (scene && scene.fragments) return scene.fragments;
+    if (scene && scene.fragmentCount > 0) return {length: scene.fragmentCount};
+    if (source && source.fragments) return source.fragments;
+    if (Array.isArray(source)) return source;
+    return null;
+  }
+  function completionRule(scene) {
+    if (!scene) return '';
+    if (typeof scene.completionRule === 'string') return scene.completionRule;
+    if (scene.completion && typeof scene.completion.rule === 'string') return scene.completion.rule;
+    if (scene.rules && typeof scene.rules.completion === 'string') return scene.rules.completion;
+    return '';
+  }
+  function countForScene(session, sceneId) {
+    var ids = {};
+    var count = 0;
+    for (var i = 0; i < session.fragments.length; i += 1) {
+      if (session.fragments[i].sceneId === sceneId && !ids[session.fragments[i].fragmentId]) {
+        ids[session.fragments[i].fragmentId] = true;
+        count += 1;
+      }
+    }
+    return count;
+  }
+  function sceneComplete(session, sceneId, source) {
+    var scene = sceneFrom(source, sceneId, session);
+    var fragments = expectedFragments(scene, source);
+    var rule = completionRule(scene);
+    var count = countForScene(session, sceneId);
+    return rule === 'collect_all' && !!fragments && fragments.length > 0 && count === fragments.length;
+  }
+  function validateScenes(scenes) {
+    var problems = [];
+    var ids = {};
+    if (!Array.isArray(scenes) || !scenes.length) return ['expected at least one scene'];
+    for (var i = 0; i < scenes.length; i += 1) {
+      var scene = scenes[i];
+      var tag = scene.id || ('scene-' + i);
+      if (!scene.id || ids[scene.id]) problems.push(tag + ': missing or duplicate id');
+      if (ids[scene.id] === undefined) ids[scene.id] = true;
+      if (!scene.layers || scene.layers.length !== 3) problems.push(tag + ': scene must have three layers');
+      if (!(scene.durationSec > 0)) problems.push(tag + ': duration must be positive');
+      if (!Array.isArray(scene.fragments) || !scene.fragments.length) problems.push(tag + ': needs fragments');
+      var seen = {};
+      for (var f = 0; f < (scene.fragments || []).length; f += 1) {
+        var fragment = scene.fragments[f];
+        if (!fragment.id || seen[fragment.id]) problems.push(tag + ': duplicate fragment ' + fragment.id);
+        seen[fragment.id] = true;
+        if (!fragment.region || !(fragment.requiresLightAngle > 0)) problems.push(tag + ': invalid fragment ' + fragment.id);
+      }
+      if (completionRule(scene) !== 'collect_all') problems.push(tag + ': unsupported completion rule');
+    }
+    return problems;
+  }
+  function newSession(seed, sceneCount) {
+    var count = Array.isArray(sceneCount) ? sceneCount.length : Number(sceneCount);
+    return {
+      seed: seed >>> 0,
+      chapter: 0,
+      fragments: [],
+      completedScenes: [],
+      sceneCount: isFinite(count) && count > 0 ? Math.floor(count) : 0,
+      startedAt: 0,
+      status: 'playing'
+    };
+  }
+  function evaluateScene(scene, light, timeSec) {
+    var visible = [];
+    for (var i = 0; i < (scene.fragments || []).length; i += 1) {
+      if (pointInLight(scene.fragments[i], light)) visible.push(scene.fragments[i].id);
+    }
+    return {
+      sceneId: scene.id,
+      visible: visible,
+      complete: visible.length === (scene.fragments || []).length,
+      time: timeSec || 0,
+      light: {x: light.x, y: light.y, angle: light.angle}
+    };
+  }
+  function applyFragment(session, sceneId, fragmentId, source) {
+    if (sceneId && typeof sceneId === 'object' && !Array.isArray(sceneId)) { source = sceneId; sceneId = source.id; }
+    if (!session.fragments) session.fragments = [];
+    var already = false;
+    for (var i = 0; i < session.fragments.length; i += 1) {
+      if (session.fragments[i].sceneId === sceneId && session.fragments[i].fragmentId === fragmentId) already = true;
+    }
+    if (!already) session.fragments.push({sceneId: sceneId, fragmentId: fragmentId, seen: true, revealedAt: session.fragments.length});
+    var scene = sceneFrom(source, sceneId, session);
+    var fragments = expectedFragments(scene, source);
+    if (!fragments && typeof source === 'number') fragments = {length: source};
+    var count = countForScene(session, sceneId);
+    return {
+      added: !already,
+      count: count,
+      total: fragments ? fragments.length : null,
+      complete: sceneComplete(session, sceneId, source)
+    };
+  }
+  function advanceScene(session, sceneCount) {
+    var count = Array.isArray(sceneCount) ? sceneCount.length : Number(sceneCount);
+    if (!(isFinite(count) && count > 0)) count = Number(session.sceneCount);
+    if (!(isFinite(count) && count > 0)) count = session.chapter + 2;
+    count = Math.floor(count);
+    var last = Math.max(0, count - 1);
+    session.chapter = Math.min(last, session.chapter + 1);
+    if (session.chapter >= last) session.status = 'complete';
+    return session.chapter;
+  }
+  function stateSignature(session) {
+    return JSON.stringify({chapter: session.chapter, fragments: session.fragments, status: session.status});
+  }
+  return {
+    validateScenes: validateScenes,
+    newSession: newSession,
+    evaluateScene: evaluateScene,
+    applyFragment: applyFragment,
+    sceneComplete: sceneComplete,
+    advanceScene: advanceScene,
+    stateSignature: stateSignature
+  };
+}());
+window.ShadowWindowRules = ShadowWindowRules;
+if (typeof module !== 'undefined' && module.exports) module.exports = ShadowWindowRules;
+
+
+/* ===== 07-draw.js ===== */
+/* Procedural paper-diorama drawing helpers. */
+var SHADOWWINDOW_DRAW=(function(){
+  'use strict';
+  function rect(ctx,x,y,w,h,fill,stroke,radius,lineWidth){var r=radius||0;ctx.beginPath();if(r>0){r=Math.min(r,w/2,h/2);ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();}else ctx.rect(x,y,w,h);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lineWidth||1;ctx.stroke();}}
+  function text(ctx,value,x,y,size,color,align,weight){ctx.font=(weight||'400')+' '+(size||14)+'px Arial, sans-serif';ctx.fillStyle=color||SHADOWWINDOW_THEME.ink;ctx.textAlign=align||'left';ctx.textBaseline='middle';ctx.fillText(String(value),x,y);}
+  function line(ctx,x1,y1,x2,y2,color,width,dash){ctx.beginPath();ctx.setLineDash(dash||[]);ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width||1;ctx.stroke();ctx.setLineDash([]);}
+  function circle(ctx,x,y,r,fill,stroke,width){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width||1;ctx.stroke();}}
+  function button(ctx,label,x,y,w,h,active,tone){rect(ctx,x,y,w,h,active?(tone||SHADOWWINDOW_THEME.coral):SHADOWWINDOW_THEME.ink,null,10,0);text(ctx,label,x+w/2,y+h/2,12,active?SHADOWWINDOW_THEME.cream:SHADOWWINDOW_THEME.paper,'center','700');}
+  function paper(ctx,w,h,time){ctx.fillStyle=SHADOWWINDOW_THEME.paper;ctx.fillRect(0,0,w,h);ctx.globalAlpha=.14;for(var i=0;i<8;i+=1){var y=68+i*72+Math.sin(time*.25+i)*2;line(ctx,14,y,w-14,y+2,SHADOWWINDOW_THEME.paper2,1,[2,6]);}ctx.globalAlpha=1;}
+  function block(ctx,b,alpha){ctx.globalAlpha=alpha===undefined?.8:alpha;rect(ctx,b.x,b.y,b.w,b.h,SHADOWWINDOW_THEME.ink,null,0,0);ctx.globalAlpha=1;}
+  function diorama(ctx,scene,light,time,radius){rect(ctx,24,108,354,424,'rgba(47,42,42,0.10)',SHADOWWINDOW_THEME.paper2,12,1);for(var l=0;l<scene.layers.length;l+=1){var layer=scene.layers[l];ctx.globalAlpha=layer.alpha;for(var b=0;b<layer.blocks.length;b+=1)block(ctx,layer.blocks[b],layer.alpha);ctx.globalAlpha=1;}var glowRadius=Number(radius);if(!isFinite(glowRadius)||glowRadius<=0)glowRadius=Number(SHADOWWINDOW_CONFIG.light.radius);var glow=ctx.createRadialGradient(light.x,light.y,4,light.x,light.y,glowRadius);glow.addColorStop(0,'rgba(255,230,157,0.46)');glow.addColorStop(1,'rgba(255,230,157,0)');ctx.fillStyle=glow;ctx.fillRect(0,96,402,448);}
+  function fragment(ctx,f,visible,time){if(!visible)return;var pulse=1+Math.sin(time*2)*.06;circle(ctx,f.region.x,f.region.y,f.region.r*pulse,SHADOWWINDOW_THEME.gold,SHADOWWINDOW_THEME.cream,2);text(ctx,'✦',f.region.x,f.region.y,14,SHADOWWINDOW_THEME.ink,'center','700');}
+  function light(ctx,p,time){ctx.save();ctx.globalAlpha=.18;ctx.beginPath();ctx.arc(p.x,p.y,20+Math.sin(time*2)*2,0,Math.PI*2);ctx.fillStyle=SHADOWWINDOW_THEME.gold;ctx.fill();ctx.globalAlpha=1;ctx.beginPath();ctx.arc(p.x,p.y,11,0,Math.PI*2);ctx.fillStyle=SHADOWWINDOW_THEME.cream;ctx.fill();ctx.strokeStyle=SHADOWWINDOW_THEME.amber;ctx.lineWidth=3;ctx.stroke();ctx.restore();}
+  return {rect:rect,text:text,line:line,circle:circle,button:button,paper:paper,diorama:diorama,fragment:fragment,light:light};
+}());
+window.SHADOWWINDOW_DRAW=SHADOWWINDOW_DRAW;
+
+
+/* ===== 08-ui.js ===== */
+/* Immediate-mode hit regions for Shadow Window. */
+var SHADOWWINDOW_UI = (function () {
+  'use strict';
+  var hits = [];
+  function clear() { hits.length = 0; }
+  function hit(id, x, y, w, h) {
+    var core = window.SHADOWWINDOW_CORE;
+    var layout = core && core.layout;
+    var left = layout ? layout.contentLeft : 26;
+    var top = layout ? layout.contentTop : 31;
+    var right = layout ? layout.contentRight : 376;
+    var bottom = layout ? layout.contentBottom : 588;
+    var minSize = core && core.config && core.config.viewport ? Number(core.config.viewport.minTapSizePx) || 40 : 40;
+    var width = Math.max(0, Number(w) || 0);
+    var height = Math.max(0, Number(h) || 0);
+    width = Math.min(Math.max(width, minSize), Math.max(0, right - left));
+    height = Math.min(Math.max(height, minSize), Math.max(0, bottom - top));
+    var px = Math.max(left, Math.min(Number(x) || left, right - width));
+    var py = Math.max(top, Math.min(Number(y) || top, bottom - height));
+    var region = {id: id, x: px, y: py, w: width, h: height};
+    hits.push(region);
+    return region;
+  }
+  function pick(x, y) {
+    for (var i = hits.length - 1; i >= 0; i -= 1) {
+      var r = hits[i];
+      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r;
+    }
+    return null;
+  }
+  function toast(text, time) { window.__SHADOWWINDOW_TOAST__ = {text: text, time: time || 1.2}; }
+  return {hits: hits, clear: clear, hit: hit, pick: pick, toast: toast};
+}());
+window.SHADOWWINDOW_UI = SHADOWWINDOW_UI;
+
+
+/* ===== 09-app.js ===== */
+/* Shadow Window scene machine, input, rendering, persistence, and test handle. */
+(function () {
+  'use strict';
+  var C = window.SHADOWWINDOW_CORE;
+  var I = window.SHADOWWINDOW_I18N;
+  var A = window.SHADOWWINDOW_ASSETS;
+  var D = window.SHADOWWINDOW_DRAW;
+  var U = window.SHADOWWINDOW_UI;
+  var R = window.ShadowWindowRules;
+  var S = window.SHADOWWINDOW_AUDIO;
+  var canvas;
+  var ctx;
+  var APP = {scene: 'legal', ready: false, time: 0, last: 0, paused: false, modal: 'legal', agree: false, lang: 'en', muted: false, progress: null, version: window.__SHADOWWINDOW_VERSION__ || '1.0.4'};
+  var PLAY = {scene: null, index: 0, light: {x: 200, y: 300, angle: 0, radius: 0}, pointerDown: false, dragged: false, downVisible: [], visible: [], session: null, particles: [], autoPaused: false, manualPaused: false};
+  var RESULT = {data: null};
+
+  function tr(key) { return I.tr(key); }
+  function localized(value) {
+    if (!value) return '';
+    if (typeof value === 'string') return value;
+    return value[I.getLang()] || value[FALLBACK_LANG] || value.en || '';
+  }
+  function configuredRadius() {
+    var radius = Number(C.config.get('light.radius', C.config.light && C.config.light.radius));
+    return isFinite(radius) && radius > 0 ? radius : 1;
+  }
+  function evaluateScene(scene, light, time) {
+    var source = light || PLAY.light || {};
+    return R.evaluateScene(scene, {x: source.x, y: source.y, angle: source.angle, radius: configuredRadius()}, time);
+  }
+  function scenes() { return C.config.scenes || []; }
+  function sceneCount() { return scenes().length; }
+  function lastIndex() { return Math.max(0, sceneCount() - 1); }
+  function clampIndex(index) { return Math.max(0, Math.min(lastIndex(), Number(index) || 0)); }
+  function progress() {
+    if (!APP.progress || typeof APP.progress !== 'object') APP.progress = {chapter: 0, fragments: [], completedScenes: []};
+    if (!Array.isArray(APP.progress.fragments)) APP.progress.fragments = [];
+    if (!Array.isArray(APP.progress.completedScenes)) APP.progress.completedScenes = [];
+    var max = lastIndex();
+    APP.progress.chapter = Math.max(0, Math.min(max, Number(APP.progress.chapter) || 0));
+    return APP.progress;
+  }
+  function save() { C.storagePutJson('progress', progress()); }
+  function foundCount(sceneId) {
+    var fragments = PLAY.session && PLAY.session.fragments || [];
+    var ids = {};
+    var count = 0;
+    for (var i = 0; i < fragments.length; i += 1) {
+      if (fragments[i].sceneId === sceneId && !ids[fragments[i].fragmentId]) {
+        ids[fragments[i].fragmentId] = true;
+        count += 1;
+      }
+    }
+    return count;
+  }
+  function initialLight() { return {x: 200, y: 300, angle: 0, radius: configuredRadius()}; }
+  function clearTransient() {
+    PLAY.pointerDown = false;
+    PLAY.dragged = false;
+    PLAY.particles.length = 0;
+    PLAY.downVisible.length = 0;
+    PLAY.visible = [];
+    PLAY.autoPaused = false;
+    PLAY.manualPaused = false;
+    RESULT.data = null;
+    APP.paused = false;
+    APP.modal = null;
+    window.__SHADOWWINDOW_TOAST__ = null;
+  }
+  function startScene(index, fresh) {
+    var list = scenes();
+    if (!list.length) { APP.scene = 'home'; return; }
+    index = clampIndex(index);
+    PLAY.index = index;
+    PLAY.scene = list[index];
+    PLAY.light = initialLight();
+    clearTransient();
+    var saved = progress();
+    var savedFragments = fresh ? saved.fragments.filter(function (item) { return item.sceneId !== PLAY.scene.id; }) : saved.fragments;
+    var savedCompleted = fresh ? saved.completedScenes.filter(function (sceneId) { return sceneId !== PLAY.scene.id; }) : saved.completedScenes;
+    PLAY.session = R.newSession(C.hashText('shadow-' + index + '-' + saved.chapter), list.length);
+    PLAY.session.fragments = savedFragments.slice();
+    PLAY.session.completedScenes = savedCompleted.slice();
+    PLAY.session.sceneDefs = list;
+    PLAY.session.scene = PLAY.scene;
+    PLAY.visible = evaluateScene(PLAY.scene, PLAY.light, APP.time).visible;
+    APP.scene = 'play';
+  }
+  function restartScene() {
+    var index = PLAY.index;
+    if (PLAY.scene && RESULT.data && RESULT.data.sceneId !== PLAY.scene.id) {
+      var list = scenes();
+      for (var i = 0; i < list.length; i += 1) if (list[i].id === RESULT.data.sceneId) index = i;
+    }
+    startScene(index, true);
+  }
+  function visibleIds() { return PLAY.visible || []; }
+  function collectAt(point, availableIds) {
+    var scene = PLAY.scene;
+    if (!scene) return false;
+    var ids = availableIds || visibleIds();
+    var best = null;
+    var bestDistance = 1e9;
+    for (var i = 0; i < scene.fragments.length; i += 1) {
+      var fragment = scene.fragments[i];
+      if (ids.indexOf(fragment.id) < 0) continue;
+      var dx = point.x - fragment.region.x;
+      var dy = point.y - fragment.region.y;
+      var distance = Math.sqrt(dx * dx + dy * dy);
+      if (distance < fragment.region.r + 20 && distance < bestDistance) {
+        best = fragment;
+        bestDistance = distance;
+      }
+    }
+    if (!best) return false;
+    var applied = R.applyFragment(PLAY.session, scene.id, best.id, scene);
+    var p = progress();
+    var exists = false;
+    for (var j = 0; j < p.fragments.length; j += 1) {
+      if (p.fragments[j].sceneId === scene.id && p.fragments[j].fragmentId === best.id) exists = true;
+    }
+    if (!exists) p.fragments.push({sceneId: scene.id, fragmentId: best.id, seen: true});
+    if (applied.complete && p.completedScenes.indexOf(scene.id) < 0) p.completedScenes.push(scene.id);
+    p.chapter = Math.max(p.chapter, Math.min(lastIndex(), PLAY.index + (applied.complete ? 1 : 0)));
+    save();
+    PLAY.visible = evaluateScene(scene, PLAY.light, APP.time).visible;
+    S.tone(C.config.audio.revealTone, .22, 'sine', .05);
+    PLAY.particles.push({x: point.x, y: point.y, life: .6, color: SHADOWWINDOW_THEME.gold});
+    var storyText = localized(best.revealText) || tr('story');
+    if (applied.complete) {
+      RESULT.data = {sceneId: scene.id, title: scene.title, complete: true, count: scene.fragments.length, revealText: best.revealText, revealTextId: best.id};
+    }
+    U.toast(storyText, applied.complete ? 1.6 : 1.2);
+    return true;
+  }
+  function finishScene() {
+    if (!PLAY.scene) return;
+    if (!R.sceneComplete(PLAY.session, PLAY.scene.id, PLAY.scene)) return;
+    APP.scene = 'result';
+  }
+  function nextScene() {
+    if (PLAY.index < lastIndex()) startScene(PLAY.index + 1);
+    else goHome();
+  }
+  function goHome() {
+    APP.scene = 'home';
+    APP.paused = false;
+    PLAY.autoPaused = false;
+    PLAY.manualPaused = false;
+    RESULT.data = null;
+  }
+  function toggleLang() {
+    APP.lang = APP.lang === 'en' ? 'zh' : 'en';
+    I.setLang(APP.lang);
+    C.storageSet('lang', APP.lang);
+  }
+  function toggleMute() {
+    APP.muted = !APP.muted;
+    S.setMuted(APP.muted);
+    C.storageSet('mute', APP.muted ? '1' : '0');
+  }
+  function button(id, label, x, y, w, h, active, tone) {
+    var region = U.hit(id, x, y, w, h);
+    D.button(ctx, label, region.x, region.y, region.w, region.h, active, tone);
+    return region;
+  }
+  function titleText(scene) {
+    if (!scene) return '';
+    return localized(scene.title) || scene.id || '';
+  }
+  function drawLegal() {
+    U.clear();
+    D.paper(ctx, C.dimensions().width, C.dimensions().height, APP.time);
+    D.text(ctx, tr('legalTitle'), 201, 132, 23, SHADOWWINDOW_THEME.ink, 'center', '700');
+    D.rect(ctx, 34, 178, 334, 178, 'rgba(255,247,228,0.82)', SHADOWWINDOW_THEME.paper2, 16, 1);
+    D.text(ctx, tr('legalBody'), 54, 228, 14, SHADOWWINDOW_THEME.ink);
+    D.text(ctx, tr('procedural'), 54, 300, 12, SHADOWWINDOW_THEME.teal, 'left', '700');
+    D.text(ctx, tr('noNetwork'), 54, 326, 12, SHADOWWINDOW_THEME.coral, 'left', '700');
+    button('agree', tr('agree'), 121, 394, 160, 44, true, SHADOWWINDOW_THEME.coral);
+  }
+  function drawHome() {
+    U.clear();
+    D.paper(ctx, C.dimensions().width, C.dimensions().height, APP.time);
+    D.text(ctx, tr('title'), 201, 76, 30, SHADOWWINDOW_THEME.ink, 'center', '700');
+    D.text(ctx, tr('subtitle'), 201, 108, 12, SHADOWWINDOW_THEME.coral, 'center', '700');
+    D.circle(ctx, 201, 220, 50, 'rgba(231,179,90,0.30)', SHADOWWINDOW_THEME.amber, 2);
+    D.circle(ctx, 201, 220, 18, SHADOWWINDOW_THEME.cream, SHADOWWINDOW_THEME.amber, 2);
+    D.text(ctx, '✦', 201, 220, 18, SHADOWWINDOW_THEME.ink, 'center', '700');
+    button('continue', tr('continue'), 42, 302, 318, 50, true, SHADOWWINDOW_THEME.coral);
+    button('chapters', tr('chapters'), 42, 368, 150, 42, false, SHADOWWINDOW_THEME.ink);
+    button('howTo', tr('howTo'), 198, 368, 90, 42, false, SHADOWWINDOW_THEME.ink);
+    button('lang', tr('language'), 294, 368, 66, 42, false, SHADOWWINDOW_THEME.ink);
+    button('mute', APP.muted ? tr('muted') : tr('mute'), 42, 428, 150, 42, false, SHADOWWINDOW_THEME.ink);
+    D.text(ctx, tr('fragments') + '  ' + progress().fragments.length, 201, C.layout.contentBottom - 32, 12, SHADOWWINDOW_THEME.muted, 'center', '400');
+    if (APP.modal === 'help') {
+      D.rect(ctx, 26, 128, 350, 326, 'rgba(47,42,42,0.96)', null, 18, 0);
+      D.text(ctx, tr('howTo'), 201, 164, 22, SHADOWWINDOW_THEME.cream, 'center', '700');
+      D.text(ctx, tr('dragLight'), 48, 228, 13, SHADOWWINDOW_THEME.paper);
+      D.text(ctx, tr('lightHint'), 48, 276, 13, SHADOWWINDOW_THEME.paper);
+      D.text(ctx, tr('noFail'), 48, 324, 13, SHADOWWINDOW_THEME.gold);
+      button('closeHelp', tr('close'), 125, 382, 152, 42, true, SHADOWWINDOW_THEME.coral);
+    }
+  }
+  function drawChapterList() {
+    U.clear();
+    D.paper(ctx, C.dimensions().width, C.dimensions().height, APP.time);
+    var list = scenes();
+    var top = C.layout.contentTop;
+    var bottom = C.layout.contentBottom;
+    D.text(ctx, tr('chapters'), 201, top + 36, 22, SHADOWWINDOW_THEME.ink, 'center', '700');
+    var listTop = top + 64;
+    var backY = bottom - 42;
+    var listBottom = backY - 12;
+    var rowHeight = list.length ? Math.min(46, Math.max(40, (listBottom - listTop) / list.length)) : 40;
+    for (var i = 0; i < list.length; i += 1) {
+      var y = listTop + i * rowHeight;
+      var unlocked = i <= progress().chapter;
+      button('chapter:' + i, (i + 1) + '  ' + titleText(list[i]), 42, y, 318, 40, unlocked, unlocked ? SHADOWWINDOW_THEME.coral : SHADOWWINDOW_THEME.muted);
+      if (!unlocked) U.hits.pop();
+    }
+    button('home', tr('back'), 42, backY, 318, 40, false, SHADOWWINDOW_THEME.ink);
+  }
+  function drawPlay() {
+    U.clear();
+    D.paper(ctx, C.dimensions().width, C.dimensions().height, APP.time);
+    var top = C.layout.contentTop;
+    var bottom = C.layout.contentBottom;
+    D.text(ctx, tr('chapter') + ' ' + (PLAY.index + 1) + ' / ' + sceneCount(), 26, top + 16, 12, SHADOWWINDOW_THEME.ink, 'left', '700');
+    D.text(ctx, titleText(PLAY.scene), C.layout.contentRight, top + 16, 12, SHADOWWINDOW_THEME.coral, 'right', '700');
+    button('back', '‹', C.layout.contentRight - 44, top, 44, 40, false, SHADOWWINDOW_THEME.ink);
+    D.diorama(ctx, PLAY.scene, PLAY.light, APP.time, configuredRadius());
+    for (var i = 0; i < PLAY.scene.fragments.length; i += 1) D.fragment(ctx, PLAY.scene.fragments[i], visibleIds().indexOf(PLAY.scene.fragments[i].id) >= 0, APP.time);
+    D.light(ctx, PLAY.light, APP.time);
+    var footerY = bottom - 26;
+    D.text(ctx, tr('chapterProgress') + '  ' + foundCount(PLAY.scene.id) + '/' + PLAY.scene.fragments.length, 26, footerY, 11, SHADOWWINDOW_THEME.muted, 'left', '700');
+    D.text(ctx, tr('dragLight'), 201, bottom - 7, 10, SHADOWWINDOW_THEME.muted, 'center', '400');
+    if (R.sceneComplete(PLAY.session, PLAY.scene.id, PLAY.scene)) button('finish', tr('next'), 208, bottom - 82, 150, 40, true, SHADOWWINDOW_THEME.teal);
+    if (APP.paused) {
+      D.rect(ctx, 80, 270, 242, 72, 'rgba(47,42,42,.94)', null, 14, 0);
+      D.text(ctx, tr('autoPause'), 201, 292, 12, SHADOWWINDOW_THEME.cream, 'center', '700');
+      button('resume', tr('resume'), 139, 310, 124, 40, true, SHADOWWINDOW_THEME.coral);
+    }
+  }
+  function drawResult() {
+    U.clear();
+    D.paper(ctx, C.dimensions().width, C.dimensions().height, APP.time);
+    var top = C.layout.contentTop;
+    var bottom = C.layout.contentBottom;
+    var data = RESULT.data || {title: PLAY.scene && PLAY.scene.title, count: PLAY.scene && PLAY.scene.fragments.length || 0};
+    D.text(ctx, tr('chapterDone'), 201, top + 64, 23, SHADOWWINDOW_THEME.teal, 'center', '700');
+    D.text(ctx, titleText({title: data.title, id: data.sceneId}), 201, top + 98, 14, SHADOWWINDOW_THEME.ink, 'center', '700');
+    D.circle(ctx, 201, top + 166, 54, 'rgba(231,179,90,.25)', SHADOWWINDOW_THEME.gold, 2);
+    D.text(ctx, '✦', 201, top + 166, 32, SHADOWWINDOW_THEME.ink, 'center', '700');
+    D.text(ctx, localized(data.revealText) || tr('quiet'), 201, top + 218, 12, SHADOWWINDOW_THEME.ink, 'center', '400');
+    D.text(ctx, tr('complete') + '  ' + data.count, 201, top + 250, 13, SHADOWWINDOW_THEME.coral, 'center', '700');
+    button('next', tr('next'), 42, top + 286, 318, 44, true, SHADOWWINDOW_THEME.teal);
+    button('restart', tr('restart'), 42, top + 340, 318, 40, false, SHADOWWINDOW_THEME.coral);
+    button('resultHome', tr('home'), 42, top + 390, 318, 40, false, SHADOWWINDOW_THEME.ink);
+    D.text(ctx, tr('quiet'), 201, bottom - 20, 11, SHADOWWINDOW_THEME.muted, 'center', '400');
+  }
+  function draw() {
+    if (APP.scene === 'legal') drawLegal();
+    else if (APP.scene === 'home') drawHome();
+    else if (APP.scene === 'chapters') drawChapterList();
+    else if (APP.scene === 'play') drawPlay();
+    else drawResult();
+    if (window.__SHADOWWINDOW_TOAST__ && window.__SHADOWWINDOW_TOAST__.time > 0) D.text(ctx, window.__SHADOWWINDOW_TOAST__.text, 201, C.layout.contentBottom - 58, 11, SHADOWWINDOW_THEME.ink, 'center', '700');
+  }
+  function update(dt) {
+    if (window.__SHADOWWINDOW_TOAST__) {
+      window.__SHADOWWINDOW_TOAST__.time -= dt;
+      if (window.__SHADOWWINDOW_TOAST__.time <= 0) window.__SHADOWWINDOW_TOAST__ = null;
+    }
+    for (var i = PLAY.particles.length - 1; i >= 0; i -= 1) {
+      PLAY.particles[i].life -= dt;
+      if (PLAY.particles[i].life <= 0) PLAY.particles.splice(i, 1);
+    }
+  }
+  function updateLight(point) {
+    if (!PLAY.scene) return;
+    var light = C.config.light || {};
+    PLAY.light.x = C.clamp(point.x, Number(light.minX) || 0, Number(light.maxX) || C.dimensions().width);
+    PLAY.light.y = C.clamp(point.y, Number(light.minY) || 0, Number(light.maxY) || C.dimensions().height);
+    PLAY.light.angle = Math.atan2(PLAY.light.y - 250, PLAY.light.x - 200);
+    PLAY.light.radius = configuredRadius();
+    PLAY.visible = evaluateScene(PLAY.scene, PLAY.light, APP.time).visible;
+  }
+  function handleDown(x, y) {
+    var p = C.pointFromClient(x, y);
+    var r = U.pick(p.x, p.y);
+    if (r) {
+      if (r.id === 'agree') { APP.agree = true; C.storageSet('agreed', '1'); APP.scene = 'home'; return; }
+      if (r.id === 'closeHelp') { APP.modal = null; return; }
+      if (r.id === 'howTo') { APP.modal = 'help'; return; }
+      if (r.id === 'chapters') { APP.scene = 'chapters'; return; }
+      if (r.id === 'home' || r.id === 'back' || r.id === 'resultHome') { goHome(); return; }
+      if (r.id === 'restart') { restartScene(); return; }
+      if (r.id === 'continue') { startScene(progress().chapter); return; }
+      if (r.id === 'lang') { toggleLang(); return; }
+      if (r.id === 'mute') { toggleMute(); return; }
+      if (r.id.indexOf('chapter:') === 0) { startScene(Number(r.id.split(':')[1])); return; }
+      if (r.id === 'finish') { finishScene(); return; }
+      if (r.id === 'next') { nextScene(); return; }
+      if (r.id === 'resume') { resume(); return; }
+    }
+    if (APP.scene === 'play' && !APP.paused && PLAY.scene) {
+      PLAY.pointerDown = true;
+      PLAY.dragged = false;
+      PLAY.downVisible = visibleIds().slice();
+    }
+  }
+  function handleMove(x, y) {
+    if (!PLAY.pointerDown || APP.scene !== 'play' || APP.paused || !PLAY.scene) return;
+    var p = C.pointFromClient(x, y);
+    var oldX = PLAY.light.x;
+    var oldY = PLAY.light.y;
+    updateLight(p);
+    PLAY.dragged = PLAY.dragged || Math.abs(oldX - PLAY.light.x) + Math.abs(oldY - PLAY.light.y) > 2;
+  }
+  function handleUp(x, y) {
+    if (APP.scene === 'play' && PLAY.pointerDown && !PLAY.dragged) collectAt(C.pointFromClient(x, y), PLAY.downVisible);
+    PLAY.pointerDown = false;
+    PLAY.downVisible.length = 0;
+  }
+  function pause() {
+    if (APP.scene !== 'play') return false;
+    APP.paused = true;
+    PLAY.autoPaused = false;
+    PLAY.manualPaused = true;
+    APP.last = 0;
+    return true;
+  }
+  function resume() {
+    APP.paused = false;
+    PLAY.autoPaused = false;
+    PLAY.manualPaused = false;
+    APP.last = 0;
+  }
+  function onHidden() {
+    if (APP.scene !== 'play' || PLAY.autoPaused) return;
+    if (APP.paused) { PLAY.manualPaused = true; return; }
+    APP.paused = true;
+    PLAY.autoPaused = true;
+    PLAY.manualPaused = false;
+    APP.last = 0;
+  }
+  function onVisible() {
+    if (PLAY.autoPaused) {
+      APP.paused = false;
+      PLAY.autoPaused = false;
+      PLAY.manualPaused = false;
+      APP.last = 0;
+    }
+    if (APP.scene === 'play') U.toast(tr('lightHint'), .8);
+  }
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    if (!APP.last) APP.last = ts;
+    var dt = Math.min(.05, Math.max(0, (ts - APP.last) / 1000));
+    APP.last = ts;
+    if (!APP.paused) APP.time += dt;
+    if (!APP.ready) return;
+    if (!APP.paused) update(dt);
+    draw();
+  }
+  function forceComplete() {
+    if (!PLAY.scene) return false;
+    var p = progress();
+    var lastFragment = PLAY.scene.fragments[PLAY.scene.fragments.length - 1] || null;
+    for (var i = 0; i < PLAY.scene.fragments.length; i += 1) {
+      var fragment = PLAY.scene.fragments[i];
+      R.applyFragment(PLAY.session, PLAY.scene.id, fragment.id, PLAY.scene);
+      var exists = false;
+      for (var j = 0; j < p.fragments.length; j += 1) {
+        if (p.fragments[j].sceneId === PLAY.scene.id && p.fragments[j].fragmentId === fragment.id) exists = true;
+      }
+      if (!exists) p.fragments.push({sceneId: PLAY.scene.id, fragmentId: fragment.id, seen: true});
+    }
+    var complete = R.sceneComplete(PLAY.session, PLAY.scene.id, PLAY.scene);
+    if (complete && p.completedScenes.indexOf(PLAY.scene.id) < 0) p.completedScenes.push(PLAY.scene.id);
+    save();
+    RESULT.data = {sceneId: PLAY.scene.id, title: PLAY.scene.title, complete: complete, count: PLAY.scene.fragments.length, revealText: lastFragment && lastFragment.revealText, revealTextId: lastFragment && lastFragment.id};
+    APP.scene = 'result';
+    return complete;
+  }
+  function syncConfig(path) {
+    var root = String(path || '').split('.')[0];
+    if (root === 'viewport') {
+      C.resize();
+      if (PLAY.light) updateLight(PLAY.light);
+    } else if (root === 'light') {
+      if (PLAY.light) updateLight(PLAY.light);
+    } else if (root === 'scenes') {
+      var list = scenes();
+      if (!list.length) {
+        if (APP.scene === 'play' || APP.scene === 'result') goHome();
+        if (APP.ready) draw();
+        return;
+      }
+      var currentId = PLAY.scene && PLAY.scene.id;
+      var next = null;
+      var nextIndex = 0;
+      for (var i = 0; i < list.length; i += 1) {
+        if (list[i].id === currentId) { next = list[i]; nextIndex = i; break; }
+      }
+      if (!next) { nextIndex = clampIndex(PLAY.index); next = list[nextIndex]; }
+      PLAY.index = nextIndex;
+      PLAY.scene = next;
+      if (PLAY.session) {
+        PLAY.session.sceneDefs = list;
+        PLAY.session.scene = next;
+      }
+      if (RESULT.data && RESULT.data.sceneId === next.id) RESULT.data.title = next.title;
+      if (APP.scene === 'play') updateLight(PLAY.light);
+    }
+    if (APP.ready) draw();
+  }
+  function api() {
+    return {
+      validateScenes: function (value) { return R.validateScenes(value || scenes()); },
+      newSession: function (seed) { return R.newSession(seed, sceneCount()); },
+      evaluateScene: function (scene, light, time) { return evaluateScene(scene, light, time); },
+      applyFragment: function (session, sceneId, fragmentId, scene) { return R.applyFragment(session, sceneId, fragmentId, scene || session.scene); },
+      sceneComplete: function (session, sceneId, scene) { return R.sceneComplete(session, sceneId, scene || session.scene); },
+      advanceScene: function (session) { return R.advanceScene(session, sceneCount()); },
+      stateSignature: function (session) { return R.stateSignature(session); },
+      sceneCount: sceneCount,
+      startScene: startScene,
+      restartScene: restartScene,
+      restart: restartScene,
+      reset: restartScene,
+      goHome: goHome,
+      pause: pause,
+      resume: resume,
+      forceComplete: forceComplete,
+      getState: function () { return {scene: APP.scene, paused: APP.paused, autoPaused: PLAY.autoPaused, manualPaused: PLAY.manualPaused, index: PLAY.index, sceneData: PLAY.scene, light: PLAY.light, visible: PLAY.visible, particles: PLAY.particles, result: RESULT.data, sceneCount: sceneCount(), progress: progress()}; },
+      onHidden: onHidden,
+      onVisible: onVisible
+    };
+  }
+  function boot() {
+    canvas = document.getElementById('stage');
+    C.layout.canvas = canvas;
+    C.layout.ctx = canvas.getContext('2d');
+    ctx = C.layout.ctx;
+    C.resize();
+    C.config.subscribe(syncConfig);
+    APP.lang = C.readLocale();
+    I.setLang(APP.lang);
+    APP.muted = C.readBool('mute', false);
+    S.setMuted(APP.muted);
+    APP.agree = C.readBool('agreed', false);
+    APP.scene = APP.agree ? 'home' : 'legal';
+    progress();
+    A.request();
+    window.addEventListener('resize', C.resize, false);
+    window.addEventListener('orientationchange', C.resize, false);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) onHidden(); else onVisible(); }, false);
+    window.addEventListener('blur', onHidden, false);
+    canvas.addEventListener('pointerdown', function (e) { e.preventDefault(); handleDown(e.clientX, e.clientY); }, false);
+    canvas.addEventListener('pointermove', function (e) { e.preventDefault(); handleMove(e.clientX, e.clientY); }, false);
+    canvas.addEventListener('pointerup', function (e) { e.preventDefault(); handleUp(e.clientX, e.clientY); }, false);
+    canvas.addEventListener('pointercancel', function () { PLAY.pointerDown = false; PLAY.downVisible.length = 0; }, false);
+    APP.ready = true;
+    window.__SHADOWWINDOW__ = {APP: APP, PLAY: PLAY, RESULT: RESULT, api: api(), hits: U.hits, layout: C.layout, config: window.gameConfig, assets: A.state, storage: {get: C.storageGet, set: C.storageSet}, onHidden: onHidden, onVisible: onVisible};
+    requestAnimationFrame(frame);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, false);
+  else boot();
+}());
+
+})();</script></body>
+</html>

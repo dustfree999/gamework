@@ -1,0 +1,85 @@
+{
+  "_comment": "Threadline operational parameters. All route, hazard, pacing, palette, audio, and storage values live here; runtime code reads this object through window.gameConfig.",
+  "version": "1.0.2",
+  "meta": {
+    "gameId": "threadline",
+    "title": {"zh": "线路快递", "en": "Threadline"},
+    "subtitle": {"zh": "画一条路，让信使安全抵达", "en": "Draw the route. Deliver the spark."}
+  },
+  "viewport": {
+    "designWidth": 402,
+    "designHeight": 619,
+    "guardTopPct": 0.05,
+    "guardBottomPct": 0.05,
+    "cornerClearPx": 26,
+    "minTapSizePx": 40,
+    "maxPixelRatio": 3,
+    "adaptiveQuality": {"enabled": true, "sampleFrames": 60, "minFrames": 90, "checkEvery": 30, "slowFrameMs": 22, "steps": [2, 1.5]}
+  },
+  "locale": {"supported": ["en", "zh"], "fallback": "en", "followSystem": false},
+  "board": {
+    "cols": 6,
+    "rows": 8,
+    "leftPx": 22,
+    "topPx": 88,
+    "bottomPx": 104,
+    "cellGapPx": 3,
+    "routeWidthPx": 7,
+    "courierSpeedCellsPerSec": 3.2,
+    "drawSnapPx": 26,
+    "maxUndo": 32,
+    "resultDelaySec": 0.55,
+    "briefSec": 1.1
+  },
+  "route": {
+    "releaseLabel": {"zh": "释放信使", "en": "Release courier"},
+    "maxRoutePoints": 80,
+    "starBudgetMultiplier": 1.0,
+    "clearBonus": 100,
+    "pointsPerStar": 10,
+    "starRules": {"short": 3, "detour": 2, "overBudget": 1, "failure": 0}
+  },
+  "hazards": {
+    "gate": {"color": "#D65A45", "pulse": 0.65},
+    "fan": {"color": "#D39A38", "pulse": 0.5},
+    "bridge": {"color": "#4F9B91", "pulse": 0.4}
+  },
+  "levels": [
+    {"id":"paper-mile","name":{"zh":"纸面一英里","en":"Paper Mile"},"grid":{"cols":6,"rows":8},"start":{"x":0,"y":4},"target":{"x":5,"y":4},"exit":{"x":5,"y":4},"blocked":[],"hazards":[],"par":5,"budget":9,"speed":3.2,"chapter":1},
+    {"id":"folded-turn","name":{"zh":"折线转角","en":"Folded Turn"},"grid":{"cols":6,"rows":8},"start":{"x":0,"y":4},"target":{"x":5,"y":4},"exit":{"x":5,"y":4},"blocked":[{"x":2,"y":4}],"hazards":[],"par":6,"budget":11,"speed":3.1,"chapter":1},
+    {"id":"ink-cross","name":{"zh":"墨水十字","en":"Ink Cross"},"grid":{"cols":6,"rows":8},"start":{"x":0,"y":4},"target":{"x":5,"y":4},"exit":{"x":5,"y":4},"blocked":[{"x":2,"y":4},{"x":3,"y":4}],"hazards":[],"par":7,"budget":13,"speed":3.0,"chapter":1},
+    {"id":"gate-breath","name":{"zh":"闸门呼吸","en":"Gate Breath"},"grid":{"cols":6,"rows":8},"start":{"x":0,"y":4},"target":{"x":5,"y":4},"exit":{"x":5,"y":4},"blocked":[{"x":2,"y":3},{"x":2,"y":5}],"hazards":[{"type":"gate","cells":[{"x":2,"y":4}],"period":2.4,"phase":0,"openAt":0.55}],"par":7,"budget":14,"speed":3.4,"chapter":2},
+    {"id":"gate-alley","name":{"zh":"闸门小巷","en":"Gate Alley"},"grid":{"cols":6,"rows":8},"start":{"x":0,"y":4},"target":{"x":5,"y":4},"exit":{"x":5,"y":4},"blocked":[{"x":2,"y":2},{"x":2,"y":6},{"x":4,"y":4}],"hazards":[{"type":"gate","cells":[{"x":3,"y":4}],"period":2.8,"phase":0.4,"openAt":0.5}],"par":8,"budget":16,"speed":3.3,"chapter":2},
+    {"id":"two-gates","name":{"zh":"双重门","en":"Two Gates"},"grid":{"cols":6,"rows":8},"start":{"x":0,"y":4},"target":{"x":5,"y":4},"exit":{"x":5,"y":4},"blocked":[{"x":1,"y":2},{"x":1,"y":6},{"x":4,"y":2},{"x":4,"y":6}],"hazards":[{"type":"gate","cells":[{"x":2,"y":4}],"period":2.2,"phase":0.2,"openAt":0.5},{"type":"gate","cells":[{"x":3,"y":4}],"period":2.6,"phase":1.0,"openAt":0.5}],"par":8,"budget":17,"speed":3.2,"chapter":2},
+    {"id":"warm-wind","name":{"zh":"暖风偏移","en":"Warm Wind"},"grid":{"cols":6,"rows":8},"start":{"x":0,"y":4},"target":{"x":5,"y":4},"exit":{"x":5,"y":4},"blocked":[{"x":2,"y":3},{"x":2,"y":5}],"hazards":[{"type":"fan","cells":[{"x":3,"y":4}],"dir":{"x":0,"y":-1},"period":3.0,"phase":0.0,"openAt":0.6}],"par":8,"budget":17,"speed":3.5,"chapter":3},
+    {"id":"wind-alley","name":{"zh":"风巷","en":"Wind Alley"},"grid":{"cols":6,"rows":8},"start":{"x":0,"y":4},"target":{"x":5,"y":4},"exit":{"x":5,"y":4},"blocked":[{"x":1,"y":3},{"x":1,"y":5},{"x":4,"y":3},{"x":4,"y":5}],"hazards":[{"type":"fan","cells":[{"x":2,"y":4}],"dir":{"x":1,"y":0},"period":2.5,"phase":0.4,"openAt":0.55}],"par":9,"budget":18,"speed":3.4,"chapter":3},
+    {"id":"cross-current","name":{"zh":"交叉流","en":"Cross Current"},"grid":{"cols":6,"rows":8},"start":{"x":0,"y":4},"target":{"x":5,"y":4},"exit":{"x":5,"y":4},"blocked":[{"x":2,"y":2},{"x":2,"y":6},{"x":4,"y":2},{"x":4,"y":6}],"hazards":[{"type":"fan","cells":[{"x":3,"y":3}],"dir":{"x":0,"y":1},"period":2.7,"phase":0.1,"openAt":0.55},{"type":"fan","cells":[{"x":3,"y":5}],"dir":{"x":0,"y":-1},"period":2.7,"phase":1.1,"openAt":0.55}],"par":9,"budget":19,"speed":3.3,"chapter":3},
+    {"id":"phase-bridge","name":{"zh":"相位桥","en":"Phase Bridge"},"grid":{"cols":6,"rows":8},"start":{"x":0,"y":4},"target":{"x":5,"y":4},"exit":{"x":5,"y":4},"blocked":[{"x":2,"y":3},{"x":2,"y":5},{"x":4,"y":3},{"x":4,"y":5}],"hazards":[{"type":"bridge","cells":[{"x":3,"y":4}],"period":2.4,"phase":0.0,"openAt":0.45}],"par":9,"budget":19,"speed":3.6,"chapter":4},
+    {"id":"print-shop","name":{"zh":"印刷车间","en":"Print Shop"},"grid":{"cols":6,"rows":8},"start":{"x":0,"y":4},"target":{"x":5,"y":4},"exit":{"x":5,"y":4},"blocked":[{"x":1,"y":2},{"x":1,"y":6},{"x":2,"y":3},{"x":2,"y":5},{"x":4,"y":3},{"x":4,"y":5}],"hazards":[{"type":"gate","cells":[{"x":2,"y":4}],"period":2.0,"phase":0.2,"openAt":0.5},{"type":"fan","cells":[{"x":3,"y":4}],"dir":{"x":0,"y":-1},"period":2.8,"phase":0.5,"openAt":0.55}],"par":10,"budget":22,"speed":3.4,"chapter":4},
+    {"id":"last-proof","name":{"zh":"最后校样","en":"Last Proof"},"grid":{"cols":6,"rows":8},"start":{"x":0,"y":4},"target":{"x":5,"y":4},"exit":{"x":5,"y":4},"blocked":[{"x":1,"y":2},{"x":1,"y":6},{"x":2,"y":2},{"x":2,"y":6},{"x":4,"y":2},{"x":4,"y":6}],"hazards":[{"type":"gate","cells":[{"x":2,"y":4}],"period":1.9,"phase":0.1,"openAt":0.5},{"type":"bridge","cells":[{"x":3,"y":4}],"period":2.3,"phase":0.7,"openAt":0.45},{"type":"fan","cells":[{"x":4,"y":4}],"dir":{"x":0,"y":1},"period":2.5,"phase":0.2,"openAt":0.55}],"par":10,"budget":24,"speed":3.7,"chapter":4}
+  ],
+  "daily": {
+    "seedPrefix": "threadline-2026-",
+    "rewardStars": 3,
+    "phaseSteps": 5,
+    "phaseStep": 0.1,
+    "level": {
+      "name": {"zh": "每日线路", "en": "Daily Route"},
+      "grid": {"cols": 6, "rows": 8},
+      "start": {"x": 0, "y": 4},
+      "target": {"x": 5, "y": 4},
+      "exit": {"x": 5, "y": 4},
+      "blocked": [{"x": 2, "y": 4}],
+      "hazards": [{"type": "gate", "cells": [{"x": 3, "y": 4}], "period": 2.4, "phase": 0, "openAt": 0.5}],
+      "par": 7,
+      "budget": 18,
+      "speed": 3.2,
+      "chapter": 0
+    }
+  },
+  "audio": {"enabled":true,"masterVolume":0.28,"drawTone":420,"releaseTone":620,"successTone":880,"failTone":180,"clickTone":520},
+  "anim": {"routeGlowSec":0.24,"courierTrailSec":0.55,"resultSec":0.55,"shakePx":5,"particleCap":90},
+  "storage": {"prefix":"threadline_","keys":{"lang":"lang","agreed":"agreed","mute":"mute","progress":"progress","daily":"daily"},"maxValueBytes":262144},
+  "palette": ["#F4E8D0","#E4C9A5","#3B3738","#756B61","#C44D3A","#4F9B91","#D39A38","#FFF8E8","#B7D6C7","#6C4E4A","#A66A3F","#F6D58A"],
+  "defaultPalette": ["#F4E8D0","#E4C9A5","#3B3738","#756B61","#C44D3A","#4F9B91","#D39A38","#FFF8E8","#B7D6C7","#6C4E4A","#A66A3F","#F6D58A"]
+}

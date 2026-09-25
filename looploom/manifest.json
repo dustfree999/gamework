@@ -1,0 +1,3 @@
+{
+  "id":"looploom","name":"Looploom","shortDescription":"Combine motif tiles into a living pattern—no score, timer, or failure.","description":"A tactile textile composition game. Choose twelve motif tiles for a configurable square loom (3x3 by default), rotate them, and discover eight audiovisual pattern commissions. Every edit changes the visual thread and synthesized loop immediately; Free Weave stays open forever.","version":"1.0.2","category":"sim","languages":["en","zh"],"orientation":"portrait","entry":"index.html","icon":"icon.png","cover":{"poster":"cover/poster.jpg"},"themeColor":"#F5E9D2","players":{"min":1,"max":1,"offline":true},"features":["single-player","offline","creative","audio-reactive","free-mode","bilingual"]
+}

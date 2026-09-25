@@ -1,0 +1,15 @@
+{
+  "_comment":"Shadow Window resource manifest. Diorama layers and light effects are generated in Canvas; audio is synthesized at runtime.",
+  "assets":[
+    {"id":"icon","url":"icon.png","type":"image","subtype":"icon","aspect_ratio":"1:1","size":"512x512","prompt":"App icon: a small amber lamp lighting a layered paper window, charcoal silhouettes and a hidden golden star, tactile paper-cut illustration, no text."},
+    {"id":"poster","url":"cover/poster.jpg","type":"image","subtype":"cover","aspect_ratio":"9:16","size":"720x1280","prompt":"Portrait cover: a paper diorama city seen through a moving shadow, one amber light orb, layered cream paper and charcoal silhouettes, quiet storybook mood, no text."},
+    {"id":"grain","url":"assets/grain.png","type":"image","subtype":"texture","aspect_ratio":"1:1","size":"128x128","prompt":"Seamless low-contrast paper grain texture."},
+    {"id":"diorama_layers","url":"index.html","type":"image","subtype":"runtime-generated","aspect_ratio":"9:16","prompt":"Three-depth-layer paper diorama silhouettes generated from simple polygons."},
+    {"id":"light_mask","url":"index.html","type":"image","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"Soft amber radial light mask with a small cream core."},
+    {"id":"fragment_reveal","url":"index.html","type":"animation","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"Golden paper fibers and a small star appearing when a hidden fragment is found."},
+    {"id":"chapter_ambience","url":"index.html","type":"audio","subtype":"runtime-generated","aspect_ratio":"n/a","prompt":"A quiet synthesized room tone with a distant paper bell."},
+    {"id":"sfx_paper","url":"index.html","type":"audio","subtype":"runtime-generated","aspect_ratio":"n/a","prompt":"Soft paper rustle when the light moves."},
+    {"id":"sfx_reveal","url":"index.html","type":"audio","subtype":"runtime-generated","aspect_ratio":"n/a","prompt":"Warm two-note chime when a fragment is collected."},
+    {"id":"sfx_chapter","url":"index.html","type":"audio","subtype":"runtime-generated","aspect_ratio":"n/a","prompt":"Slow three-note chapter completion chord."}
+  ]
+}

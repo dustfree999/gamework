@@ -1,0 +1,2821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#081b27">
+  <meta name="format-detection" content="telephone=no,email=no,address=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="description" content="Tidewheel - slowly turn a ceramic tidewheel and let a small ecology come home.">
+  <title>Tidewheel</title>
+  <style>
+    html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#081b27;color:#f4e8c9;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none;box-sizing:border-box}
+    #stage{display:block;position:fixed;left:0;top:0;touch-action:none;outline:none}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  </style>
+</head>
+<body>
+  <main id="content" class="sr-only" aria-label="Tidewheel game content">
+    <h1>Tidewheel</h1>
+    <p>Turn four ceramic rings to balance flow, light, temperature, and shelter. Discover eight species across five nights. There is no failure or countdown.</p>
+  </main>
+  <canvas id="stage" role="img" aria-label="Tidewheel ecology game" aria-describedby="content"></canvas>
+  <p id="live" class="sr-only" aria-live="polite"></p>
+  <script>window.__TIDEWHEEL_BUILTIN_CONFIG__ = {
+  "_comment": "Tidewheel operational parameters. Five nights, four rings, and eight deterministic species live here.",
+  "meta": {
+    "gameId": "tidewheel",
+    "version": "1.0.3",
+    "title": {
+      "en": "Tidewheel",
+      "zh": "潮汐轮"
+    },
+    "subtitle": {
+      "en": "Turn the tide slowly. Let a small ecology come home.",
+      "zh": "慢慢转动潮汐，让小小生态安家。"
+    }
+  },
+  "viewport": {
+    "designWidth": 402,
+    "designHeight": 619,
+    "guardTopPct": 0.05,
+    "guardBottomPct": 0.05,
+    "cornerClearPx": 26,
+    "minTapSizePx": 40,
+    "maxPixelRatio": 3,
+    "wheelCenterX": 201,
+    "wheelCenterY": 274,
+    "wheelRadius": 96,
+    "wheelStrokePx": 8,
+    "controlTop": 382,
+    "controlRowHeight": 36,
+    "controlGap": 2,
+    "settleButtonY": 540,
+    "settleButtonHeight": 38
+  },
+  "input": {
+    "dragStepPx": 14,
+    "dragThresholdPx": 5,
+    "tapDetentSteps": 1
+  },
+  "locale": {
+    "supported": [
+      "en",
+      "zh"
+    ],
+    "fallback": "en",
+    "followSystem": false
+  },
+  "rings": [
+    {
+      "id": "flow",
+      "label": {
+        "en": "Flow",
+        "zh": "水流"
+      },
+      "effect": {
+        "en": "current and drift",
+        "zh": "水流与漂移"
+      },
+      "startAngle": 0,
+      "minAngle": -72,
+      "maxAngle": 72,
+      "detentDegrees": 12,
+      "color": "#62c6bd",
+      "track": "#244b55"
+    },
+    {
+      "id": "light",
+      "label": {
+        "en": "Light",
+        "zh": "光照"
+      },
+      "effect": {
+        "en": "moonlight and visibility",
+        "zh": "月光与可见度"
+      },
+      "startAngle": -12,
+      "minAngle": -36,
+      "maxAngle": 108,
+      "detentDegrees": 12,
+      "color": "#f1d38a",
+      "track": "#514a42"
+    },
+    {
+      "id": "temperature",
+      "label": {
+        "en": "Temperature",
+        "zh": "温度"
+      },
+      "effect": {
+        "en": "warmth and calm",
+        "zh": "温暖与宁静"
+      },
+      "startAngle": -20,
+      "minAngle": -50,
+      "maxAngle": 70,
+      "detentDegrees": 10,
+      "color": "#e98770",
+      "track": "#553d43"
+    },
+    {
+      "id": "shelter",
+      "label": {
+        "en": "Shelter",
+        "zh": "庇护"
+      },
+      "effect": {
+        "en": "quiet and safety",
+        "zh": "安静与安全"
+      },
+      "startAngle": 12,
+      "minAngle": -45,
+      "maxAngle": 45,
+      "detentDegrees": 10,
+      "color": "#9bc8a1",
+      "track": "#304c49"
+    }
+  ],
+  "nights": [
+    {
+      "id": "first-tide",
+      "index": 0,
+      "title": {
+        "en": "First Tide",
+        "zh": "初潮"
+      },
+      "subtitle": {
+        "en": "Find the first plankton bloom.",
+        "zh": "寻找第一片浮游微光。"
+      },
+      "intro": {
+        "en": "A slow wheel is waking. Turn the flow until a small seed can drift.",
+        "zh": "缓慢的潮汐轮正在醒来。转动水流，让一粒小小的种子漂起来。"
+      },
+      "target": [
+        "drift-seed"
+      ],
+      "rings": [
+        "flow",
+        "light",
+        "temperature",
+        "shelter"
+      ],
+      "habitatSlots": [
+        {
+          "id": "drift",
+          "ring": "flow",
+          "label": {
+            "en": "Drift pocket",
+            "zh": "漂流口袋"
+          }
+        },
+        {
+          "id": "glow",
+          "ring": "light",
+          "label": {
+            "en": "Glow pocket",
+            "zh": "微光口袋"
+          }
+        }
+      ],
+      "settleNote": {
+        "en": "The first plankton settles into the current.",
+        "zh": "第一只浮游生物已经安家。"
+      }
+    },
+    {
+      "id": "two-currents",
+      "index": 1,
+      "title": {
+        "en": "Two Currents",
+        "zh": "双流"
+      },
+      "subtitle": {
+        "en": "Let two different lives share the tide.",
+        "zh": "让两种不同的生命共享潮汐。"
+      },
+      "intro": {
+        "en": "A second rhythm appears. Balance light and flow so both neighbors can stay.",
+        "zh": "第二种节奏出现了。平衡光照与水流，让两种邻居都能留下。"
+      },
+      "target": [
+        "lantern-krill",
+        "quiet-mussel"
+      ],
+      "rings": [
+        "flow",
+        "light",
+        "temperature",
+        "shelter"
+      ],
+      "habitatSlots": [
+        {
+          "id": "lantern",
+          "ring": "light",
+          "label": {
+            "en": "Lantern cove",
+            "zh": "灯笼小湾"
+          }
+        },
+        {
+          "id": "quiet",
+          "ring": "shelter",
+          "label": {
+            "en": "Quiet shell",
+            "zh": "安静贝壳"
+          }
+        },
+        {
+          "id": "current",
+          "ring": "flow",
+          "label": {
+            "en": "Current shelf",
+            "zh": "水流架"
+          }
+        }
+      ],
+      "settleNote": {
+        "en": "Two small neighbors now share the wheel.",
+        "zh": "两个小邻居开始共享潮汐轮。"
+      }
+    },
+    {
+      "id": "warm-shelf",
+      "index": 2,
+      "title": {
+        "en": "Warm Shelf",
+        "zh": "暖架"
+      },
+      "subtitle": {
+        "en": "Make a warm, sheltered shelf.",
+        "zh": "搭出一层温暖而有庇护的架子。"
+      },
+      "intro": {
+        "en": "The night grows kinder. A warmer current invites a small shell and its neighbor.",
+        "zh": "夜晚变得更温柔。温暖的潮汐会邀请一枚小贝壳和它的邻居。"
+      },
+      "target": [
+        "warm-shell",
+        "moss-crab"
+      ],
+      "rings": [
+        "flow",
+        "light",
+        "temperature",
+        "shelter"
+      ],
+      "habitatSlots": [
+        {
+          "id": "warm",
+          "ring": "temperature",
+          "label": {
+            "en": "Warm ledge",
+            "zh": "暖台"
+          }
+        },
+        {
+          "id": "moss",
+          "ring": "shelter",
+          "label": {
+            "en": "Moss nook",
+            "zh": "苔藓窝"
+          }
+        }
+      ],
+      "settleNote": {
+        "en": "The warm shelf becomes a little home.",
+        "zh": "暖架变成了一个小小的家。"
+      }
+    },
+    {
+      "id": "moon-nursery",
+      "index": 3,
+      "title": {
+        "en": "Moon Nursery",
+        "zh": "月育室"
+      },
+      "subtitle": {
+        "en": "Tune a quiet nursery under moonlight.",
+        "zh": "在月光下调出安静的育婴处。"
+      },
+      "intro": {
+        "en": "Two moonlit shapes are waiting. Keep the current gentle and let them drift together.",
+        "zh": "两种月影正在等待。让水流保持柔和，让它们一起漂来。"
+      },
+      "target": [
+        "moon-ray",
+        "glass-jelly"
+      ],
+      "rings": [
+        "flow",
+        "light",
+        "temperature",
+        "shelter"
+      ],
+      "habitatSlots": [
+        {
+          "id": "ray",
+          "ring": "flow",
+          "label": {
+            "en": "Ray lane",
+            "zh": "鳐鱼航道"
+          }
+        },
+        {
+          "id": "jelly",
+          "ring": "light",
+          "label": {
+            "en": "Jelly lantern",
+            "zh": "水母灯"
+          }
+        }
+      ],
+      "settleNote": {
+        "en": "The moon nursery glows without a hurry.",
+        "zh": "月育室亮起柔和的光。"
+      }
+    },
+    {
+      "id": "living-wheel",
+      "index": 4,
+      "title": {
+        "en": "Living Wheel",
+        "zh": "共生轮"
+      },
+      "subtitle": {
+        "en": "Hold a whole ecology in balance.",
+        "zh": "让完整的生态保持平衡。"
+      },
+      "intro": {
+        "en": "Every ring is in conversation now. Find the small center where the tide can keep turning.",
+        "zh": "每一个环都在对话。找到能让潮汐继续转动的小小中心。"
+      },
+      "target": [
+        "tide-sprite"
+      ],
+      "rings": [
+        "flow",
+        "light",
+        "temperature",
+        "shelter"
+      ],
+      "habitatSlots": [
+        {
+          "id": "center",
+          "ring": "temperature",
+          "label": {
+            "en": "Living center",
+            "zh": "共生中心"
+          }
+        }
+      ],
+      "settleNote": {
+        "en": "The wheel is alive, and it can be visited again.",
+        "zh": "潮汐轮已经活化，你随时可以回来。"
+      },
+      "final": true
+    }
+  ],
+  "species": [
+    {
+      "id": "drift-seed",
+      "name": {
+        "en": "Drift Seed",
+        "zh": "漂流种"
+      },
+      "ring": "flow",
+      "shape": "seed",
+      "accent": "#f1d38a",
+      "required": {
+        "flow": [
+          0.28,
+          0.72
+        ],
+        "light": [
+          0.35,
+          0.8
+        ],
+        "temperature": [
+          0.25,
+          0.7
+        ],
+        "shelter": [
+          0.2,
+          0.8
+        ]
+      },
+      "note": {
+        "en": "A tiny gold seed carried by the current.",
+        "zh": "被潮流带走的金色小种子。"
+      }
+    },
+    {
+      "id": "lantern-krill",
+      "name": {
+        "en": "Lantern Krill",
+        "zh": "灯笼磷虾"
+      },
+      "ring": "light",
+      "shape": "krill",
+      "accent": "#f1d38a",
+      "required": {
+        "flow": [
+          0.18,
+          0.7
+        ],
+        "light": [
+          0.5,
+          0.9
+        ],
+        "temperature": [
+          0.35,
+          0.85
+        ],
+        "shelter": [
+          0.25,
+          0.8
+        ]
+      },
+      "note": {
+        "en": "A small constellation that blinks in moonlight.",
+        "zh": "在月光里眨眼的小星座。"
+      }
+    },
+    {
+      "id": "quiet-mussel",
+      "name": {
+        "en": "Quiet Mussel",
+        "zh": "安静贻贝"
+      },
+      "ring": "shelter",
+      "shape": "mussel",
+      "accent": "#b4a4d8",
+      "required": {
+        "flow": [
+          0.35,
+          0.85
+        ],
+        "light": [
+          0.1,
+          0.6
+        ],
+        "temperature": [
+          0.15,
+          0.7
+        ],
+        "shelter": [
+          0.45,
+          0.95
+        ]
+      },
+      "note": {
+        "en": "A blue shell that listens before it opens.",
+        "zh": "先倾听、再打开的蓝色贝壳。"
+      }
+    },
+    {
+      "id": "warm-shell",
+      "name": {
+        "en": "Warm Shell",
+        "zh": "暖贝"
+      },
+      "ring": "temperature",
+      "shape": "shell",
+      "accent": "#e98770",
+      "required": {
+        "flow": [
+          0.2,
+          0.7
+        ],
+        "light": [
+          0.25,
+          0.75
+        ],
+        "temperature": [
+          0.5,
+          0.95
+        ],
+        "shelter": [
+          0.35,
+          0.9
+        ]
+      },
+      "note": {
+        "en": "A coral shell warmed by a patient current.",
+        "zh": "被耐心的潮汐暖热的珊瑚贝。"
+      }
+    },
+    {
+      "id": "moss-crab",
+      "name": {
+        "en": "Moss Crab",
+        "zh": "苔蟹"
+      },
+      "ring": "shelter",
+      "shape": "crab",
+      "accent": "#9bc8a1",
+      "required": {
+        "flow": [
+          0.05,
+          0.55
+        ],
+        "light": [
+          0.15,
+          0.65
+        ],
+        "temperature": [
+          0.25,
+          0.8
+        ],
+        "shelter": [
+          0.55,
+          1
+        ]
+      },
+      "note": {
+        "en": "A green crab carrying a whole quiet nook.",
+        "zh": "背着一整个安静小窝的绿蟹。"
+      }
+    },
+    {
+      "id": "moon-ray",
+      "name": {
+        "en": "Moon Ray",
+        "zh": "月鳐"
+      },
+      "ring": "flow",
+      "shape": "ray",
+      "accent": "#b7d5e5",
+      "required": {
+        "flow": [
+          0.62,
+          0.95
+        ],
+        "light": [
+          0.62,
+          1
+        ],
+        "temperature": [
+          0.1,
+          0.6
+        ],
+        "shelter": [
+          0.2,
+          0.75
+        ]
+      },
+      "note": {
+        "en": "A cool ray gliding under a pale moon.",
+        "zh": "在淡月下游过的清凉月鳐。"
+      }
+    },
+    {
+      "id": "glass-jelly",
+      "name": {
+        "en": "Glass Jelly",
+        "zh": "玻璃水母"
+      },
+      "ring": "light",
+      "shape": "jelly",
+      "accent": "#7bd5cf",
+      "required": {
+        "flow": [
+          0.3,
+          0.8
+        ],
+        "light": [
+          0.1,
+          0.68
+        ],
+        "temperature": [
+          0.05,
+          0.45
+        ],
+        "shelter": [
+          0.1,
+          0.6
+        ]
+      },
+      "note": {
+        "en": "A clear bell that makes the current visible.",
+        "zh": "让水流显形的透明小钟。"
+      }
+    },
+    {
+      "id": "tide-sprite",
+      "name": {
+        "en": "Tide Sprite",
+        "zh": "潮汐精灵"
+      },
+      "ring": "temperature",
+      "shape": "sprite",
+      "accent": "#f0b4c9",
+      "required": {
+        "flow": [
+          0.45,
+          0.9
+        ],
+        "light": [
+          0.35,
+          0.8
+        ],
+        "temperature": [
+          0.3,
+          0.75
+        ],
+        "shelter": [
+          0.4,
+          0.95
+        ]
+      },
+      "note": {
+        "en": "A small bright memory of the whole wheel.",
+        "zh": "整座潮汐轮留下的一点明亮记忆。"
+      }
+    }
+  ],
+  "ecosystem": {
+    "initialTraits": {
+      "flow": 0.5,
+      "light": 0.5,
+      "temperature": 0.5,
+      "shelter": 0.5
+    },
+    "visual": {
+      "calmColor": "#112f3a",
+      "accentColor": "#f1d38a",
+      "particleCap": 90,
+      "settlePulseSec": 1.1
+    },
+    "discoveryOrder": [
+      "drift-seed",
+      "lantern-krill",
+      "quiet-mussel",
+      "warm-shell",
+      "moss-crab",
+      "moon-ray",
+      "glass-jelly",
+      "tide-sprite"
+    ]
+  },
+  "audio": {
+    "enabled": true,
+    "masterVolume": 0.2,
+    "rotateTone": 392,
+    "settleTone": 523,
+    "nightTone": 659,
+    "waterTone": 146.8,
+    "releaseSec": 0.28
+  },
+  "anim": {
+    "wheelDriftSec": 0.24,
+    "feedbackSec": 0.9,
+    "particleCap": 90,
+    "ambientSec": 7.5,
+    "ringSettleMs": 280
+  },
+  "storage": {
+    "prefix": "tidewheel_",
+    "keys": {
+      "lang": "lang",
+      "agreed": "agreed",
+      "mute": "mute",
+      "progress": "progress",
+      "session": "session"
+    },
+    "maxValueBytes": 262144
+  },
+  "palette": {
+    "background": "#081b27",
+    "deep": "#0d2b36",
+    "panel": "#123944",
+    "panelLight": "#1b4d55",
+    "ink": "#f4e8c9",
+    "muted": "#9db8b5",
+    "teal": "#62c6bd",
+    "mint": "#9bc8a1",
+    "gold": "#f1d38a",
+    "coral": "#e98770",
+    "lilac": "#b4a4d8",
+    "rose": "#f0b4c9",
+    "line": "#2a5a61"
+  }
+};
+(function(){
+"use strict";
+/* ===== 01-core.js ===== */
+/* Tidewheel host contract, configuration, safe layout, storage, and deterministic helpers. */
+var TIDEWHEEL_BUILTIN_CONFIG = (typeof window !== 'undefined' && window.__TIDEWHEEL_BUILTIN_CONFIG__) || {};
+var TIDEWHEEL_CONFIG;
+(function () {
+  'use strict';
+  var builtin = TIDEWHEEL_BUILTIN_CONFIG;
+  var hostConfig = typeof window !== 'undefined' ? window.gameConfig : null;
+  var config = hostConfig && typeof hostConfig === 'object' ? hostConfig : {};
+  var hostGet = typeof config.get === 'function' ? config.get : null;
+  var hostSet = typeof config.set === 'function' ? config.set : null;
+  var hostSubscribe = typeof config.subscribe === 'function' ? config.subscribe : null;
+  var listeners = [];
+  var hostSetBusy = false;
+  var cfg = config;
+
+  function isMergeable(value) { return value !== null && typeof value === 'object'; }
+  function copyDefault(value) {
+    var result;
+    var i;
+    var key;
+    if (Array.isArray(value)) {
+      result = [];
+      for (i = 0; i < value.length; i += 1) result[i] = copyDefault(value[i]);
+      return result;
+    }
+    if (!isMergeable(value)) return value;
+    result = {};
+    for (key in value) if (Object.prototype.hasOwnProperty.call(value, key)) result[key] = copyDefault(value[key]);
+    return result;
+  }
+  function mergeDefaults(target, defaults) {
+    var i;
+    var key;
+    if (!isMergeable(target) || !isMergeable(defaults)) return target;
+    if (Array.isArray(target)) {
+      if (!Array.isArray(defaults) || target.length !== defaults.length) return target;
+      for (i = 0; i < target.length; i += 1) {
+        if (isMergeable(target[i]) && isMergeable(defaults[i])) mergeDefaults(target[i], defaults[i]);
+      }
+      return target;
+    }
+    for (key in defaults) {
+      if (!Object.prototype.hasOwnProperty.call(defaults, key)) continue;
+      if (target[key] === undefined) target[key] = copyDefault(defaults[key]);
+      else if (isMergeable(target[key]) && isMergeable(defaults[key])) mergeDefaults(target[key], defaults[key]);
+    }
+    return target;
+  }
+  function getPath(object, path, fallback) {
+    var parts = String(path || '').split('.');
+    var value = object;
+    var i;
+    for (i = 0; i < parts.length; i += 1) {
+      if (value === null || value === undefined) return fallback;
+      value = value[parts[i]];
+    }
+    return value === undefined ? fallback : value;
+  }
+  function setPath(object, path, value) {
+    var parts = String(path || '').split('.');
+    var target = object;
+    var i;
+    if (!parts.length) return value;
+    for (i = 0; i < parts.length - 1; i += 1) {
+      if (!target[parts[i]] || typeof target[parts[i]] !== 'object') target[parts[i]] = {};
+      target = target[parts[i]];
+    }
+    target[parts[parts.length - 1]] = value;
+    return value;
+  }
+  function pathMatches(path, root) { return path === root || path.indexOf(root + '.') === 0; }
+  function isLayoutPath(path) { return pathMatches(path, 'viewport') || pathMatches(path, 'board'); }
+  function normalizeValue(path, value) {
+    var defaults = getPath(builtin, path, undefined);
+    if (value === undefined && defaults !== undefined) return copyDefault(defaults);
+    if (isMergeable(value) && isMergeable(defaults)) return mergeDefaults(value, defaults);
+    return value;
+  }
+  function notify(path, value) {
+    var event = {path: String(path || ''), value: value, config: config};
+    var current = listeners.slice();
+    var i;
+    for (i = 0; i < current.length; i += 1) {
+      if (!current[i].active) continue;
+      try { current[i].listener(event.path, event.value, event); } catch (_) {}
+    }
+  }
+  function subscribe(listener) {
+    var entry;
+    var hostUnsubscribe;
+    if (typeof listener !== 'function') return function () {};
+    entry = {listener: listener, active: true, hostUnsubscribe: null};
+    listeners.push(entry);
+    if (hostSubscribe) {
+      try {
+        hostUnsubscribe = hostSubscribe.call(config, function (path, value, event) {
+          if (hostSetBusy) return;
+          entry.listener(path, value, event || {path: path, value: value, config: config});
+        });
+        if (typeof hostUnsubscribe === 'function') entry.hostUnsubscribe = hostUnsubscribe;
+      } catch (_) {}
+    }
+    return function () {
+      var i;
+      if (!entry.active) return;
+      entry.active = false;
+      for (i = listeners.length - 1; i >= 0; i -= 1) if (listeners[i] === entry) listeners.splice(i, 1);
+      if (entry.hostUnsubscribe) {
+        try { entry.hostUnsubscribe(); } catch (_) {}
+      }
+    };
+  }
+
+  mergeDefaults(config, builtin);
+  var prefix = (cfg.storage && cfg.storage.prefix) || 'tidewheel_';
+  if (hostGet) {
+    config.get = function (path, fallback) {
+      var value;
+      try { value = hostGet.call(config, path, fallback); } catch (_) { value = undefined; }
+      return value === undefined ? getPath(config, path, fallback) : value;
+    };
+  } else {
+    config.get = function (path, fallback) { return getPath(config, path, fallback); };
+  }
+  config.set = function (path, value) {
+    var next = normalizeValue(path, value);
+    var result;
+    var failure;
+    setPath(config, path, next);
+    if (hostSet) {
+      hostSetBusy = true;
+      try { result = hostSet.call(config, path, next); } catch (error) { failure = error; }
+      hostSetBusy = false;
+    }
+    if (isLayoutPath(String(path || ''))) resize();
+    notify(path, next);
+    if (failure) throw failure;
+    return result === undefined ? next : result;
+  };
+  config.subscribe = subscribe;
+  if (!config.source) config.source = hostConfig && typeof hostConfig === 'object' ? 'host' : 'builtin';
+  TIDEWHEEL_CONFIG = config;
+  if (typeof window !== 'undefined') window.gameConfig = config;
+
+  function clamp(value, low, high) {
+    return value < low ? low : (value > high ? high : value);
+  }
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  function round(value, places) {
+    var factor = Math.pow(10, places === undefined ? 4 : places);
+    return Math.round(Number(value) * factor) / factor;
+  }
+
+  function hashText(text) {
+    var hash = 2166136261;
+    var value = String(text || '');
+    var i;
+    for (i = 0; i < value.length; i += 1) {
+      hash ^= value.charCodeAt(i);
+      hash += (hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24);
+    }
+    return hash >>> 0;
+  }
+
+  function seeded(seed) {
+    var value = (seed >>> 0) || 1;
+    return function () {
+      value += 0x6D2B79F5;
+      var t = value;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function cssEnvInsets() {
+    var result = {top: 0, right: 0, bottom: 0, left: 0};
+    try {
+      if (typeof document === 'undefined' || !document.body || typeof window.getComputedStyle !== 'function') return result;
+      var probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;' +
+        'padding-top:env(safe-area-inset-top, 0px);padding-right:env(safe-area-inset-right, 0px);' +
+        'padding-bottom:env(safe-area-inset-bottom, 0px);padding-left:env(safe-area-inset-left, 0px);';
+      document.body.appendChild(probe);
+      var computed = window.getComputedStyle(probe);
+      result.top = Math.max(0, parseFloat(computed.paddingTop) || 0);
+      result.right = Math.max(0, parseFloat(computed.paddingRight) || 0);
+      result.bottom = Math.max(0, parseFloat(computed.paddingBottom) || 0);
+      result.left = Math.max(0, parseFloat(computed.paddingLeft) || 0);
+      if (probe.parentNode) probe.parentNode.removeChild(probe);
+    } catch (_) {}
+    return result;
+  }
+
+  function safeArea() {
+    var result = cssEnvInsets();
+    try {
+      if (window.bridge && window.bridge.viewport && typeof window.bridge.viewport.getSafeArea === 'function') {
+        var value = window.bridge.viewport.getSafeArea();
+        if (value) {
+          if (value.safeArea && !value.top && !value.bottom) value = value.safeArea;
+          result.top = Math.max(0, Number(value.top || 0));
+          result.right = Math.max(0, Number(value.right || 0));
+          result.bottom = Math.max(0, Number(value.bottom || 0));
+          result.left = Math.max(0, Number(value.left || 0));
+        }
+      }
+    } catch (_) {}
+    return result;
+  }
+
+  function storageName(key) {
+    var keys = (cfg.storage && cfg.storage.keys) || {};
+    return prefix + (keys[key] || key);
+  }
+
+  function storageGet(key) {
+    var full = storageName(key);
+    try {
+      if (window.bridge && window.bridge.storage) {
+        if (typeof window.bridge.storage.getItem === 'function') {
+          var bridgeValue = window.bridge.storage.getItem(full);
+          if (bridgeValue && typeof bridgeValue.then === 'function') return null;
+          return bridgeValue;
+        }
+        if (typeof window.bridge.storage.get === 'function') {
+          var value = window.bridge.storage.get(full);
+          if (value && typeof value.then === 'function') return null;
+          return value;
+        }
+      }
+    } catch (_) {}
+    try { return window.localStorage.getItem(full); } catch (_) { return null; }
+  }
+
+  function storageSet(key, value) {
+    var full = storageName(key);
+    var text = String(value);
+    var limit = Number(cfg.storage && cfg.storage.maxValueBytes) || 262144;
+    try {
+      if (text.length > limit) return false;
+      if (window.bridge && window.bridge.storage) {
+        if (typeof window.bridge.storage.setItem === 'function') {
+          window.bridge.storage.setItem(full, text);
+          return true;
+        }
+        if (typeof window.bridge.storage.set === 'function') {
+          window.bridge.storage.set(full, text);
+          return true;
+        }
+      }
+    } catch (_) {}
+    try { window.localStorage.setItem(full, text); return true; } catch (_) { return false; }
+  }
+
+  function storageJson(key, fallback) {
+    var raw = storageGet(key);
+    if (raw === null || raw === undefined || raw === '') return fallback;
+    if (typeof raw === 'object') return raw;
+    try { return JSON.parse(raw); } catch (_) { return fallback; }
+  }
+
+  function storagePutJson(key, value) { return storageSet(key, JSON.stringify(value)); }
+
+  function designDimensions() {
+    return {
+      width: Number(cfg.viewport && cfg.viewport.designWidth) || 402,
+      height: Number(cfg.viewport && cfg.viewport.designHeight) || 619
+    };
+  }
+
+  var layout = {
+    canvas: null,
+    ctx: null,
+    stageX: 0,
+    stageY: 0,
+    scale: 1,
+    width: 402,
+    height: 619,
+    dpr: 1,
+    safe: {top: 0, right: 0, bottom: 0, left: 0}
+  };
+
+  function resize() {
+    var canvas = layout.canvas;
+    if (!canvas) return;
+    var width = Math.max(1, Number(window.innerWidth) || 402);
+    var height = Math.max(1, Number(window.innerHeight) || 619);
+    var dpr = Math.max(1, Math.min(Number(cfg.viewport && cfg.viewport.maxPixelRatio) || 3, Number(window.devicePixelRatio) || 1));
+    var dimensions = designDimensions();
+    var scale = Math.min(width / dimensions.width, height / dimensions.height);
+    var stageX = (width - dimensions.width * scale) / 2;
+    var stageY = (height - dimensions.height * scale) / 2;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
+    layout.stageX = stageX;
+    layout.stageY = stageY;
+    layout.scale = scale;
+    layout.dpr = dpr;
+    layout.width = width;
+    layout.height = height;
+    if (layout.ctx && typeof layout.ctx.setTransform === 'function') {
+      layout.ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * stageX, dpr * stageY);
+    }
+    layout.safe = safeArea();
+  }
+
+  function pointFromClient(clientX, clientY) {
+    var rect = layout.canvas.getBoundingClientRect();
+    return {
+      x: (clientX - rect.left - layout.stageX) / layout.scale,
+      y: (clientY - rect.top - layout.stageY) / layout.scale
+    };
+  }
+
+  function safeDesignBounds() {
+    var scale = layout.scale || 1;
+    var dimensions = designDimensions();
+    var stageX = Number(layout.stageX) || 0;
+    var stageY = Number(layout.stageY) || 0;
+    var viewportWidth = Math.max(1, Number(layout.width) || dimensions.width * scale);
+    var viewportHeight = Math.max(1, Number(layout.height) || dimensions.height * scale);
+    var left = clamp(((layout.safe.left || 0) - stageX) / scale, 0, dimensions.width);
+    var top = clamp(((layout.safe.top || 0) - stageY) / scale, 0, dimensions.height);
+    var right = clamp(((viewportWidth - (layout.safe.right || 0)) - stageX) / scale, left, dimensions.width);
+    var bottom = clamp(((viewportHeight - (layout.safe.bottom || 0)) - stageY) / scale, top, dimensions.height);
+    return {left: left, top: top, right: right, bottom: bottom};
+  }
+
+  function safeRect(x, y, width, height) {
+    var bounds = safeDesignBounds();
+    var safeWidth = Math.max(1, bounds.right - bounds.left);
+    var safeHeight = Math.max(1, bounds.bottom - bounds.top);
+    var rectWidth = Math.min(Math.max(1, Number(width) || 1), safeWidth);
+    var rectHeight = Math.min(Math.max(1, Number(height) || 1), safeHeight);
+    return {
+      x: clamp(Number(x) || 0, bounds.left, bounds.right - rectWidth),
+      y: clamp(Number(y) || 0, bounds.top, bounds.bottom - rectHeight),
+      w: rectWidth,
+      h: rectHeight
+    };
+  }
+
+  function controlLayout() {
+    var viewport = cfg.viewport || {};
+    var safe = safeDesignBounds();
+    var rings = cfg.rings || [];
+    var requestedTop = Number(viewport.controlTop) || 382;
+    var requestedHeight = Math.max(1, Number(viewport.controlRowHeight) || 36);
+    var gap = Math.max(0, Number(viewport.controlGap) || 0);
+    var settleHeight = Math.max(1, Number(viewport.settleButtonHeight) || 38);
+    var top = Math.max(safe.top + 8, requestedTop);
+    var settleY = Number(viewport.settleButtonY) || 540;
+    var minSettleY = top + settleHeight + 8;
+    var maxSettleY = safe.bottom - settleHeight - 8;
+    if (maxSettleY < minSettleY) maxSettleY = minSettleY;
+    settleY = clamp(settleY, minSettleY, maxSettleY);
+    var rowBottom = settleY - 10;
+    var available = Math.max(1, rowBottom - top);
+    var count = rings.length;
+    var height = requestedHeight;
+    if (count) height = Math.max(1, Math.min(requestedHeight, (available - gap * (count - 1)) / count));
+    var trackWidth = Math.min(354, Math.max(1, safe.right - safe.left - 16));
+    var trackX = safe.left + 8;
+    if (trackWidth === 354) trackX = clamp(24, safe.left + 8, safe.right - 8 - trackWidth);
+    var tracks = [];
+    for (var i = 0; i < count; i += 1) tracks.push(safeRect(trackX, top + i * (height + gap), trackWidth, height));
+    return {top: top, height: height, gap: gap, tracks: tracks, settle: safeRect(42, settleY, 318, settleHeight)};
+  }
+
+  function readLocale() {
+    var stored = storageGet('lang');
+    if (stored === 'zh' || stored === 'en') return stored;
+    return (cfg.locale && cfg.locale.fallback) || 'en';
+  }
+
+  function readBool(key, fallback) {
+    var value = storageGet(key);
+    return value === null ? fallback : value === '1' || value === 'true';
+  }
+
+  if (typeof window !== 'undefined') {
+    window.__TIDEWHEEL_CORE__ = {
+      config: config,
+      clamp: clamp,
+      lerp: lerp,
+      round: round,
+      hashText: hashText,
+      seeded: seeded,
+      safeArea: safeArea,
+      cssEnvInsets: cssEnvInsets,
+      storageGet: storageGet,
+      storageSet: storageSet,
+      storageJson: storageJson,
+      storagePutJson: storagePutJson,
+      layout: layout,
+      resize: resize,
+      designDimensions: designDimensions,
+      pointFromClient: pointFromClient,
+      safeDesignBounds: safeDesignBounds,
+      safeRect: safeRect,
+      controlLayout: controlLayout,
+      readLocale: readLocale,
+      readBool: readBool,
+      prefix: prefix
+    };
+  }
+}());
+if (typeof window !== 'undefined') window.TIDEWHEEL_CORE = window.__TIDEWHEEL_CORE__;
+
+
+/* ===== 02-i18n.js ===== */
+/* Tidewheel bilingual dictionary. English is the source and fallback locale. */
+var FALLBACK_LANG = 'en';
+var TIDEWHEEL_I18N = (function () {
+  'use strict';
+  var DICT = {
+    title: {en: 'Tidewheel', zh: '潮汐轮'},
+    subtitle: {en: 'Turn the tide slowly. Let a small ecology come home.', zh: '慢慢转动潮汐，让小小生态安家。'},
+    agree: {en: 'AGREE', zh: '同意'},
+    legalTitle: {en: 'A quiet contract with the tide', zh: '与潮汐的安静约定'},
+    legalBody: {en: 'Rotate four rings. Find what belongs.', zh: '转动陶环，看什么找到归处。'},
+    legalNote: {en: 'A small offline ecology for unhurried visits.', zh: '一个适合慢慢回访的离线小生态。'},
+    noNetwork: {en: 'Offline by design', zh: '为离线而生'},
+    procedural: {en: 'Canvas art · Web Audio', zh: 'Canvas 美术 · Web Audio'},
+    continue: {en: 'CONTINUE NIGHT', zh: '继续夜晚'},
+    beginNight: {en: 'BEGIN NIGHT', zh: '开始夜晚'},
+    startNight: {en: 'START NIGHT', zh: '开始夜晚'},
+    collection: {en: 'COLLECTION', zh: '生态收藏'},
+    howTo: {en: 'HOW TO PLAY', zh: '玩法'},
+    language: {en: '中文', zh: 'English'},
+    mute: {en: 'SOUND ON', zh: '声音开启'},
+    muted: {en: 'SOUND OFF', zh: '声音关闭'},
+    close: {en: 'CLOSE', zh: '关闭'},
+    night: {en: 'NIGHT', zh: '夜晚'},
+    nightProgress: {en: 'NIGHT PROGRESS', zh: '夜晚进度'},
+    discovered: {en: 'DISCOVERED', zh: '已发现'},
+    ofSpecies: {en: 'of species', zh: '个物种'},
+    currentEcology: {en: 'CURRENT ECOLOGY', zh: '当前生态'},
+    returnHome: {en: 'RETURN HOME', zh: '返回首页'},
+    nextNight: {en: 'NEXT NIGHT', zh: '下一夜'},
+    restartNight: {en: 'RESTART NIGHT', zh: '重开夜晚'},
+    settle: {en: 'SETTLE ECOSYSTEM', zh: '安放生态'},
+    settleHint: {en: 'When the target bands glow, settle the new life.', zh: '当目标区间发光时，安放新的生命。'},
+    readyToSettle: {en: 'The target bands are aligned. Settle when ready.', zh: '目标区间已对齐，准备好时安放。'},
+    keepExploring: {en: 'Keep exploring. Nothing here can go wrong.', zh: '继续观察。这里没有什么会出错。'},
+    dragRing: {en: 'Drag a ring sideways, or tap its arrows.', zh: '横向拖动圆环，或点击箭头步进。'},
+    tapStep: {en: 'Each tap is one quiet detent.', zh: '每次点击都是一个安静的小步。'},
+    flow: {en: 'Flow', zh: '水流'},
+    light: {en: 'Light', zh: '光照'},
+    temperature: {en: 'Temperature', zh: '温度'},
+    shelter: {en: 'Shelter', zh: '庇护'},
+    current: {en: 'current', zh: '当前'},
+    target: {en: 'target', zh: '目标'},
+    harmony: {en: 'harmony', zh: '和谐'},
+    matching: {en: 'matching', zh: '匹配'},
+    missing: {en: 'missing', zh: '等待'},
+    aligned: {en: 'ALIGNED', zh: '已对齐'},
+    drifting: {en: 'DRIFTING', zh: '漂流中'},
+    pause: {en: 'PAUSED', zh: '已暂停'},
+    autoPause: {en: 'PAUSED IN BACKGROUND', zh: '已在后台暂停'},
+    resume: {en: 'RESUME', zh: '继续'},
+    back: {en: 'BACK', zh: '返回'},
+    home: {en: 'HOME', zh: '首页'},
+    speciesFound: {en: 'A new neighbor found a home.', zh: '一位新邻居安家了。'},
+    ringMoved: {en: 'The tide changed gently.', zh: '潮汐轻轻改变了。'},
+    ringClamped: {en: 'This ring is resting at its edge.', zh: '这个圆环已经停在边缘。'},
+    settled: {en: 'The ecology is remembered.', zh: '生态已经被记住。'},
+    noFail: {en: 'No failure, no countdown, no rush.', zh: '没有失败、倒计时，也不必匆忙。'},
+    helpTitle: {en: 'A slow way to play', zh: '慢慢玩的方法'},
+    helpDrag: {en: 'Drag sideways on a ring track.', zh: '在圆环轨道上横向拖动。'},
+    helpTap: {en: 'Tap the left or right arrow for one detent.', zh: '点击左右箭头步进一个小格。'},
+    helpObserve: {en: 'Watch the target band and the little habitat.', zh: '观察目标区间和小小栖息地。'},
+    helpSettle: {en: 'Settle whenever the bands glow. Then continue or restart.', zh: '区间发光时随时安放，然后继续或重开。'},
+    helpReturn: {en: 'Leave and return; your ecology and night stay saved.', zh: '离开再回来；生态与夜晚进度都会保留。'},
+    finalTitle: {en: 'The living wheel', zh: '共生的潮汐轮'},
+    finalBody: {en: 'Five nights are resting in this little wheel. Visit again whenever the tide calls.', zh: '五个夜晚都安放在这只小轮里。潮汐呼唤时，随时回来。'},
+    complete: {en: 'NIGHT SETTLED', zh: '夜晚已安放'},
+    collectionTitle: {en: 'ECOLOGY COLLECTION', zh: '生态收藏'},
+    collectionEmpty: {en: 'The first neighbor is still waiting.', zh: '第一位邻居还在等待。'},
+    collectionNote: {en: 'Discovered life stays here between visits.', zh: '发现的生命会留在这里，陪伴每次回访。'},
+    speciesCount: {en: 'SPECIES', zh: '物种'},
+    legalAgreement: {en: 'AGREEMENT', zh: '协议'},
+    noExternal: {en: 'No external assets', zh: '无外部素材'},
+    version: {en: 'VERSION', zh: '版本'},
+    firstTide: {en: 'First Tide', zh: '初潮'},
+    twoCurrents: {en: 'Two Currents', zh: '双流'},
+    warmShelf: {en: 'Warm Shelf', zh: '暖架'},
+    moonNursery: {en: 'Moon Nursery', zh: '月育室'},
+    livingWheel: {en: 'Living Wheel', zh: '共生轮'},
+    driftSeed: {en: 'Drift Seed', zh: '漂流种'},
+    lanternKrill: {en: 'Lantern Krill', zh: '灯笼磷虾'},
+    quietMussel: {en: 'Quiet Mussel', zh: '安静贻贝'},
+    warmShell: {en: 'Warm Shell', zh: '暖贝'},
+    mossCrab: {en: 'Moss Crab', zh: '苔蟹'},
+    moonRay: {en: 'Moon Ray', zh: '月鳐'},
+    glassJelly: {en: 'Glass Jelly', zh: '玻璃水母'},
+    tideSprite: {en: 'Tide Sprite', zh: '潮汐精灵'}
+  };
+  var lang = FALLBACK_LANG;
+
+  function setLang(value) {
+    if (value === 'zh' || value === 'en') lang = value;
+  }
+
+  function tr(key) {
+    var item = DICT[key];
+    if (!item) return key;
+    return item[lang] || item[FALLBACK_LANG] || key;
+  }
+
+  return {DICT: DICT, setLang: setLang, tr: tr, getLang: function () { return lang; }};
+}());
+window.TIDEWHEEL_I18N = TIDEWHEEL_I18N;
+
+
+/* ===== 03-assets.js ===== */
+/* Optional platform asset bridge with local procedural fallbacks. */
+var TIDEWHEEL_ASSETS = (function () {
+  'use strict';
+  var ids = ['icon', 'poster', 'grain', 'tidewheel', 'species_set', 'water_fx', 'moonlight_fx', 'discovery_fx', 'sfx_rotate', 'sfx_settle'];
+  var state = {host: false, requested: [], resolved: {}, calls: []};
+
+  function request() {
+    state.requested = ids.slice();
+    state.calls = [];
+    state.resolved = {};
+    var i;
+    if (window.lib && typeof window.lib.getAsset === 'function') {
+      state.host = true;
+      for (i = 0; i < ids.length; i += 1) {
+        (function (id) {
+          try {
+            var value = window.lib.getAsset(id);
+            state.calls.push(id);
+            if (value && typeof value.then === 'function') {
+              state.resolved[id] = 'host';
+              value.then(function () { state.resolved[id] = 'host'; }, function () { state.resolved[id] = 'local'; });
+            } else {
+              state.resolved[id] = value ? 'host' : 'local';
+            }
+          } catch (_) {
+            state.calls.push(id);
+            state.resolved[id] = 'local';
+          }
+        }(ids[i]));
+      }
+    }
+    for (i = 0; i < ids.length; i += 1) {
+      if (!state.resolved[ids[i]]) {
+        state.resolved[ids[i]] = ids[i] === 'icon' || ids[i] === 'poster' || ids[i] === 'grain' ? 'local' : 'procedural';
+      }
+    }
+    return state;
+  }
+
+  return {ids: ids, request: request, state: state};
+}());
+window.TIDEWHEEL_ASSETS = TIDEWHEEL_ASSETS;
+
+
+/* ===== 04-theme.js ===== */
+/* Tidewheel ceramic and moonlit palette. */
+var TIDEWHEEL_THEME = (function () {
+  'use strict';
+  var palette = TIDEWHEEL_CONFIG.palette || {
+    background: '#081b27', deep: '#0d2b36', panel: '#123944', panelLight: '#1b4d55',
+    ink: '#f4e8c9', muted: '#9db8b5', teal: '#62c6bd', mint: '#9bc8a1', gold: '#f1d38a',
+    coral: '#e98770', lilac: '#b4a4d8', rose: '#f0b4c9', line: '#2a5a61'
+  };
+  function value(name) { return palette[name] || palette.ink; }
+  return {
+    palette: palette,
+    value: value,
+    background: value('background'), deep: value('deep'), panel: value('panel'), panelLight: value('panelLight'),
+    ink: value('ink'), muted: value('muted'), teal: value('teal'), mint: value('mint'), gold: value('gold'),
+    coral: value('coral'), lilac: value('lilac'), rose: value('rose'), line: value('line')
+  };
+}());
+window.TIDEWHEEL_THEME = TIDEWHEEL_THEME;
+
+
+/* ===== 05-audio.js ===== */
+/* Small Web Audio water, ceramic, and discovery synth. */
+var TIDEWHEEL_AUDIO = (function () {
+  'use strict';
+  var context = null;
+  var masterGain = null;
+  var muted = false;
+
+  function configData() {
+    if (typeof window !== 'undefined' && window.gameConfig && typeof window.gameConfig === 'object') return window.gameConfig;
+    if (typeof TIDEWHEEL_CONFIG !== 'undefined' && TIDEWHEEL_CONFIG) return TIDEWHEEL_CONFIG;
+    if (typeof TIDEWHEEL_BUILTIN_CONFIG !== 'undefined' && TIDEWHEEL_BUILTIN_CONFIG) return TIDEWHEEL_BUILTIN_CONFIG;
+    return {};
+  }
+
+  function configValue(name, fallback) {
+    var data = configData();
+    var parts = String(name || '').split('.');
+    var value;
+    var i;
+    if (data && typeof data.get === 'function') {
+      try { value = data.get(name, undefined); } catch (_) { value = undefined; }
+    }
+    if (value === undefined) {
+      value = data;
+      for (i = 0; i < parts.length; i += 1) {
+        if (value === null || value === undefined) return fallback;
+        value = value[parts[i]];
+      }
+    }
+    return value === undefined ? fallback : value;
+  }
+
+  function audioEnabled() {
+    var value = configValue('audio.enabled', true);
+    return value !== false && value !== 0 && value !== 'false';
+  }
+
+  function masterVolume() {
+    var value = Number(configValue('audio.masterVolume', 0.2));
+    if (!isFinite(value)) value = 0.2;
+    return Math.max(0, Math.min(1, value));
+  }
+
+  function setParam(param, value, time) {
+    if (!param) return;
+    if (typeof param.setValueAtTime === 'function') param.setValueAtTime(value, time || 0);
+    else param.value = value;
+  }
+
+  function syncMasterGain(audio) {
+    if (!audio || !masterGain || !masterGain.gain) return;
+    setParam(masterGain.gain, muted || !audioEnabled() ? 0 : masterVolume(), audio.currentTime || 0);
+  }
+
+  function ensureMasterGain(audio) {
+    if (masterGain || !audio || typeof audio.createGain !== 'function') return masterGain;
+    try {
+      masterGain = audio.createGain();
+      if (masterGain && typeof masterGain.connect === 'function') masterGain.connect(audio.destination);
+      syncMasterGain(audio);
+    } catch (_) {
+      masterGain = null;
+    }
+    return masterGain;
+  }
+
+  function ensure() {
+    if (!audioEnabled()) {
+      if (context) syncMasterGain(context);
+      return null;
+    }
+    if (context) {
+      ensureMasterGain(context);
+      syncMasterGain(context);
+      return context;
+    }
+    try {
+      var AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtor) {
+        context = new AudioCtor();
+        ensureMasterGain(context);
+      }
+    } catch (_) {}
+    return context;
+  }
+
+  function tone(frequency, duration, type, volume, delay) {
+    if (muted || !audioEnabled()) {
+      if (context) syncMasterGain(context);
+      return false;
+    }
+    var audio = ensure();
+    if (!audio) return false;
+    try {
+      if (audio.state === 'suspended' && typeof audio.resume === 'function') audio.resume();
+      var now = audio.currentTime + (Number(delay) || 0);
+      ensureMasterGain(audio);
+      syncMasterGain(audio);
+      var oscillator = audio.createOscillator();
+      var gain = audio.createGain();
+      var length = Number(duration) || Number(configValue('audio.releaseSec', 0.24)) || 0.24;
+      var level = Math.max(0.0001, Number(volume) || 0.03);
+      oscillator.type = type || 'sine';
+      oscillator.frequency.setValueAtTime(Number(frequency) || 392, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(level, now + Math.min(0.025, length * 0.25));
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
+      oscillator.connect(gain);
+      gain.connect(masterGain || audio.destination);
+      oscillator.start(now);
+      oscillator.stop(now + length + 0.03);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function rotate() {
+    tone(configValue('audio.rotateTone', 392), 0.1, 'triangle', 0.035);
+    tone(configValue('audio.waterTone', 146.8), 0.22, 'sine', 0.018, 0.03);
+  }
+
+  function settle() {
+    var settleTone = Number(configValue('audio.settleTone', 523)) || 523;
+    tone(settleTone, 0.28, 'sine', 0.045);
+    tone(settleTone * 1.25, 0.32, 'sine', 0.028, 0.08);
+  }
+
+  function night() {
+    tone(configValue('audio.nightTone', 659), 0.36, 'sine', 0.04);
+  }
+
+  function setMuted(value) {
+    muted = !!value;
+    if (context) syncMasterGain(context);
+  }
+  function isMuted() { return muted; }
+  function suspend() {
+    if (context && typeof context.suspend === 'function') {
+      try { context.suspend(); } catch (_) {}
+    }
+  }
+  function resume() {
+    if (context && typeof context.resume === 'function') {
+      try { context.resume(); } catch (_) {}
+    }
+  }
+  function getMasterGain() { return masterGain; }
+
+  return {ensure: ensure, tone: tone, rotate: rotate, settle: settle, night: night, setMuted: setMuted, isMuted: isMuted, suspend: suspend, resume: resume, getMasterGain: getMasterGain};
+}());
+window.TIDEWHEEL_AUDIO = TIDEWHEEL_AUDIO;
+
+
+/* ===== 06-tide.js ===== */
+/* Pure Tidewheel ecology rules. This file never reads the DOM or uses a timer. */
+var TIDEWHEEL_FALLBACK_CONFIG = (typeof window !== 'undefined' && window.gameConfig) ||
+  (typeof window !== 'undefined' && window.__TIDEWHEEL_BUILTIN_CONFIG__) || {};
+var TidewheelRules = (function () {
+  'use strict';
+
+  function configData() {
+    if (typeof window !== 'undefined' && window.gameConfig) return window.gameConfig;
+    return TIDEWHEEL_FALLBACK_CONFIG || {};
+  }
+  function configValue(name) {
+    var data = configData();
+    var value;
+    if (!data) return undefined;
+    if (typeof data.get === 'function') {
+      try { value = data.get(name, undefined); } catch (_) { value = undefined; }
+    }
+    if (value === undefined) value = data[name];
+    return value;
+  }
+  function configList(name) {
+    var value = configValue(name);
+    return Object.prototype.toString.call(value) === '[object Array]' ? value : [];
+  }
+  function ringList() { return configList('rings'); }
+  function nightList() { return configList('nights'); }
+  function speciesList() { return configList('species'); }
+  function getConfig() { return configData(); }
+
+  function has(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
+  function array(value) { return Object.prototype.toString.call(value) === '[object Array]'; }
+  function clamp(value, low, high) { return value < low ? low : (value > high ? high : value); }
+  function round(value, places) {
+    var factor = Math.pow(10, places === undefined ? 4 : places);
+    return Math.round(Number(value) * factor) / factor;
+  }
+  function bilingual(value) { return value && value.en && value.zh; }
+  function ringById(id) {
+    var list = ringList();
+    var i;
+    for (i = 0; i < list.length; i += 1) if (list[i] && list[i].id === id) return list[i];
+    return null;
+  }
+  function speciesById(id) {
+    var list = speciesList();
+    var i;
+    for (i = 0; i < list.length; i += 1) if (list[i] && list[i].id === id) return list[i];
+    return null;
+  }
+  function nightByIndex(index) { return nightList()[index] || null; }
+  function currentNight(session) { return nightByIndex(Number(session && session.nightIndex) || 0); }
+  function targetIds(session) {
+    var night = currentNight(session);
+    return night && array(night.target) ? night.target.slice() : [];
+  }
+  function angleFor(ringsList, id, fallback) {
+    var i;
+    for (i = 0; i < ringsList.length; i += 1) if (ringsList[i] && ringsList[i].id === id) return ringsList[i];
+    return null;
+  }
+
+  function initialAngle(ring) {
+    var fallback = Number(ring && ring.startAngle);
+    var low = Number(ring && ring.minAngle);
+    var high = Number(ring && ring.maxAngle);
+    var detent = Math.abs(Number(ring && ring.detentDegrees));
+    if (!isFinite(fallback)) fallback = 0;
+    if (!isFinite(low) || !isFinite(high) || high <= low || !(detent > 0)) return fallback;
+    var traits = configValue('ecosystem.initialTraits', null);
+    var trait = traits && typeof traits === 'object' && has(traits, ring.id) ? Number(traits[ring.id]) : NaN;
+    if (!isFinite(trait)) return clamp(fallback, low, high);
+    trait = clamp(trait, 0, 1);
+    var angle = low + (high - low) * trait;
+    angle = Math.round(angle / detent) * detent;
+    return round(clamp(angle, low, high), 4);
+  }
+
+  function validateNights() {
+    var problems = [];
+    var rings = ringList();
+    var nights = nightList();
+    var species = speciesList();
+    var ringIds = {};
+    var speciesIds = {};
+    var nightIds = {};
+    var assigned = {};
+    var i;
+    var j;
+    var key;
+    if (!array(nights) || !nights.length) problems.push('expected at least one night');
+    if (!array(rings) || !rings.length) problems.push('expected at least one ring');
+    if (!array(species) || !species.length) problems.push('expected at least one species');
+    for (i = 0; i < rings.length; i += 1) {
+      var ring = rings[i] || {};
+      if (!ring.id || ringIds[ring.id]) problems.push('ring ' + i + ' has a missing or duplicate id');
+      ringIds[ring.id] = true;
+      if (!(Number(ring.minAngle) < Number(ring.startAngle) && Number(ring.startAngle) < Number(ring.maxAngle))) problems.push((ring.id || i) + ': start angle is outside its range');
+      if (!(Number(ring.detentDegrees) > 0)) problems.push((ring.id || i) + ': detent must be positive');
+      if (!bilingual(ring.label)) problems.push((ring.id || i) + ': ring label must be bilingual');
+    }
+    for (i = 0; i < species.length; i += 1) {
+      var animal = species[i] || {};
+      if (!animal.id || speciesIds[animal.id]) problems.push('species ' + i + ' has a missing or duplicate id');
+      speciesIds[animal.id] = true;
+      if (!bilingual(animal.name)) problems.push((animal.id || i) + ': species name must be bilingual');
+      if (!animal.required || typeof animal.required !== 'object') problems.push((animal.id || i) + ': species needs required ranges');
+      else {
+        for (j = 0; j < rings.length; j += 1) {
+          key = (rings[j] || {}).id;
+          if (!has(animal.required, key)) {
+            problems.push((animal.id || i) + ': missing range for ' + key);
+            continue;
+          }
+          var range = animal.required[key];
+          if (!array(range) || range.length !== 2 || Number(range[0]) < 0 || Number(range[1]) > 1 || Number(range[0]) > Number(range[1])) problems.push((animal.id || i) + ': invalid range for ' + key);
+        }
+        for (key in animal.required) {
+          if (has(animal.required, key) && !ringById(key)) problems.push((animal.id || i) + ': unknown ring ' + key);
+        }
+      }
+    }
+    for (i = 0; i < nights.length; i += 1) {
+      var night = nights[i] || {};
+      if (!night.id || nightIds[night.id]) problems.push('night ' + i + ' has a missing or duplicate id');
+      nightIds[night.id] = true;
+      if (!bilingual(night.title) || !bilingual(night.subtitle) || !bilingual(night.intro) || !bilingual(night.settleNote)) problems.push((night.id || i) + ': night copy must be bilingual');
+      if (!array(night.rings) || night.rings.length !== rings.length) problems.push((night.id || i) + ': night must expose every configured ring');
+      else {
+        for (j = 0; j < night.rings.length; j += 1) if (!ringById(night.rings[j])) problems.push((night.id || i) + ': unknown night ring ' + night.rings[j]);
+      }
+      if (!array(night.habitatSlots) || !night.habitatSlots.length) problems.push((night.id || i) + ': night needs habitat slots');
+      if (!array(night.target) || !night.target.length) problems.push((night.id || i) + ': night needs a target species list');
+      else {
+        for (j = 0; j < night.target.length; j += 1) {
+          if (!speciesById(night.target[j])) problems.push((night.id || i) + ': unknown target species ' + night.target[j]);
+          else if (night.target.indexOf(night.target[j]) !== j) problems.push((night.id || i) + ': duplicate target species ' + night.target[j]);
+          else assigned[night.target[j]] = true;
+        }
+      }
+    }
+    for (i = 0; i < species.length; i += 1) {
+      var configuredSpecies = species[i] || {};
+      if (!assigned[configuredSpecies.id]) problems.push((configuredSpecies.id || i) + ': species is not used by a night');
+    }
+    if (!nights.length || !rings.length || !species.length) return problems;
+    for (i = 0; i < nights.length; i += 1) {
+      var proof = {nightIndex: i, ringAngles: {}};
+      var solution = solutionAngles(i);
+      for (key in solution) if (has(solution, key)) proof.ringAngles[key] = solution[key];
+      var check = evaluateTide(proof);
+      if (!check.ready) problems.push(((nights[i] || {}).id || i) + ': target has no deterministic solution');
+    }
+    return problems;
+  }
+
+  function newSession(seed) {
+    var rings = ringList();
+    var session = {
+      seed: (Number(seed) || 0) >>> 0,
+      nightIndex: 0,
+      status: 'playing',
+      steps: 0,
+      ringAngles: {},
+      ecosystem: {discovered: [], settledCount: 0, lastSettleSignature: ''},
+      discovered: [],
+      settled: false,
+      nightReady: false,
+      lastEvaluation: null,
+      lastAdvance: {advanced: false, from: 0, to: 0}
+    };
+    var i;
+    var ring;
+    for (i = 0; i < rings.length; i += 1) {
+      ring = rings[i] || {};
+      if (ring.id) session.ringAngles[ring.id] = initialAngle(ring);
+    }
+    session.discovered = session.ecosystem.discovered;
+    return session;
+  }
+
+  function rotateRing(session, ringIndex, delta) {
+    var rings = ringList();
+    var ring = rings[ringIndex];
+    if (!session || !session.ringAngles || !ring || !ring.id || !(Number(ring.detentDegrees) > 0)) return {ok: false, reason: 'unknown-ring', index: ringIndex};
+    var amount = Math.round(Number(delta));
+    if (!isFinite(amount) || amount === 0) return {ok: true, changed: false, index: ringIndex, from: session.ringAngles[ring.id], to: session.ringAngles[ring.id], steps: 0};
+    var from = Number(session.ringAngles[ring.id]);
+    if (!isFinite(from)) from = Number(ring.startAngle) || 0;
+    var to = clamp(from + amount * Number(ring.detentDegrees), Number(ring.minAngle), Number(ring.maxAngle));
+    session.ringAngles[ring.id] = to;
+    session.steps = (Number(session.steps) || 0) + Math.abs(Math.round((to - from) / Number(ring.detentDegrees)));
+    session.lastEvaluation = evaluateTide(session);
+    return {ok: true, changed: to !== from, index: ringIndex, from: from, to: to, steps: Math.abs(Math.round((to - from) / Number(ring.detentDegrees))), clamped: Math.abs(to - from) < Math.abs(amount * Number(ring.detentDegrees)) - 0.0001};
+  }
+
+  function normalizedValue(ring, angle) {
+    var low = Number(ring.minAngle);
+    var high = Number(ring.maxAngle);
+    var span = high - low;
+    return span > 0 ? round((Number(angle) - low) / span, 4) : 0;
+  }
+
+  function evaluateTide(session) {
+    if (!session) session = newSession(1);
+    var rings = ringList();
+    var species = speciesList();
+    var values = {};
+    var target = targetIds(session);
+    var matching = [];
+    var matchingTargets = [];
+    var missingTargets = [];
+    var targetRanges = {};
+    var i;
+    var j;
+    for (i = 0; i < rings.length; i += 1) {
+      var ring = rings[i] || {};
+      if (!ring.id) continue;
+      var angle = Number(session.ringAngles && session.ringAngles[ring.id]);
+      if (!isFinite(angle)) angle = Number(ring.startAngle) || 0;
+      values[ring.id] = {angle: round(angle, 4), value: normalizedValue(ring, angle), percent: Math.round(normalizedValue(ring, angle) * 100)};
+    }
+    function matches(animal) {
+      if (!animal || !animal.id || !animal.required || typeof animal.required !== 'object' || !rings.length) return false;
+      for (var r = 0; r < rings.length; r += 1) {
+        var currentRing = rings[r] || {};
+        var id = currentRing.id;
+        var range = id ? animal.required[id] : null;
+        if (!array(range) || range.length !== 2 || !values[id]) return false;
+        var value = values[id].value;
+        if (value < Number(range[0]) - 0.0001 || value > Number(range[1]) + 0.0001) return false;
+      }
+      return true;
+    }
+    for (i = 0; i < species.length; i += 1) if (matches(species[i])) matching.push(species[i].id);
+    for (i = 0; i < target.length; i += 1) {
+      if (matching.indexOf(target[i]) >= 0) matchingTargets.push(target[i]);
+      else missingTargets.push(target[i]);
+    }
+    for (i = 0; i < rings.length; i += 1) {
+      var targetRing = rings[i] || {};
+      if (!targetRing.id) continue;
+      var low = 0;
+      var high = 1;
+      for (j = 0; j < target.length; j += 1) {
+        var targetAnimal = speciesById(target[j]);
+        var targetRange = targetAnimal && targetAnimal.required && typeof targetAnimal.required === 'object' ? targetAnimal.required[targetRing.id] : null;
+        if (!array(targetRange) || targetRange.length !== 2) continue;
+        low = Math.max(low, Number(targetRange[0]));
+        high = Math.min(high, Number(targetRange[1]));
+      }
+      targetRanges[targetRing.id] = {low: round(low), high: round(high), satisfiable: target.length > 0 && low <= high};
+    }
+    var discovered = session.ecosystem && array(session.ecosystem.discovered) ? session.ecosystem.discovered : [];
+    var discoveredTarget = [];
+    for (i = 0; i < target.length; i += 1) if (discovered.indexOf(target[i]) >= 0) discoveredTarget.push(target[i]);
+    var distances = [];
+    for (i = 0; i < target.length; i += 1) {
+      var animal = speciesById(target[i]);
+      if (!animal || !animal.required || typeof animal.required !== 'object') continue;
+      var total = 0;
+      for (j = 0; j < rings.length; j += 1) {
+        var id2 = (rings[j] || {}).id;
+        if (!id2 || !values[id2]) continue;
+        var range2 = array(animal.required[id2]) && animal.required[id2].length === 2 ? animal.required[id2] : [0, 1];
+        var mid = (Number(range2[0]) + Number(range2[1])) / 2;
+        var distance = values[id2].value - mid;
+        total += Math.abs(distance);
+      }
+      distances.push(total / Math.max(1, rings.length));
+    }
+    var average = distances.length ? distances.reduce(function (sum, item) { return sum + item; }, 0) / distances.length : 0;
+    var ready = target.length > 0 && missingTargets.length === 0;
+    var night = currentNight(session);
+    var evaluation = {
+      nightIndex: session.nightIndex || 0,
+      nightId: night ? night.id : '',
+      ringValues: values,
+      matchingSpecies: matchingTargets.slice(),
+      ecologyMatches: matching,
+      matchingTargets: matchingTargets,
+      targetMatches: matchingTargets.slice(),
+      targetSpecies: target,
+      missingTargets: missingTargets,
+      missingSpecies: missingTargets,
+      targetRanges: targetRanges,
+      targetProgress: {matched: matchingTargets.length, total: target.length},
+      discoveredTargets: discoveredTarget,
+      ready: ready,
+      nightReady: ready,
+      harmony: Math.round(clamp(100 - average * 100, 0, 100)),
+      status: ready ? 'aligned' : 'drifting',
+      steps: session.steps || 0
+    };
+    session.lastEvaluation = evaluation;
+    return evaluation;
+  }
+
+  function settleEcosystem(session) {
+    if (!session) session = newSession(1);
+    var evaluation = evaluateTide(session);
+    if (!session.ecosystem || typeof session.ecosystem !== 'object') session.ecosystem = {discovered: [], settledCount: 0, lastSettleSignature: ''};
+    if (!array(session.ecosystem.discovered)) session.ecosystem.discovered = [];
+    if (!isFinite(Number(session.ecosystem.settledCount))) session.ecosystem.settledCount = 0;
+    var discovered = session.ecosystem.discovered;
+    var fresh = [];
+    var i;
+    for (i = 0; i < evaluation.targetSpecies.length; i += 1) {
+      var speciesId = evaluation.targetSpecies[i];
+      if (evaluation.ready && evaluation.matchingTargets.indexOf(speciesId) >= 0 && discovered.indexOf(speciesId) < 0) {
+        discovered.push(speciesId);
+        fresh.push(speciesId);
+      }
+    }
+    session.discovered = discovered;
+    session.settled = true;
+    session.nightReady = evaluation.ready;
+    session.ecosystem.settledCount = Number(session.ecosystem.settledCount) + 1;
+    session.ecosystem.lastSettleSignature = stateSignature(session);
+    session.lastEvaluation = evaluation;
+    return {ok: true, newDiscoveries: fresh, discoveries: discovered.slice(), ready: evaluation.ready, evaluation: evaluation, status: 'settled'};
+  }
+
+  function advanceNight(session) {
+    if (!session) session = newSession(1);
+    var evaluation = evaluateTide(session);
+    var nights = nightList();
+    var rings = ringList();
+    var oldIndex = clamp(Number(session.nightIndex) || 0, 0, Math.max(0, nights.length - 1));
+    if (!nights.length || !evaluation.ready || oldIndex >= nights.length - 1) {
+      if (nights.length && oldIndex >= nights.length - 1 && evaluation.ready) session.status = 'complete';
+      session.lastAdvance = {advanced: false, from: oldIndex, to: oldIndex};
+      return oldIndex;
+    }
+    session.nightIndex = oldIndex + 1;
+    session.status = 'playing';
+    session.settled = false;
+    session.nightReady = false;
+    session.lastAdvance = {advanced: true, from: oldIndex, to: session.nightIndex};
+    var angles = {};
+    var i;
+    var ring;
+    for (i = 0; i < rings.length; i += 1) {
+      ring = rings[i] || {};
+      if (ring.id) angles[ring.id] = Number(ring.startAngle) || 0;
+    }
+    session.ringAngles = angles;
+    session.lastEvaluation = evaluateTide(session);
+    return session.nightIndex;
+  }
+
+  function solutionAngles(nightIndex) {
+    var night = nightByIndex(nightIndex);
+    var rings = ringList();
+    var result = {};
+    var lowValues = {};
+    var highValues = {};
+    var i;
+    var j;
+    var ring;
+    for (i = 0; i < rings.length; i += 1) {
+      ring = rings[i] || {};
+      if (!ring.id) continue;
+      result[ring.id] = Number(ring.startAngle) || 0;
+      lowValues[ring.id] = 0;
+      highValues[ring.id] = 1;
+    }
+    if (!night) return result;
+    var targets = array(night.target) ? night.target : [];
+    if (!targets.length) return result;
+    for (j = 0; j < targets.length; j += 1) {
+      var animal = speciesById(targets[j]);
+      if (!animal || !animal.required || typeof animal.required !== 'object') continue;
+      for (i = 0; i < rings.length; i += 1) {
+        ring = rings[i] || {};
+        if (!ring.id) continue;
+        var range = animal.required[ring.id];
+        if (!array(range) || range.length !== 2) continue;
+        lowValues[ring.id] = Math.max(lowValues[ring.id], Number(range[0]));
+        highValues[ring.id] = Math.min(highValues[ring.id], Number(range[1]));
+      }
+    }
+    for (i = 0; i < rings.length; i += 1) {
+      var targetRing = rings[i] || {};
+      if (!targetRing.id) continue;
+      var detent = Number(targetRing.detentDegrees);
+      if (!isFinite(detent) || detent <= 0) continue;
+      var low = lowValues[targetRing.id];
+      var high = highValues[targetRing.id];
+      var value = (low + high) / 2;
+      result[targetRing.id] = clamp(Math.round((Number(targetRing.minAngle) + value * (Number(targetRing.maxAngle) - Number(targetRing.minAngle))) / detent) * detent, Number(targetRing.minAngle), Number(targetRing.maxAngle));
+    }
+    return result;
+  }
+
+  function applySolution(session) {
+    if (!session) return false;
+    if (!session.ringAngles || typeof session.ringAngles !== 'object') session.ringAngles = {};
+    var rings = ringList();
+    var solution = solutionAngles(session.nightIndex);
+    var i;
+    for (i = 0; i < rings.length; i += 1) {
+      var ring = rings[i] || {};
+      if (ring.id) session.ringAngles[ring.id] = solution[ring.id];
+    }
+    session.lastEvaluation = evaluateTide(session);
+    return session.lastEvaluation.ready;
+  }
+
+  function stateSignature(session) {
+    if (!session) return '';
+    var rings = ringList();
+    var order = [];
+    var angles = {};
+    var i;
+    var ring;
+    for (i = 0; i < rings.length; i += 1) {
+      ring = rings[i] || {};
+      if (!ring.id) continue;
+      order.push(ring.id);
+      angles[ring.id] = round(Number(session.ringAngles && session.ringAngles[ring.id]) || 0, 4);
+    }
+    var discovered = session.ecosystem && array(session.ecosystem.discovered) ? session.ecosystem.discovered.slice() : [];
+    return JSON.stringify({seed: session.seed >>> 0, nightIndex: session.nightIndex || 0, status: session.status || 'playing', steps: session.steps || 0, ringOrder: order, ringAngles: angles, discovered: discovered, settledCount: session.ecosystem && session.ecosystem.settledCount || 0});
+  }
+
+  return {
+    validateNights: validateNights,
+    newSession: newSession,
+    rotateRing: rotateRing,
+    evaluateTide: evaluateTide,
+    settleEcosystem: settleEcosystem,
+    advanceNight: advanceNight,
+    stateSignature: stateSignature,
+    solutionAngles: solutionAngles,
+    applySolution: applySolution,
+    getConfig: getConfig,
+    getRings: function () { return ringList().slice(); },
+    getNights: function () { return nightList().slice(); },
+    getSpecies: function () { return speciesList().slice(); },
+    getSpeciesById: speciesById,
+    getNightByIndex: nightByIndex
+  };
+}());
+if (typeof window !== 'undefined') window.TidewheelRules = TidewheelRules;
+if (typeof module !== 'undefined' && module.exports) module.exports = TidewheelRules;
+
+
+/* ===== 07-draw.js ===== */
+/* Procedural Canvas drawing for the Tidewheel. */
+var TIDEWHEEL_DRAW = (function () {
+  'use strict';
+
+  function rect(ctx, x, y, width, height, fill, stroke, radius, lineWidth) {
+    var r = Math.min(radius || 0, width / 2, height / 2);
+    ctx.beginPath();
+    if (r > 0) {
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + width - r, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+      ctx.lineTo(x + width, y + height - r);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+      ctx.lineTo(x + r, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    } else {
+      ctx.rect(x, y, width, height);
+    }
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth || 1; ctx.stroke(); }
+  }
+
+  function line(ctx, x1, y1, x2, y2, color, width) {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width || 1;
+    ctx.stroke();
+  }
+
+  function circle(ctx, x, y, radius, fill, stroke, width) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width || 1; ctx.stroke(); }
+  }
+
+  function text(ctx, value, x, y, size, color, align, weight) {
+    ctx.font = (weight || '400') + ' ' + (size || 14) + 'px system-ui, sans-serif';
+    ctx.fillStyle = color || TIDEWHEEL_THEME.ink;
+    ctx.textAlign = align || 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(value), x, y);
+  }
+
+  function alpha(value) { return Math.max(0, Math.min(1, Number(value) || 0)); }
+
+  function rgba(hex, value) {
+    var raw = String(hex || '#ffffff').replace('#', '');
+    if (raw.length === 3) raw = raw[0] + raw[0] + raw[1] + raw[1] + raw[2] + raw[2];
+    var number = parseInt(raw, 16);
+    var red = (number >> 16) & 255;
+    var green = (number >> 8) & 255;
+    var blue = number & 255;
+    return 'rgba(' + red + ',' + green + ',' + blue + ',' + alpha(value) + ')';
+  }
+
+  function button(ctx, label, x, y, width, height, active, tone) {
+    var fill = active ? (tone || TIDEWHEEL_THEME.teal) : TIDEWHEEL_THEME.panel;
+    var stroke = active ? (tone || TIDEWHEEL_THEME.teal) : TIDEWHEEL_THEME.line;
+    var ink = active ? TIDEWHEEL_THEME.background : TIDEWHEEL_THEME.ink;
+    rect(ctx, x, y, width, height, fill, stroke, 12, 1);
+    text(ctx, label, x + width / 2, y + height / 2 + 1, 11, ink, 'center', '700');
+  }
+
+  function paper(ctx, width, height, time) {
+    var gradient = ctx.createLinearGradient(0, 0, 0, height);
+    gradient.addColorStop(0, TIDEWHEEL_THEME.background);
+    gradient.addColorStop(1, TIDEWHEEL_THEME.deep);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, width, height);
+    var i;
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    for (i = 0; i < 9; i += 1) {
+      var y = 84 + i * 68 + Math.sin(time * 0.22 + i * 1.4) * 2;
+      line(ctx, 18, y, width - 18, y + 4, TIDEWHEEL_THEME.line, 1);
+    }
+    ctx.restore();
+    circle(ctx, 50, 70, 2, TIDEWHEEL_THEME.gold, null, 0);
+    circle(ctx, 340, 154, 1.5, TIDEWHEEL_THEME.teal, null, 0);
+    circle(ctx, 76, 528, 1.5, TIDEWHEEL_THEME.coral, null, 0);
+  }
+
+  function ringColor(ring) { return ring.color || TIDEWHEEL_THEME.teal; }
+
+  function wheel(ctx, session, evaluation, time, progress) {
+    session = session || {ringAngles: {}, ecosystem: {discovered: []}};
+    evaluation = evaluation || {ready: false};
+    var viewport = TIDEWHEEL_CONFIG.viewport || {};
+    var centerX = Number(viewport.wheelCenterX) || 201;
+    var centerY = Number(viewport.wheelCenterY) || 274;
+    var radius = Number(viewport.wheelRadius) || 96;
+    var stroke = Number(viewport.wheelStrokePx) || 8;
+    var i;
+    ctx.save();
+    circle(ctx, centerX, centerY, radius + 24, rgba(TIDEWHEEL_THEME.teal, 0.07), null, 0);
+    circle(ctx, centerX, centerY, radius + 12, rgba(TIDEWHEEL_THEME.gold, 0.06), null, 0);
+    var ringList = TIDEWHEEL_CONFIG.rings || [];
+    var ringStep = ringList.length > 1 ? Math.max(1, Math.min(19, (radius - 12) / (ringList.length - 1))) : 0;
+    for (i = 0; i < ringList.length; i += 1) {
+      var ring = ringList[i];
+      var currentRadius = Math.max(8, radius - i * ringStep);
+      var low = Number(ring.minAngle);
+      var high = Number(ring.maxAngle);
+      var angle = Number(session.ringAngles && session.ringAngles[ring.id]);
+      if (!isFinite(angle)) angle = Number(ring.startAngle) || 0;
+      var start = -Math.PI / 2;
+      var arcStart = start + low * Math.PI / 180;
+      var arcEnd = start + high * Math.PI / 180;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, currentRadius, arcStart, arcEnd);
+      ctx.strokeStyle = ring.track || TIDEWHEEL_THEME.line;
+      ctx.lineWidth = stroke;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, currentRadius, start, start + angle * Math.PI / 180);
+      ctx.strokeStyle = ringColor(ring);
+      ctx.lineWidth = stroke;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      var markerAngle = start + angle * Math.PI / 180;
+      circle(ctx, centerX + Math.cos(markerAngle) * currentRadius, centerY + Math.sin(markerAngle) * currentRadius, 5, TIDEWHEEL_THEME.ink, ringColor(ring), 2);
+    }
+    var corePulse = 1 + Math.sin(time * 1.1) * 0.035;
+    circle(ctx, centerX, centerY, 22 * corePulse, rgba(TIDEWHEEL_THEME.gold, evaluation.ready ? 0.32 : 0.16), TIDEWHEEL_THEME.gold, 1);
+    circle(ctx, centerX, centerY, 8, TIDEWHEEL_THEME.gold, null, 0);
+    var discovered = session.ecosystem && session.ecosystem.discovered ? session.ecosystem.discovered : [];
+    var speciesList = TIDEWHEEL_CONFIG.species || [];
+    var visibleSpecies = [];
+    for (i = 0; i < discovered.length; i += 1) {
+      for (var known = 0; known < speciesList.length; known += 1) {
+        if (speciesList[known].id === discovered[i] && visibleSpecies.indexOf(discovered[i]) < 0) {
+          visibleSpecies.push(discovered[i]);
+          break;
+        }
+      }
+    }
+    for (i = 0; i < visibleSpecies.length && i < speciesList.length; i += 1) {
+      var animal = null;
+      for (var j = 0; j < speciesList.length; j += 1) if (speciesList[j].id === visibleSpecies[i]) animal = speciesList[j];
+      if (!animal) continue;
+      var angle2 = -Math.PI / 2 + (speciesList.length ? i * Math.PI * 2 / speciesList.length : 0) + time * 0.035;
+      species(ctx, animal, centerX + Math.cos(angle2) * (radius - 38), centerY + Math.sin(angle2) * (radius - 38), 0.65, 0.84);
+    }
+    ctx.restore();
+  }
+
+  function species(ctx, animal, x, y, scale, opacity) {
+    if (!animal) return;
+    var color = animal.accent || TIDEWHEEL_THEME.gold;
+    var shape = animal.shape;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale || 1, scale || 1);
+    ctx.globalAlpha = opacity === undefined ? 1 : opacity;
+    ctx.fillStyle = color;
+    ctx.strokeStyle = TIDEWHEEL_THEME.ink;
+    ctx.lineWidth = 1.5;
+    if (shape === 'seed') {
+      ctx.beginPath(); ctx.ellipse(0, 0, 11, 6, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      line(ctx, -5, 4, 7, -4, TIDEWHEEL_THEME.background, 1);
+    } else if (shape === 'krill') {
+      ctx.beginPath(); ctx.ellipse(0, 0, 11, 5, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      for (var k = 0; k < 3; k += 1) line(ctx, -6 + k * 5, -4, -6 + k * 5, 5, TIDEWHEEL_THEME.background, 1);
+    } else if (shape === 'mussel' || shape === 'shell') {
+      ctx.beginPath(); ctx.arc(0, 1, 10, Math.PI, 0); ctx.lineTo(10, 8); ctx.lineTo(-10, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      line(ctx, -6, 2, 6, 2, TIDEWHEEL_THEME.background, 1);
+      line(ctx, -4, 5, 4, 5, TIDEWHEEL_THEME.background, 1);
+    } else if (shape === 'crab') {
+      circle(ctx, 0, 0, 8, color, TIDEWHEEL_THEME.ink, 1.5);
+      line(ctx, -6, 4, -11, 9, TIDEWHEEL_THEME.ink, 1.5); line(ctx, 6, 4, 11, 9, TIDEWHEEL_THEME.ink, 1.5);
+      line(ctx, -4, -7, -8, -12, TIDEWHEEL_THEME.ink, 1.5); line(ctx, 4, -7, 8, -12, TIDEWHEEL_THEME.ink, 1.5);
+    } else if (shape === 'ray') {
+      ctx.beginPath(); ctx.moveTo(-17, 0); ctx.quadraticCurveTo(0, -12, 17, 0); ctx.quadraticCurveTo(0, 9, -17, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      line(ctx, -15, 0, 15, 0, TIDEWHEEL_THEME.background, 1);
+    } else if (shape === 'jelly') {
+      ctx.beginPath(); ctx.arc(0, -1, 10, Math.PI, 0); ctx.lineTo(10, 7); ctx.quadraticCurveTo(5, 11, 0, 7); ctx.quadraticCurveTo(-5, 11, -10, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+      for (var t = -6; t <= 6; t += 6) line(ctx, t, 7, t + 1, 15, color, 1.2);
+    } else {
+      ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      line(ctx, -4, -3, 4, 3, TIDEWHEEL_THEME.background, 1.2);
+      line(ctx, 4, -3, -4, 3, TIDEWHEEL_THEME.background, 1.2);
+    }
+    ctx.restore();
+  }
+
+  function targetBand(ctx, session, evaluation, index) {
+    var ringList = TIDEWHEEL_CONFIG.rings || [];
+    var ring = ringList[index];
+    if (!ring) return;
+    var viewport = TIDEWHEEL_CONFIG.viewport || {};
+    var track = evaluation.ringTracks && evaluation.ringTracks[index] ? evaluation.ringTracks[index] : {
+      x: 24,
+      y: Number(viewport.controlTop) + index * (Number(viewport.controlRowHeight) + Number(viewport.controlGap)),
+      w: 354,
+      h: Number(viewport.controlRowHeight) || 42
+    };
+    var value = evaluation.ringValues[ring.id] ? evaluation.ringValues[ring.id].value : 0.5;
+    var targetList = evaluation.targetSpecies || [];
+    var list = TIDEWHEEL_CONFIG.species || [];
+    var rangeInfo = evaluation.targetRanges && evaluation.targetRanges[ring.id];
+    rect(ctx, track.x, track.y, track.w, track.h, rgba(TIDEWHEEL_THEME.panelLight, 0.78), TIDEWHEEL_THEME.line, 11, 1);
+    text(ctx, window.TIDEWHEEL_I18N.tr(ring.id), track.x + 12, track.y + track.h / 2, 10, TIDEWHEEL_THEME.muted, 'left', '700');
+    text(ctx, Math.round(value * 100) + '%', track.x + track.w - 12, track.y + track.h / 2, 10, ring.color, 'right', '700');
+    if (rangeInfo && rangeInfo.satisfiable) {
+      var lowX = track.x + 70 + Number(rangeInfo.low) * (track.w - 84);
+      var highX = track.x + 70 + Number(rangeInfo.high) * (track.w - 84);
+      rect(ctx, lowX, track.y + track.h - 7, Math.max(3, highX - lowX), 3, rgba(ring.color, 0.36), null, 2, 0);
+    } else {
+      for (var i = 0; i < targetList.length; i += 1) {
+        for (var j = 0; j < list.length; j += 1) {
+          var animal = list[j];
+          if (animal.id !== targetList[i] || !animal.required || !animal.required[ring.id]) continue;
+          var range = animal.required[ring.id];
+          var targetLowX = track.x + 70 + Number(range[0]) * (track.w - 84);
+          var targetHighX = track.x + 70 + Number(range[1]) * (track.w - 84);
+          rect(ctx, targetLowX, track.y + track.h - 7, Math.max(2, targetHighX - targetLowX), 2, rgba(ring.color, 0.2 + i * 0.12), null, 1, 0);
+          break;
+        }
+      }
+    }
+  }
+
+  function particles(ctx, list) {
+    var i;
+    for (i = 0; i < list.length; i += 1) {
+      var particle = list[i];
+      circle(ctx, particle.x, particle.y, particle.size || 2, particle.color || TIDEWHEEL_THEME.gold, null, 0);
+    }
+  }
+
+  return {rect: rect, line: line, circle: circle, text: text, rgba: rgba, button: button, paper: paper, wheel: wheel, species: species, targetBand: targetBand, particles: particles};
+}());
+window.TIDEWHEEL_DRAW = TIDEWHEEL_DRAW;
+
+
+/* ===== 08-ui.js ===== */
+/* Immediate-mode hit regions and accessibility feedback for Tidewheel. */
+var TIDEWHEEL_UI = (function () {
+  'use strict';
+  var hits = [];
+
+  function clear() { hits.length = 0; }
+  function hit(id, x, y, width, height) { hits.push({id: id, x: x, y: y, w: width, h: height}); }
+  function pick(x, y) {
+    var i;
+    for (i = hits.length - 1; i >= 0; i -= 1) {
+      var region = hits[i];
+      if (x >= region.x && x <= region.x + region.w && y >= region.y && y <= region.y + region.h) return region;
+    }
+    return null;
+  }
+  function toast(value, time) { window.__TIDEWHEEL_TOAST__ = {text: value, time: time || 1.1}; }
+  return {hits: hits, clear: clear, hit: hit, pick: pick, toast: toast};
+}());
+window.TIDEWHEEL_UI = TIDEWHEEL_UI;
+
+
+/* ===== 09-app.js ===== */
+/* Tidewheel scene machine, ring input, ecology feedback, persistence, and test handle. */
+(function () {
+  'use strict';
+  var C = window.__TIDEWHEEL_CORE__;
+  var I = window.TIDEWHEEL_I18N;
+  var A = window.TIDEWHEEL_ASSETS;
+  var D = window.TIDEWHEEL_DRAW;
+  var U = window.TIDEWHEEL_UI;
+  var R = window.TidewheelRules;
+  var S = window.TIDEWHEEL_AUDIO;
+  var canvas;
+  var ctx;
+  var APP = {
+    scene: 'legal', ready: false, time: 0, last: 0, paused: false, modal: null,
+    agree: false, lang: 'en', muted: false, progress: null, version: "1.0.3", failure: false
+  };
+  var PLAY = {session: null, evaluation: null, drag: null, particles: []};
+  var RESULT = {data: null};
+
+  function tr(key) { return I.tr(key); }
+  function localized(value) {
+    if (!value) return '';
+    if (typeof value === 'string') return value;
+    return value[I.getLang()] || value[FALLBACK_LANG] || value.en || '';
+  }
+  function dimensions() { return C.designDimensions(); }
+  function runtimeConfig() { return (typeof window !== 'undefined' && window.gameConfig) || C.config || {}; }
+  function configValue(path, fallback) {
+    var config = runtimeConfig();
+    var value;
+    var parts = String(path || '').split('.');
+    var i;
+    if (config && typeof config.get === 'function') {
+      try { value = config.get(path, undefined); } catch (_) { value = undefined; }
+    }
+    if (value === undefined) {
+      value = config;
+      for (i = 0; i < parts.length; i += 1) {
+        if (value === null || value === undefined) return fallback;
+        value = value[parts[i]];
+      }
+    }
+    return value === undefined ? fallback : value;
+  }
+  function configuredList(name) {
+    var value = configValue(name, undefined);
+    return Object.prototype.toString.call(value) === '[object Array]' ? value : [];
+  }
+  function configNight(index) { return configuredList('nights')[index] || null; }
+  function currentNight() { return configNight(PLAY.session ? PLAY.session.nightIndex : 0); }
+  function speciesById(id) { return R.getSpeciesById(id); }
+  function nightCount() { return configuredList('nights').length; }
+  function ringCount() { return configuredList('rings').length; }
+  function speciesCount() { return configuredList('species').length; }
+  function hit(id, x, y, width, height) {
+    var rect = C.safeRect(x, y, width, height);
+    U.hit(id, rect.x, rect.y, rect.w, rect.h);
+  }
+  function titleOf(night) { return night ? localized(night.title) : tr('night'); }
+  function progress() {
+    if (!APP.progress) {
+      APP.progress = C.storageJson('progress', {currentNight: 0, completedNights: [], discovered: [], lastSpecies: null, visits: 0});
+    }
+    if (!APP.progress.completedNights) APP.progress.completedNights = [];
+    if (!APP.progress.discovered) APP.progress.discovered = [];
+    if (typeof APP.progress.currentNight !== 'number') APP.progress.currentNight = 0;
+    if (typeof APP.progress.visits !== 'number') APP.progress.visits = 0;
+    return APP.progress;
+  }
+  function saveProgress() { C.storagePutJson('progress', progress()); }
+  function saveSession() { if (PLAY.session) C.storagePutJson('session', PLAY.session); }
+  function setLive(value) {
+    var live = document.getElementById('live');
+    if (live) live.textContent = String(value || '');
+  }
+  function sessionWithProgress(session) {
+    var p = progress();
+    var found = {};
+    var i;
+    for (i = 0; i < p.discovered.length; i += 1) if (speciesById(p.discovered[i])) found[p.discovered[i]] = true;
+    for (i = 0; i < session.ecosystem.discovered.length; i += 1) if (speciesById(session.ecosystem.discovered[i])) found[session.ecosystem.discovered[i]] = true;
+    session.ecosystem.discovered = [];
+    for (var id in found) if (Object.prototype.hasOwnProperty.call(found, id) && speciesById(id)) session.ecosystem.discovered.push(id);
+    session.discovered = session.ecosystem.discovered;
+    return session;
+  }
+  function storedSession(index) {
+    var value = C.storageJson('session', null);
+    if (!value || value.nightIndex !== index || !value.ringAngles || !value.ecosystem) return null;
+    if (!value.ecosystem.discovered) value.ecosystem.discovered = [];
+    if (!value.ecosystem.settledCount) value.ecosystem.settledCount = 0;
+    value.discovered = value.ecosystem.discovered;
+    return sessionWithProgress(value);
+  }
+  function addParticles(x, y, color, count) {
+    var cap = Number(configValue('anim.particleCap', 90)) || 90;
+    var random = C.seeded(C.hashText(x + ':' + y + ':' + APP.time + ':' + PLAY.particles.length));
+    var i;
+    for (i = 0; i < count && PLAY.particles.length < cap; i += 1) {
+      PLAY.particles.push({x: x, y: y, vx: (random() - 0.5) * 18, vy: (random() - 0.5) * 18, life: 0.45 + random() * 0.45, size: 1 + random() * 2, color: color || TIDEWHEEL_THEME.gold});
+    }
+  }
+  function clearTransient() {
+    PLAY.drag = null;
+    PLAY.particles = [];
+  }
+  function configPathMatches(path, root) { return path === root || path.indexOf(root + '.') === 0; }
+  function reconcileSession() {
+    if (!PLAY.session) return;
+    var session = PLAY.session;
+    var nights = configuredList('nights');
+    var rings = configuredList('rings');
+    var fresh;
+    var oldAngles = session.ringAngles || {};
+    var angles = {};
+    var i;
+    var ring;
+    var value;
+    var low;
+    var high;
+    var detent;
+    if (nights.length) session.nightIndex = Math.max(0, Math.min(nights.length - 1, Number(session.nightIndex) || 0));
+    else session.nightIndex = 0;
+    try { fresh = R.newSession(session.seed); } catch (_) { fresh = {ringAngles: {}}; }
+    for (i = 0; i < rings.length; i += 1) {
+      ring = rings[i] || {};
+      if (!ring.id) continue;
+      value = Number(oldAngles[ring.id]);
+      if (!isFinite(value)) value = Number(fresh.ringAngles && fresh.ringAngles[ring.id]);
+      low = Number(ring.minAngle);
+      high = Number(ring.maxAngle);
+      detent = Math.abs(Number(ring.detentDegrees));
+      if (isFinite(value) && isFinite(low) && isFinite(high) && high > low && detent > 0) {
+        value = C.clamp(value, low, high);
+        value = C.clamp(Math.round(value / detent) * detent, low, high);
+        value = C.round(value, 4);
+      } else if (!isFinite(value)) value = 0;
+      angles[ring.id] = value;
+    }
+    session.ringAngles = angles;
+    if (!session.ecosystem || typeof session.ecosystem !== 'object') session.ecosystem = {discovered: [], settledCount: 0, lastSettleSignature: ''};
+    if (!Array.isArray(session.ecosystem.discovered)) session.ecosystem.discovered = [];
+    sessionWithProgress(session);
+    if (PLAY.drag && !rings[PLAY.drag.index]) PLAY.drag = null;
+    PLAY.evaluation = R.evaluateTide(session);
+    saveSession();
+  }
+  function onConfigChange(path) {
+    var name = String(path || '');
+    if (configPathMatches(name, 'viewport') || configPathMatches(name, 'board')) C.resize();
+    if (configPathMatches(name, 'rings') || configPathMatches(name, 'nights') || configPathMatches(name, 'species') || configPathMatches(name, 'board')) reconcileSession();
+    if (APP.ready && canvas && ctx) draw();
+  }
+  function evaluate() {
+    if (!PLAY.session) return null;
+    PLAY.evaluation = R.evaluateTide(PLAY.session);
+    if (PLAY.evaluation.ready) {
+      U.toast(tr('readyToSettle'), 0.9);
+      setLive(tr('readyToSettle'));
+    }
+    return PLAY.evaluation;
+  }
+  function startNight(index, resume) {
+    var p = progress();
+    var nights = configuredList('nights');
+    if (!nights.length) {
+      APP.scene = 'home';
+      APP.modal = null;
+      U.toast(tr('keepExploring'), 0.9);
+      return false;
+    }
+    var requested = Number(index);
+    if (!isFinite(requested)) requested = 0;
+    var bounded = Math.max(0, Math.min(nights.length - 1, Math.round(requested)));
+    var session = resume ? storedSession(bounded) : null;
+    if (!session) session = R.newSession(C.hashText('tidewheel-night-' + bounded));
+    session.nightIndex = bounded;
+    sessionWithProgress(session);
+    PLAY.session = session;
+    PLAY.evaluation = R.evaluateTide(session);
+    RESULT.data = null;
+    APP.scene = 'play';
+    APP.paused = false;
+    APP.modal = null;
+    APP.last = 0;
+    p.currentNight = bounded;
+    saveProgress();
+    saveSession();
+    clearTransient();
+    U.toast(localized((configNight(bounded) || {}).intro) || tr('dragRing'), 1.25);
+    setLive(tr('night') + ' ' + (bounded + 1));
+    return true;
+  }
+  function rotate(index, delta) {
+    if (!PLAY.session || APP.scene !== 'play' || APP.paused) return {ok: false};
+    var ring = configuredList('rings')[index];
+    if (!ring) return {ok: false};
+    var result = R.rotateRing(PLAY.session, index, delta);
+    if (result.changed) {
+      var viewport = {
+        wheelCenterX: configValue('viewport.wheelCenterX', 201),
+        wheelCenterY: configValue('viewport.wheelCenterY', 274),
+        wheelRadius: configValue('viewport.wheelRadius', 96)
+      };
+      var centerX = Number(viewport.wheelCenterX) || 201;
+      var centerY = Number(viewport.wheelCenterY) || 274;
+      var ringList = configuredList('rings');
+      var baseRadius = Number(viewport.wheelRadius) || 96;
+      var ringStep = ringList.length > 1 ? Math.max(1, Math.min(19, (baseRadius - 12) / (ringList.length - 1))) : 0;
+      var radius = Math.max(8, baseRadius - index * ringStep);
+      addParticles(centerX, centerY - radius, ring.color || TIDEWHEEL_THEME.teal, 4);
+      S.rotate();
+      U.toast(result.clamped ? tr('ringClamped') : tr('ringMoved'), 0.72);
+      setLive(tr(ring.id) + ' ' + Math.round(PLAY.evaluation && PLAY.evaluation.ringValues[ring.id] ? PLAY.evaluation.ringValues[ring.id].percent : 0) + '%');
+    }
+    evaluate();
+    saveSession();
+    return result;
+  }
+  function syncDiscovered(fresh) {
+    var p = progress();
+    var i;
+    for (i = 0; i < fresh.length; i += 1) if (p.discovered.indexOf(fresh[i]) < 0) p.discovered.push(fresh[i]);
+    if (fresh.length) p.lastSpecies = fresh[fresh.length - 1];
+    return p;
+  }
+  function settleCurrent() {
+    if (!PLAY.session || APP.scene !== 'play' || APP.paused) return false;
+    var night = currentNight();
+    var result = R.settleEcosystem(PLAY.session);
+    var p = syncDiscovered(result.newDiscoveries);
+    if (result.ready) {
+      if (night && p.completedNights.indexOf(night.id) < 0) p.completedNights.push(night.id);
+      p.currentNight = PLAY.session.nightIndex;
+      saveProgress();
+      saveSession();
+      RESULT.data = {
+        nightId: night ? night.id : '',
+        nightIndex: PLAY.session.nightIndex,
+        title: night ? night.title : {en: 'Tidewheel', zh: '潮汐轮'},
+        newDiscoveries: result.newDiscoveries.slice(),
+        discovered: p.discovered.slice(),
+        complete: true,
+        failure: false,
+        final: !!(night && night.final)
+      };
+      APP.scene = 'result';
+      APP.modal = null;
+      S.settle();
+      U.toast(result.newDiscoveries.length ? tr('speciesFound') : tr('settled'), 1.1);
+      setLive(tr('complete'));
+      return true;
+    }
+    saveProgress();
+    saveSession();
+    U.toast(tr('keepExploring'), 0.9);
+    return false;
+  }
+  function advanceCurrent() {
+    if (!PLAY.session || APP.scene !== 'result') return false;
+    var night = currentNight();
+    if (night && night.final) {
+      progress().currentNight = PLAY.session.nightIndex;
+      saveProgress();
+      saveSession();
+      APP.scene = 'home';
+      APP.modal = null;
+      RESULT.data = null;
+      setLive(tr('finalTitle'));
+      return true;
+    }
+    var previousNight = PLAY.session.nightIndex;
+    var next = R.advanceNight(PLAY.session);
+    if (next === previousNight) return false;
+    progress().currentNight = next;
+    saveProgress();
+    startNight(next, false);
+    S.night();
+    U.toast(tr('night') + ' ' + (next + 1) + ' · ' + tr('keepExploring'), 1.1);
+    return true;
+  }
+  function restartCurrent() {
+    if (!PLAY.session) return false;
+    var index = PLAY.session.nightIndex;
+    var fresh = R.newSession(C.hashText('tidewheel-night-' + index));
+    fresh.nightIndex = index;
+    PLAY.session = fresh;
+    sessionWithProgress(PLAY.session);
+    PLAY.evaluation = R.evaluateTide(PLAY.session);
+    RESULT.data = null;
+    APP.scene = 'play';
+    APP.paused = false;
+    APP.modal = null;
+    clearTransient();
+    saveSession();
+    U.toast(tr('restartNight'), 0.9);
+    return true;
+  }
+  function goHome() {
+    saveSession();
+    APP.scene = 'home';
+    APP.modal = null;
+    APP.paused = false;
+    RESULT.data = null;
+    setLive(tr('home'));
+  }
+  function toggleLang() {
+    APP.lang = APP.lang === 'en' ? 'zh' : 'en';
+    I.setLang(APP.lang);
+    C.storageSet('lang', APP.lang);
+    setLive(tr('title'));
+  }
+  function toggleMute() {
+    APP.muted = !APP.muted;
+    S.setMuted(APP.muted);
+    C.storageSet('mute', APP.muted ? '1' : '0');
+  }
+  function forceReady() {
+    if (!PLAY.session) startNight(0, false);
+    var ready = R.applySolution(PLAY.session);
+    evaluate();
+    saveSession();
+    return ready;
+  }
+  function ringTrack(index) {
+    var controls = C.controlLayout();
+    return controls.tracks[index] || {x: 24, y: 382, w: 354, h: 36};
+  }
+  function drawLegal() {
+    var size = dimensions();
+    U.clear();
+    D.paper(ctx, size.width, size.height, APP.time);
+    D.text(ctx, tr('legalTitle'), 201, 82, 23, TIDEWHEEL_THEME.ink, 'center', '700');
+    D.text(ctx, tr('title'), 201, 114, 15, TIDEWHEEL_THEME.gold, 'center', '700');
+    D.rect(ctx, 30, 164, 342, 206, TIDEWHEEL_THEME.panel, TIDEWHEEL_THEME.line, 18, 1);
+    D.text(ctx, tr('legalBody'), 52, 204, 13, TIDEWHEEL_THEME.ink, 'left', '400');
+    D.text(ctx, tr('procedural'), 52, 264, 11, TIDEWHEEL_THEME.teal, 'left', '700');
+    D.text(ctx, tr('noNetwork'), 52, 288, 11, TIDEWHEEL_THEME.coral, 'left', '700');
+    D.text(ctx, tr('legalNote'), 52, 330, 11, TIDEWHEEL_THEME.muted, 'left', '400');
+    D.button(ctx, tr('agree'), 121, 420, 160, 44, true, TIDEWHEEL_THEME.coral);
+    hit('agree', 121, 420, 160, 44);
+  }
+  function drawHome() {
+    var size = dimensions();
+    var p = progress();
+    var nights = configuredList('nights');
+    var animals = configuredList('species');
+    var nightTotal = nights.length;
+    var speciesTotal = animals.length;
+    var completedCount = 0;
+    var discoveredCount = 0;
+    var i;
+    for (i = 0; i < p.completedNights.length; i += 1) if (nights.some(function (night) { return night && night.id === p.completedNights[i]; })) completedCount += 1;
+    for (i = 0; i < animals.length; i += 1) if (p.discovered.indexOf(animals[i].id) >= 0) discoveredCount += 1;
+    U.clear();
+    D.paper(ctx, size.width, size.height, APP.time);
+    D.text(ctx, tr('title'), 201, 72, 30, TIDEWHEEL_THEME.ink, 'center', '700');
+    D.text(ctx, tr('subtitle'), 201, 105, 11, TIDEWHEEL_THEME.teal, 'center', '700');
+    D.wheel(ctx, {ringAngles: {}, ecosystem: {discovered: p.discovered}}, {ready: false, ringValues: {}}, APP.time, p);
+    D.text(ctx, tr('nightProgress') + '  ' + Math.min(nightTotal, completedCount) + '/' + nightTotal, 26, 150, 10, TIDEWHEEL_THEME.muted, 'left', '700');
+    D.text(ctx, tr('discovered') + '  ' + Math.min(speciesTotal, discoveredCount) + '/' + speciesTotal, 376, 150, 10, TIDEWHEEL_THEME.gold, 'right', '700');
+    D.text(ctx, tr('currentEcology'), 201, 178, 10, TIDEWHEEL_THEME.muted, 'center', '400');
+    var complete = nightTotal > 0 && p.currentNight >= nightTotal - 1 && completedCount >= nightTotal;
+    var primary = complete ? tr('returnHome') : (p.currentNight > 0 ? tr('continue') : tr('beginNight'));
+    D.button(ctx, primary, 42, 300, 318, 48, true, TIDEWHEEL_THEME.coral);
+    hit('continue', 42, 300, 318, 48);
+    hit('beginNight', 42, 300, 318, 48);
+    hit('startNight', 42, 300, 318, 48);
+    D.button(ctx, tr('startNight'), 42, 358, 318, 40, false, TIDEWHEEL_THEME.teal);
+    hit('startFresh', 42, 358, 318, 40);
+    D.button(ctx, tr('collection'), 42, 408, 150, 40, false, TIDEWHEEL_THEME.gold);
+    hit('collection', 42, 408, 150, 40);
+    D.button(ctx, tr('howTo'), 210, 408, 150, 40, false, TIDEWHEEL_THEME.gold);
+    hit('howTo', 210, 408, 150, 40);
+    D.button(ctx, tr('language'), 42, 458, 110, 38, false, TIDEWHEEL_THEME.panelLight);
+    hit('lang', 42, 458, 110, 38);
+    D.button(ctx, APP.muted ? tr('muted') : tr('mute'), 164, 458, 110, 38, false, TIDEWHEEL_THEME.panelLight);
+    hit('mute', 164, 458, 110, 38);
+    D.text(ctx, tr('noFail'), 201, 530, 10, TIDEWHEEL_THEME.muted, 'center', '400');
+    if (APP.modal === 'collection') drawCollection();
+    if (APP.modal === 'help') drawHelp();
+  }
+  function drawCollection() {
+    D.rect(ctx, 24, 138, 354, 350, TIDEWHEEL_THEME.deep, TIDEWHEEL_THEME.line, 18, 1);
+    D.text(ctx, tr('collectionTitle'), 201, 170, 20, TIDEWHEEL_THEME.gold, 'center', '700');
+    D.text(ctx, tr('collectionNote'), 201, 196, 10, TIDEWHEEL_THEME.muted, 'center', '400');
+    var animals = configuredList('species');
+    var p = progress();
+    var i;
+    if (!animals.length) D.text(ctx, tr('collectionEmpty'), 201, 278, 11, TIDEWHEEL_THEME.muted, 'center', '400');
+    var columns = animals.length ? Math.min(4, animals.length) : 0;
+    var rows = columns ? Math.ceil(animals.length / columns) : 0;
+    var gridTop = 232;
+    var gridBottom = 424;
+    var cellWidth = columns ? 320 / columns : 0;
+    var cellHeight = rows ? (gridBottom - gridTop) / rows : 0;
+    var cardSize = rows ? Math.min(56, Math.max(18, cellHeight - 16)) : 0;
+    for (i = 0; i < animals.length; i += 1) {
+      var x = 41 + (i % columns + 0.5) * cellWidth;
+      var y = gridTop + (Math.floor(i / columns) + 0.5) * cellHeight;
+      var found = p.discovered.indexOf(animals[i].id) >= 0;
+      D.rect(ctx, x - cardSize / 2, y - cardSize / 2, cardSize, cardSize, TIDEWHEEL_THEME.panel, TIDEWHEEL_THEME.line, Math.min(12, cardSize / 4), 1);
+      D.species(ctx, animals[i], x, y, cardSize / 70, found ? 1 : 0.3);
+      D.text(ctx, found ? localized(animals[i].name) : '— —', x, y + cardSize / 2 + Math.min(12, cellHeight / 4), Math.min(8, cellHeight / 5), found ? TIDEWHEEL_THEME.ink : TIDEWHEEL_THEME.muted, 'center', '700');
+    }
+    D.button(ctx, tr('close'), 126, 452, 150, 40, true, TIDEWHEEL_THEME.coral);
+    hit('closeCollection', 126, 452, 150, 40);
+  }
+  function drawHelp() {
+    D.rect(ctx, 24, 138, 354, 350, TIDEWHEEL_THEME.deep, TIDEWHEEL_THEME.line, 18, 1);
+    D.text(ctx, tr('helpTitle'), 201, 172, 20, TIDEWHEEL_THEME.gold, 'center', '700');
+    D.text(ctx, tr('helpDrag'), 48, 220, 12, TIDEWHEEL_THEME.ink, 'left', '400');
+    D.text(ctx, tr('helpTap'), 48, 252, 12, TIDEWHEEL_THEME.ink, 'left', '400');
+    D.text(ctx, tr('helpObserve'), 48, 284, 12, TIDEWHEEL_THEME.ink, 'left', '400');
+    D.text(ctx, tr('helpSettle'), 48, 316, 12, TIDEWHEEL_THEME.ink, 'left', '400');
+    D.text(ctx, tr('helpReturn'), 48, 360, 12, TIDEWHEEL_THEME.mint, 'left', '400');
+    D.button(ctx, tr('close'), 126, 452, 150, 40, true, TIDEWHEEL_THEME.coral);
+    hit('closeHelp', 126, 452, 150, 40);
+  }
+  function drawPlay() {
+    var size = dimensions();
+    var night = currentNight();
+    var evaluation = PLAY.evaluation || R.evaluateTide(PLAY.session);
+    var controls = C.controlLayout();
+    var i;
+    var matched = evaluation.matchingTargets || evaluation.matchingSpecies || [];
+    var targets = evaluation.targetSpecies || [];
+    evaluation.ringTracks = controls.tracks;
+    U.clear();
+    D.paper(ctx, size.width, size.height, APP.time);
+    D.button(ctx, '‹', 24, 74, 36, 32, false, TIDEWHEEL_THEME.panelLight);
+    hit('back', 24, 74, 36, 32);
+    D.text(ctx, tr('night') + ' ' + (PLAY.session.nightIndex + 1) + ' / ' + nightCount(), 72, 88, 10, TIDEWHEEL_THEME.muted, 'left', '700');
+    D.text(ctx, titleOf(night), 378, 88, 11, TIDEWHEEL_THEME.gold, 'right', '700');
+    D.text(ctx, night ? localized(night.subtitle) : '', 24, 116, 10, TIDEWHEEL_THEME.muted, 'left', '400');
+    D.text(ctx, tr('harmony') + ' ' + evaluation.harmony + '%', 24, 142, 10, evaluation.ready ? TIDEWHEEL_THEME.mint : TIDEWHEEL_THEME.teal, 'left', '700');
+    D.text(ctx, tr('matching') + ' ' + matched.length + ' / ' + targets.length, 378, 142, 10, TIDEWHEEL_THEME.gold, 'right', '700');
+    D.wheel(ctx, PLAY.session, evaluation, APP.time, progress());
+    for (i = 0; i < controls.tracks.length; i += 1) {
+      var track = controls.tracks[i];
+      var arrowWidth = Math.max(1, Math.min(32, track.w / 3));
+      var rightWidth = Math.max(1, Math.min(56, track.w / 3));
+      var middleX = track.x + arrowWidth;
+      var middleWidth = Math.max(1, track.w - arrowWidth - rightWidth);
+      var rightX = track.x + track.w - rightWidth;
+      D.targetBand(ctx, PLAY.session, evaluation, i);
+      D.button(ctx, '‹', track.x, track.y, arrowWidth, track.h, PLAY.drag && PLAY.drag.index === i, TIDEWHEEL_THEME.panelLight);
+      D.button(ctx, '›', rightX, track.y, rightWidth, track.h, PLAY.drag && PLAY.drag.index === i, TIDEWHEEL_THEME.panelLight);
+      hit('ring-left:' + i, track.x, track.y, arrowWidth, track.h);
+      hit('ring:' + i, middleX, track.y, middleWidth, track.h);
+      hit('ring-right:' + i, rightX, track.y, rightWidth, track.h);
+    }
+    var settle = controls.settle;
+    D.text(ctx, evaluation.ready ? tr('readyToSettle') : tr('dragRing'), 201, Math.max(controls.top + 8, settle.y - 10), 9, evaluation.ready ? TIDEWHEEL_THEME.mint : TIDEWHEEL_THEME.muted, 'center', '400');
+    D.button(ctx, tr('settle'), settle.x, settle.y, settle.w, settle.h, evaluation.ready, evaluation.ready ? TIDEWHEEL_THEME.mint : TIDEWHEEL_THEME.panelLight);
+    if (evaluation.ready) hit('settle', settle.x, settle.y, settle.w, settle.h);
+  }
+  function drawResult() {
+    var size = dimensions();
+    var data = RESULT.data || {};
+    var night = configNight(data.nightIndex || 0);
+    U.clear();
+    D.paper(ctx, size.width, size.height, APP.time);
+    D.text(ctx, data.final ? tr('finalTitle') : tr('complete'), 201, 76, 24, TIDEWHEEL_THEME.mint, 'center', '700');
+    D.text(ctx, titleOf(night), 201, 110, 14, TIDEWHEEL_THEME.gold, 'center', '700');
+    D.wheel(ctx, PLAY.session, PLAY.evaluation || R.evaluateTide(PLAY.session), APP.time, progress());
+    var fresh = data.newDiscoveries || [];
+    var i;
+    if (fresh.length) {
+      var animal = speciesById(fresh[fresh.length - 1]);
+      D.text(ctx, localized(animal ? animal.name : ''), 201, 390, 12, TIDEWHEEL_THEME.ink, 'center', '700');
+      D.text(ctx, tr('speciesFound'), 201, 410, 10, TIDEWHEEL_THEME.muted, 'center', '400');
+    } else {
+      D.text(ctx, tr('settled'), 201, 392, 12, TIDEWHEEL_THEME.ink, 'center', '700');
+    }
+    D.button(ctx, data.final ? tr('returnHome') : tr('nextNight'), 42, 430, 318, 44, true, TIDEWHEEL_THEME.coral);
+    hit('next', 42, 430, 318, 44);
+    D.button(ctx, tr('restartNight'), 42, 482, 318, 38, false, TIDEWHEEL_THEME.teal);
+    hit('restartNight', 42, 482, 318, 38);
+    D.button(ctx, tr('home'), 42, 528, 318, 36, false, TIDEWHEEL_THEME.panelLight);
+    hit('resultHome', 42, 528, 318, 36);
+  }
+  function drawPaused() {
+    D.rect(ctx, 78, 264, 246, 82, TIDEWHEEL_THEME.deep, TIDEWHEEL_THEME.gold, 15, 1);
+    D.text(ctx, tr('autoPause'), 201, 290, 11, TIDEWHEEL_THEME.gold, 'center', '700');
+    D.button(ctx, tr('resume'), 142, 309, 118, 28, true, TIDEWHEEL_THEME.coral);
+    hit('resume', 142, 309, 118, 28);
+  }
+  function draw() {
+    if (APP.scene === 'legal') drawLegal();
+    else if (APP.scene === 'home') drawHome();
+    else if (APP.scene === 'play') drawPlay();
+    else drawResult();
+    if (APP.paused && APP.scene === 'play') drawPaused();
+    if (window.__TIDEWHEEL_TOAST__ && window.__TIDEWHEEL_TOAST__.time > 0) D.text(ctx, window.__TIDEWHEEL_TOAST__.text, 201, 68, 10, TIDEWHEEL_THEME.ink, 'center', '700');
+    D.particles(ctx, PLAY.particles);
+  }
+  function update(dt) {
+    if (window.__TIDEWHEEL_TOAST__) {
+      window.__TIDEWHEEL_TOAST__.time -= dt;
+      if (window.__TIDEWHEEL_TOAST__.time <= 0) window.__TIDEWHEEL_TOAST__ = null;
+    }
+    if (APP.paused) return;
+    var i;
+    for (i = PLAY.particles.length - 1; i >= 0; i -= 1) {
+      var particle = PLAY.particles[i];
+      particle.x += particle.vx * dt;
+      particle.y += particle.vy * dt;
+      particle.life -= dt;
+      if (particle.life <= 0) PLAY.particles.splice(i, 1);
+    }
+  }
+  function tapDetentSteps() {
+    var value = Number(configValue('input.tapDetentSteps', 1));
+    if (!isFinite(value)) return 1;
+    value = Math.trunc(value);
+    return value > 0 ? value : 1;
+  }
+  function handleDown(clientX, clientY) {
+    var point = C.pointFromClient(clientX, clientY);
+    var region = U.pick(point.x, point.y);
+    if (region) {
+      if (region.id === 'agree') {
+        APP.agree = true;
+        C.storageSet('agreed', '1');
+        APP.scene = 'home';
+        S.rotate();
+        return;
+      }
+      if (region.id === 'closeHelp' || region.id === 'closeCollection') { APP.modal = null; return; }
+      if (APP.modal) return;
+      if (region.id === 'collection') { APP.modal = 'collection'; return; }
+      if (region.id === 'howTo') { APP.modal = 'help'; return; }
+      if (region.id === 'lang') { toggleLang(); return; }
+      if (region.id === 'mute') { toggleMute(); return; }
+      if (region.id === 'continue' || region.id === 'beginNight' || region.id === 'startNight') { startNight(progress().currentNight, true); return; }
+      if (region.id === 'startFresh') { startNight(0, false); return; }
+      if (region.id === 'back' || region.id === 'resultHome') { goHome(); return; }
+      if (region.id === 'next') { advanceCurrent(); return; }
+      if (region.id === 'restartNight') { restartCurrent(); return; }
+      if (region.id === 'settle') { settleCurrent(); return; }
+      if (region.id === 'resume') { APP.paused = false; S.resume(); return; }
+      if (region.id.indexOf('ring-left:') === 0) { rotate(Number(region.id.slice(10)), -tapDetentSteps()); return; }
+      if (region.id.indexOf('ring-right:') === 0) { rotate(Number(region.id.slice(11)), tapDetentSteps()); return; }
+      if (region.id.indexOf('ring:') === 0) {
+        if (!APP.paused) PLAY.drag = {index: Number(region.id.slice(5)), lastX: clientX, accumulated: 0, moved: false};
+        return;
+      }
+    }
+  }
+  function handleMove(clientX, clientY) {
+    if (!PLAY.drag || APP.paused || APP.scene !== 'play') return;
+    var drag = PLAY.drag;
+    var dx = clientX - drag.lastX;
+    if (Math.abs(dx) > (Number(configValue('input.dragThresholdPx', 5)) || 5)) drag.moved = true;
+    drag.lastX = clientX;
+    drag.accumulated += dx;
+    var step = Number(configValue('input.dragStepPx', 14)) || 14;
+    var steps = Math.trunc(drag.accumulated / step);
+    if (steps) {
+      drag.accumulated -= steps * step;
+      rotate(drag.index, steps);
+    }
+  }
+  function handleUp() {
+    if (PLAY.drag && !PLAY.drag.moved && !APP.paused) rotate(PLAY.drag.index, tapDetentSteps());
+    PLAY.drag = null;
+  }
+  function onHidden() {
+    APP.paused = true;
+    PLAY.drag = null;
+    S.suspend();
+    setLive(tr('autoPause'));
+  }
+  function onVisible() {
+    APP.paused = false;
+    APP.last = 0;
+    S.resume();
+    if (APP.scene === 'play') U.toast(tr('dragRing'), 0.8);
+  }
+  function frame(timestamp) {
+    requestAnimationFrame(frame);
+    if (!APP.last) APP.last = timestamp;
+    var dt = Math.min(0.05, Math.max(0, (timestamp - APP.last) / 1000));
+    APP.last = timestamp;
+    if (!APP.paused) APP.time += dt;
+    if (!APP.ready) return;
+    update(dt);
+    draw();
+  }
+  function boot() {
+    canvas = document.getElementById('stage');
+    C.layout.canvas = canvas;
+    C.layout.ctx = canvas.getContext('2d');
+    ctx = C.layout.ctx;
+    C.resize();
+    APP.lang = C.readLocale();
+    I.setLang(APP.lang);
+    APP.muted = C.readBool('mute', false);
+    S.setMuted(APP.muted);
+    APP.agree = C.readBool('agreed', false);
+    APP.scene = APP.agree ? 'home' : 'legal';
+    progress();
+    A.request();
+    window.addEventListener('resize', C.resize, false);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) onHidden(); else onVisible(); }, false);
+    window.addEventListener('blur', onHidden, false);
+    canvas.addEventListener('pointerdown', function (event) { event.preventDefault(); handleDown(event.clientX, event.clientY); }, false);
+    canvas.addEventListener('pointermove', function (event) { event.preventDefault(); handleMove(event.clientX, event.clientY); }, false);
+    canvas.addEventListener('pointerup', function (event) { event.preventDefault(); handleUp(); }, false);
+    canvas.addEventListener('pointercancel', function (event) { event.preventDefault(); handleUp(); }, false);
+    var api = {
+      validateNights: function () { return R.validateNights(); },
+      newSession: function (seed) { return R.newSession(seed); },
+      rotateRing: function (session, ringIndex, delta) { return R.rotateRing(session, ringIndex, delta); },
+      evaluateTide: function (session) { return R.evaluateTide(session || PLAY.session); },
+      settleEcosystem: function (session) {
+        if (!session || session === PLAY.session) return settleCurrent();
+        return R.settleEcosystem(session);
+      },
+      advanceNight: function (session) {
+        if (!session || session === PLAY.session) return advanceCurrent();
+        return R.advanceNight(session);
+      },
+      stateSignature: function (session) { return R.stateSignature(session || PLAY.session); },
+      solutionAngles: function (index) { return R.solutionAngles(index === undefined ? (PLAY.session ? PLAY.session.nightIndex : 0) : index); },
+      forceReady: forceReady,
+      startNight: startNight,
+      restart: restartCurrent,
+      settle: settleCurrent,
+      goHome: goHome,
+      toggleLang: toggleLang,
+      toggleMute: toggleMute,
+      onHidden: onHidden,
+      onVisible: onVisible,
+      getState: function () {
+        return {
+          ready: APP.ready, scene: APP.scene, paused: APP.paused, lang: APP.lang, muted: APP.muted,
+          nightIndex: PLAY.session ? PLAY.session.nightIndex : 0, ringAngles: PLAY.session ? PLAY.session.ringAngles : {},
+          evaluation: PLAY.evaluation, result: RESULT.data, progress: progress(), failure: false
+        };
+      }
+    };
+    window.__TIDEWHEEL__ = {
+      APP: APP, PLAY: PLAY, RESULT: RESULT, api: api, hits: U.hits, layout: C.layout, config: window.gameConfig,
+      assets: A.state, storage: {get: C.storageGet, set: C.storageSet}, onHidden: onHidden, onVisible: onVisible
+    };
+    if (C.config && typeof C.config.subscribe === 'function') C.config.subscribe(onConfigChange);
+    APP.ready = true;
+    setLive(tr(APP.agree ? 'title' : 'legalTitle'));
+    requestAnimationFrame(frame);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, false);
+  else boot();
+}());
+
+})();</script>
+</body>
+</html>

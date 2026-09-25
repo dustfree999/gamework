@@ -1,0 +1,36 @@
+{
+  "_comment":"Looploom operational parameters. Twelve motifs and eight trait commissions are defaults; board, tray, viewport, audio, and persistence remain runtime-configurable.",
+  "meta":{"gameId":"looploom","version":"1.0.2","title":{"zh":"环织机","en":"Looploom"},"subtitle":{"zh":"把小小的组合织成一场持续表演","en":"Weave a small combination into a living performance"}},
+  "viewport":{"designWidth":402,"designHeight":619,"guardTopPct":0.05,"guardBottomPct":0.05,"cornerClearPx":26,"minTapSizePx":40,"maxPixelRatio":3,"adaptiveQuality":{"enabled":true,"sampleFrames":60,"minFrames":90,"checkEvery":30,"slowFrameMs":22,"steps":[2,1.5]}},
+  "locale":{"supported":["en","zh"],"fallback":"en","followSystem":false},
+  "board":{"size":3,"initialTileLimit":3,"freeModeTileLimit":9,"cellSizePx":78,"gapPx":6,"leftPx":84,"topPx":116,"cellGapPx":6,"tileRadiusPx":22},
+  "tray":{"columns":4,"widthPx":84,"heightPx":42,"gapXPx":6,"gapYPx":6,"leftPx":18,"topPx":374},
+  "motifs":[
+    {"id":"sun-stitch","name":{"zh":"日照针脚","en":"Sun Stitch"},"color":"gold","edge":"round","motion":"pulse","tone":523,"shape":"circle","rotationStates":[0,90,180,270]},
+    {"id":"blue-knot","name":{"zh":"蓝结","en":"Blue Knot"},"color":"indigo","edge":"square","motion":"drift","tone":392,"shape":"square","rotationStates":[0,90,180,270]},
+    {"id":"coral-fold","name":{"zh":"珊瑚折","en":"Coral Fold"},"color":"coral","edge":"zigzag","motion":"wave","tone":587,"shape":"diamond","rotationStates":[0,90,180,270]},
+    {"id":"mint-loop","name":{"zh":"薄荷环","en":"Mint Loop"},"color":"mint","edge":"round","motion":"orbit","tone":440,"shape":"circle","rotationStates":[0,90,180,270]},
+    {"id":"cream-line","name":{"zh":"奶线","en":"Cream Line"},"color":"cream","edge":"straight","motion":"steady","tone":349,"shape":"line","rotationStates":[0,90,180,270]},
+    {"id":"plum-turn","name":{"zh":"梅色转弯","en":"Plum Turn"},"color":"plum","edge":"corner","motion":"turn","tone":494,"shape":"corner","rotationStates":[0,90,180,270]},
+    {"id":"amber-drop","name":{"zh":"琥珀滴","en":"Amber Drop"},"color":"amber","edge":"round","motion":"fall","tone":659,"shape":"drop","rotationStates":[0,90,180,270]},
+    {"id":"teal-bridge","name":{"zh":"青桥","en":"Teal Bridge"},"color":"teal","edge":"bridge","motion":"sway","tone":330,"shape":"bridge","rotationStates":[0,90,180,270]},
+    {"id":"rose-weave","name":{"zh":"蔷薇织","en":"Rose Weave"},"color":"rose","edge":"zigzag","motion":"bloom","tone":554,"shape":"flower","rotationStates":[0,90,180,270]},
+    {"id":"ink-cell","name":{"zh":"墨格","en":"Ink Cell"},"color":"ink","edge":"square","motion":"step","tone":262,"shape":"cell","rotationStates":[0,90,180,270]},
+    {"id":"lime-spark","name":{"zh":"柠光","en":"Lime Spark"},"color":"lime","edge":"star","motion":"twinkle","tone":698,"shape":"star","rotationStates":[0,90,180,270]},
+    {"id":"dusk-arc","name":{"zh":"暮弧","en":"Dusk Arc"},"color":"dusk","edge":"arc","motion":"sweep","tone":311,"shape":"arc","rotationStates":[0,90,180,270]}
+  ],
+  "commissions":[
+    {"id":"warm-pulse","title":{"zh":"暖脉冲","en":"Warm Pulse"},"targetTraits":{"color":"gold","motion":"pulse","edge":"round"},"requiredCount":3,"rewardText":{"zh":"让圆环保持稳定的节拍。","en":"Keep the round rhythm steady."}},
+    {"id":"quiet-square","title":{"zh":"安静方格","en":"Quiet Square"},"targetTraits":{"color":"indigo","edge":"square"},"requiredCount":2,"rewardText":{"zh":"让靛蓝线条保持秩序。","en":"Keep the indigo lines in order."}},
+    {"id":"coral-wave","title":{"zh":"珊瑚波","en":"Coral Wave"},"targetTraits":{"color":"coral","motion":"wave","edge":"zigzag"},"requiredCount":3,"rewardText":{"zh":"让珊瑚色沿边缘流动。","en":"Let coral travel along the edge."}},
+    {"id":"mint-orbit","title":{"zh":"薄荷轨道","en":"Mint Orbit"},"targetTraits":{"color":"mint","motion":"orbit"},"requiredCount":2,"rewardText":{"zh":"让薄荷色绕着中心。","en":"Let mint orbit the center."}},
+    {"id":"deep-turn","title":{"zh":"深处转弯","en":"Deep Turn"},"targetTraits":{"color":"plum","motion":"turn","tone":494},"requiredCount":2,"rewardText":{"zh":"让梅色在转角处发光。","en":"Let plum glow at the corner."}},
+    {"id":"tide-sway","title":{"zh":"潮色摇曳","en":"Tide Sway"},"targetTraits":{"color":"teal","motion":"sway","edge":"bridge"},"requiredCount":3,"rewardText":{"zh":"让青色连接两岸。","en":"Let teal connect both shores."}},
+    {"id":"soft-bloom","title":{"zh":"柔软花开","en":"Soft Bloom"},"targetTraits":{"color":"rose","motion":"bloom","edge":"round"},"requiredCount":2,"rewardText":{"zh":"让蔷薇图案慢慢展开。","en":"Let the rose pattern open slowly."}},
+    {"id":"night-arc","title":{"zh":"夜弧","en":"Night Arc"},"targetTraits":{"color":"dusk","motion":"sweep","edge":"arc"},"requiredCount":2,"rewardText":{"zh":"让暮色沿着弧线走完一圈。","en":"Let dusk complete one arc."}}
+  ],
+  "audio":{"enabled":true,"masterVolume":0.22,"baseTone":330,"crossfadeSec":0.25,"clickTone":520,"discoveryTone":660,"traitVolumes":{"color":0.18,"edge":0.2,"motion":0.2,"tone":0.24}},
+  "anim":{"tilePopSec":0.2,"patternPulseSec":0.8,"particleCap":120},
+  "storage":{"prefix":"looploom_","keys":{"lang":"lang","agreed":"agreed","mute":"mute","progress":"progress"},"maxValueBytes":262144},
+  "palette":["#F5E9D2","#E7CDA9","#2C2940","#6A6680","#D55E52","#4F9C91","#D9A441","#FFF8E8","#A7D4C2","#B55E77","#7FB34A","#57506D"]
+}

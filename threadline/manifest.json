@@ -1,0 +1,16 @@
+{
+  "id": "threadline",
+  "name": "Threadline",
+  "shortDescription": "Draw one route, release the courier, and master the moving paper city.",
+  "description": "A tactile route-planning puzzle. Draw a continuous line through a living paper city, release a courier, and read the fixed rhythm of gates, fans, and phase bridges. Twelve handcrafted levels, three-star route budgets, and a deterministic daily challenge.",
+  "version": "1.0.2",
+  "category": "puzzle",
+  "languages": ["en", "zh"],
+  "orientation": "portrait",
+  "entry": "index.html",
+  "icon": "icon.png",
+  "cover": {"poster": "cover/poster.jpg"},
+  "themeColor": "#F4E8D0",
+  "players": {"min": 1, "max": 1, "offline": true},
+  "features": ["single-player", "offline", "route-planning", "daily-challenge", "procedural-audio", "bilingual"]
+}

@@ -1,0 +1,21 @@
+{
+  "_comment": "Threadline resource manifest. Runtime sprites and sounds are generated procedurally; every id is still requested through window.lib.getAsset when the host provides it.",
+  "assets": [
+    {"id":"icon","url":"icon.png","type":"image","subtype":"icon","aspect_ratio":"1:1","size":"512x512","prompt":"App icon: a glowing graphite route crossing a warm paper city, red source mark, teal destination mark, one amber gate; flat editorial paper-cut illustration, no text."},
+    {"id":"poster","url":"cover/poster.jpg","type":"image","subtype":"cover","aspect_ratio":"9:16","size":"720x1280","prompt":"Portrait cover art: a hand-drawn ink route winding through a warm paper city toward a teal destination, vermilion source mark and amber moving gate, tactile printmaking texture, no text."},
+    {"id":"grain","url":"assets/grain.png","type":"image","subtype":"texture","aspect_ratio":"1:1","size":"128x128","prompt":"Seamless low-contrast paper grain texture for a subtle overlay."},
+    {"id":"route_sheet","url":"index.html","type":"image","subtype":"runtime-generated","aspect_ratio":"9:16","prompt":"Warm paper route-planning board with faint grid, six columns and eight rows, generated in Canvas."},
+    {"id":"courier","url":"index.html","type":"image","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"Small glowing paper courier spark with a red center, generated from simple Canvas circles."},
+    {"id":"gate","url":"index.html","type":"image","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"Vermilion breathing gate tile with a diagonal paper-cut mark."},
+    {"id":"fan","url":"index.html","type":"image","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"Amber wind-band tile with a simple directional chevron."},
+    {"id":"bridge","url":"index.html","type":"image","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"Teal phase bridge tile with a small ring mark."},
+    {"id":"draw_fx","url":"index.html","type":"animation","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"Tiny amber paper dust emitted while a route is drawn."},
+    {"id":"release_fx","url":"index.html","type":"animation","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"A short vermilion pulse at the source when the courier is released."},
+    {"id":"success_fx","url":"index.html","type":"animation","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"Teal and gold confetti-like paper fibers when the route clears."},
+    {"id":"fail_fx","url":"index.html","type":"animation","subtype":"runtime-generated","aspect_ratio":"1:1","prompt":"A restrained graphite paper crumple pulse when a rule blocks the courier."},
+    {"id":"sfx_draw","url":"index.html","type":"audio","subtype":"runtime-generated","aspect_ratio":"n/a","prompt":"Short soft triangle tick for each new route segment."},
+    {"id":"sfx_release","url":"index.html","type":"audio","subtype":"runtime-generated","aspect_ratio":"n/a","prompt":"Warm sine release chime."},
+    {"id":"sfx_success","url":"index.html","type":"audio","subtype":"runtime-generated","aspect_ratio":"n/a","prompt":"Clear two-note paper bell."},
+    {"id":"sfx_fail","url":"index.html","type":"audio","subtype":"runtime-generated","aspect_ratio":"n/a","prompt":"Low muted sawtooth thud, never harsh."}
+  ]
+}
