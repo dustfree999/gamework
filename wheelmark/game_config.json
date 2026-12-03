@@ -1,0 +1,160 @@
+{
+  "meta": {
+    "gameId": "wheelmark",
+    "version": "1.0.0",
+    "title": {
+      "en": "Wheelmark Yard",
+      "zh": "轮迹入库"
+    },
+    "subtitle": {
+      "en": "Read the tire trails. Bring it home.",
+      "zh": "看清轮迹，把车倒进库。"
+    }
+  },
+  "viewport": {
+    "designWidth": 402,
+    "designHeight": 619,
+    "maxPixelRatio": 3,
+    "minTapSize": 40,
+    "cornerClearPx": 24,
+    "maxFrameSec": 0.06,
+    "guardTopPct": 0.05,
+    "guardBottomPct": 0.05
+  },
+  "locale": {
+    "supported": [
+      "en",
+      "zh"
+    ],
+    "fallback": "en",
+    "followSystem": false
+  },
+  "input": {
+    "steerResponse": 5.2,
+    "steerReleaseResponse": 7.4,
+    "steerLimit": 0.28,
+    "pointerDeadZone": 0.12,
+    "keyboardSteer": 0.48
+  },
+  "vehicle": {
+    "length": 48,
+    "width": 25,
+    "wheelbase": 34,
+    "frontAxle": 14,
+    "rearAxle": 14,
+    "wheelOffset": 9,
+    "bodyCornerRadius": 7,
+    "maxForwardSpeed": 67,
+    "maxReverseSpeed": 58,
+    "acceleration": 112,
+    "brakePower": 180
+  },
+  "course": {
+    "bounds": {
+      "left": 20,
+      "top": 126,
+      "right": 382,
+      "bottom": 448
+    },
+    "start": {
+      "x": 108,
+      "y": 391,
+      "heading": 3.927
+    },
+    "parking": {
+      "left": 218,
+      "right": 340,
+      "top": 255,
+      "bottom": 381,
+      "centerX": 280,
+      "centerY": 318,
+      "centerToleranceX": 32,
+      "centerToleranceY": 30,
+      "heading": 4.712,
+      "headingTolerance": 0.3,
+      "wallMargin": 6
+    },
+    "gateCones": [
+      {
+        "x": 216,
+        "y": 246,
+        "radius": 8
+      },
+      {
+        "x": 216,
+        "y": 390,
+        "radius": 8
+      }
+    ],
+    "approachGuide": [
+      {
+        "x": 94,
+        "y": 401
+      },
+      {
+        "x": 144,
+        "y": 367
+      },
+      {
+        "x": 190,
+        "y": 338
+      },
+      {
+        "x": 238,
+        "y": 319
+      },
+      {
+        "x": 280,
+        "y": 318
+      }
+    ],
+    "collisionMargin": 4
+  },
+  "run": {
+    "timeLimitSec": 55,
+    "trailSampleSec": 0.09,
+    "trailMinDistance": 1.2,
+    "maxTrailSamples": 720,
+    "nearLineDistance": 22,
+    "successSpeed": 12,
+    "successHoldSec": 0.62,
+    "threeStarTimeSec": 18,
+    "twoStarTimeSec": 32,
+    "cleanSteeringChanges": 2,
+    "oneStarFloor": 1
+  },
+  "visual": {
+    "palette": {
+      "night": "#18272a",
+      "asphalt": "#354348",
+      "grass": "#7b9075",
+      "cream": "#f3ead4",
+      "muted": "#b3c0b4",
+      "amber": "#efb85c",
+      "red": "#ee715c",
+      "teal": "#76c9bc",
+      "white": "#fffaf0"
+    },
+    "trailAlpha": 0.62,
+    "textureAlpha": 0.42,
+    "carShadowAlpha": 0.3
+  },
+  "audio": {
+    "enabled": true,
+    "masterVolume": 0.18,
+    "steerTone": 280,
+    "successTone": 660,
+    "failureTone": 180,
+    "releaseSec": 0.2
+  },
+  "storage": {
+    "prefix": "wheelmark_",
+    "keys": {
+      "lang": "lang",
+      "mute": "mute",
+      "bestTime": "best-time",
+      "bestSteerChanges": "best-steer-changes"
+    },
+    "maxValueBytes": 262144
+  }
+}

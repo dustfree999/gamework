@@ -1,0 +1,2116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#18272a">
+  <meta name="format-detection" content="telephone=no,email=no,address=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="description" content="Wheelmark Yard — read tire trails and reverse into the bay.">
+  <title>Wheelmark Yard</title>
+  <style>
+    html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#18272a;color:#f3ead4;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none;box-sizing:border-box}
+    #stage{display:block;position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;outline:none}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  </style>
+</head>
+<body>
+  <main id="content" class="sr-only" aria-label="Wheelmark Yard practice">
+    <h1>Wheelmark Yard</h1>
+    <p>Use the steering pad and hold forward or reverse. Release the pedal to brake. Read the tire trails, keep both wheels inside the bay, and retry after a mistake.</p>
+  </main>
+  <canvas id="stage" role="img" aria-label="Wheelmark Yard reverse-parking practice" aria-describedby="content"></canvas>
+  <p id="live" class="sr-only" aria-live="polite"></p>
+  <script>window.__WHEELMARK_BUILTIN_CONFIG__ = {
+  "meta": {
+    "gameId": "wheelmark",
+    "version": "1.0.0",
+    "title": {
+      "en": "Wheelmark Yard",
+      "zh": "轮迹入库"
+    },
+    "subtitle": {
+      "en": "Read the tire trails. Bring it home.",
+      "zh": "看清轮迹，把车倒进库。"
+    }
+  },
+  "viewport": {
+    "designWidth": 402,
+    "designHeight": 619,
+    "maxPixelRatio": 3,
+    "minTapSize": 40,
+    "cornerClearPx": 24,
+    "maxFrameSec": 0.06,
+    "guardTopPct": 0.05,
+    "guardBottomPct": 0.05
+  },
+  "locale": {
+    "supported": [
+      "en",
+      "zh"
+    ],
+    "fallback": "en",
+    "followSystem": false
+  },
+  "input": {
+    "steerResponse": 5.2,
+    "steerReleaseResponse": 7.4,
+    "steerLimit": 0.28,
+    "pointerDeadZone": 0.12,
+    "keyboardSteer": 0.48
+  },
+  "vehicle": {
+    "length": 48,
+    "width": 25,
+    "wheelbase": 34,
+    "frontAxle": 14,
+    "rearAxle": 14,
+    "wheelOffset": 9,
+    "bodyCornerRadius": 7,
+    "maxForwardSpeed": 67,
+    "maxReverseSpeed": 58,
+    "acceleration": 112,
+    "brakePower": 180
+  },
+  "course": {
+    "bounds": {
+      "left": 20,
+      "top": 126,
+      "right": 382,
+      "bottom": 448
+    },
+    "start": {
+      "x": 108,
+      "y": 391,
+      "heading": 3.927
+    },
+    "parking": {
+      "left": 218,
+      "right": 340,
+      "top": 255,
+      "bottom": 381,
+      "centerX": 280,
+      "centerY": 318,
+      "centerToleranceX": 32,
+      "centerToleranceY": 30,
+      "heading": 4.712,
+      "headingTolerance": 0.3,
+      "wallMargin": 6
+    },
+    "gateCones": [
+      {
+        "x": 216,
+        "y": 246,
+        "radius": 8
+      },
+      {
+        "x": 216,
+        "y": 390,
+        "radius": 8
+      }
+    ],
+    "approachGuide": [
+      {
+        "x": 94,
+        "y": 401
+      },
+      {
+        "x": 144,
+        "y": 367
+      },
+      {
+        "x": 190,
+        "y": 338
+      },
+      {
+        "x": 238,
+        "y": 319
+      },
+      {
+        "x": 280,
+        "y": 318
+      }
+    ],
+    "collisionMargin": 4
+  },
+  "run": {
+    "timeLimitSec": 55,
+    "trailSampleSec": 0.09,
+    "trailMinDistance": 1.2,
+    "maxTrailSamples": 720,
+    "nearLineDistance": 22,
+    "successSpeed": 12,
+    "successHoldSec": 0.62,
+    "threeStarTimeSec": 18,
+    "twoStarTimeSec": 32,
+    "cleanSteeringChanges": 2,
+    "oneStarFloor": 1
+  },
+  "visual": {
+    "palette": {
+      "night": "#18272a",
+      "asphalt": "#354348",
+      "grass": "#7b9075",
+      "cream": "#f3ead4",
+      "muted": "#b3c0b4",
+      "amber": "#efb85c",
+      "red": "#ee715c",
+      "teal": "#76c9bc",
+      "white": "#fffaf0"
+    },
+    "trailAlpha": 0.62,
+    "textureAlpha": 0.42,
+    "carShadowAlpha": 0.3
+  },
+  "audio": {
+    "enabled": true,
+    "masterVolume": 0.18,
+    "steerTone": 280,
+    "successTone": 660,
+    "failureTone": 180,
+    "releaseSec": 0.2
+  },
+  "storage": {
+    "prefix": "wheelmark_",
+    "keys": {
+      "lang": "lang",
+      "mute": "mute",
+      "bestTime": "best-time",
+      "bestSteerChanges": "best-steer-changes"
+    },
+    "maxValueBytes": 262144
+  }
+};
+window.__WHEELMARK_BUILTIN_ASSETS__ = [
+  {
+    "id": "icon",
+    "url": "icon.png",
+    "source": "res/icon.png",
+    "type": "image",
+    "subtype": "icon",
+    "aspect_ratio": "1:1",
+    "prompt": "Original top-down ivory hatchback with navy roof entering a warm cream parking bay, curved amber tire trails, slate asphalt and muted sage corners. SenseNova U1.6 Lite, 1024x1024 PNG, then resized to 512x512. No wording or logo.",
+    "origin": "project-generated",
+    "license": "project-original"
+  },
+  {
+    "id": "poster",
+    "url": "cover/poster.jpg",
+    "source": "res/cover/poster-art.png",
+    "type": "image",
+    "subtype": "cover",
+    "aspect_ratio": "9:16",
+    "prompt": "Late-afternoon top-down training yard, ivory hatchback reversing toward a marked bay, curved twin tire trails, two orange cones, muted sage grass, charcoal asphalt, calm gouache game art, open top and bottom, no text. SenseNova U1.6 Lite, 1024x1824 PNG cropped and compressed to 720x1280 JPEG.",
+    "origin": "project-generated",
+    "license": "project-original"
+  },
+  {
+    "id": "asphalt",
+    "url": "assets/asphalt.jpg",
+    "source": "res/assets/asphalt.png",
+    "type": "image",
+    "subtype": "seamless-texture",
+    "aspect_ratio": "1:1",
+    "prompt": "Seamless top-down graphite asphalt aggregate with tiny warm flecks and subtle rubber scuffs, evenly lit, no markings or objects. SenseNova U1.6 Lite, 1024x1024 PNG resized to 512x512 JPEG.",
+    "origin": "project-generated",
+    "license": "project-original"
+  },
+  {
+    "id": "grass",
+    "url": "assets/grass.jpg",
+    "source": "res/assets/grass.png",
+    "type": "image",
+    "subtype": "seamless-texture",
+    "aspect_ratio": "1:1",
+    "prompt": "Seamless top-down short sage grass and compact sandy soil, subtle gouache grain, low contrast, evenly lit, no objects. SenseNova U1.6 Lite, 1024x1024 PNG resized to 512x512 JPEG.",
+    "origin": "project-generated",
+    "license": "project-original"
+  },
+  {
+    "id": "coach",
+    "url": "assets/coach.png",
+    "source": "res/assets/coach.png",
+    "type": "image",
+    "subtype": "portrait-illustration",
+    "aspect_ratio": "1:1",
+    "prompt": "Original adult woman driving instructor, chest-up, calm encouraging expression, muted teal jacket, textured gouache, pale warm background. SenseNova U1.6 Lite, 1024x1024 PNG resized to 384x384.",
+    "origin": "project-generated",
+    "license": "project-original"
+  },
+  {
+    "id": "grain",
+    "url": "assets/grain.png",
+    "source": "tools/make_art.py",
+    "type": "image",
+    "subtype": "texture",
+    "aspect_ratio": "1:1",
+    "prompt": "Deterministic 128x128 low-alpha grain tile generated locally by tools/make_art.py for a subtle paper-and-road texture.",
+    "origin": "project-original",
+    "license": "project-original"
+  },
+  {
+    "id": "vehicle",
+    "url": "index.html",
+    "type": "image",
+    "subtype": "runtime-generated",
+    "aspect_ratio": "25:48",
+    "prompt": "Top-down ivory hatchback with navy roof and amber mirrors drawn in Canvas 2D so steering, orientation and wheel placement stay crisp.",
+    "origin": "runtime-canvas",
+    "license": "project-original"
+  },
+  {
+    "id": "course-lines",
+    "url": "index.html",
+    "type": "image",
+    "subtype": "runtime-generated",
+    "aspect_ratio": "3:4",
+    "prompt": "Canvas 2D practice-yard boundaries, reverse guide, parking-bay rails, entry cones, target halo and collision markers.",
+    "origin": "runtime-canvas",
+    "license": "project-original"
+  },
+  {
+    "id": "wheel-trails",
+    "url": "index.html",
+    "type": "animation",
+    "subtype": "runtime-generated",
+    "aspect_ratio": "3:4",
+    "prompt": "Animated left and right tire trails with amber near-line warning and a retained red first-crossing marker.",
+    "origin": "runtime-canvas",
+    "license": "project-original"
+  },
+  {
+    "id": "audio-drive",
+    "url": "index.html",
+    "type": "audio",
+    "subtype": "runtime-generated",
+    "aspect_ratio": "n/a",
+    "prompt": "Quiet original Web Audio steering tick and gear engagement cue.",
+    "origin": "runtime-web-audio",
+    "license": "project-original"
+  },
+  {
+    "id": "audio-result",
+    "url": "index.html",
+    "type": "audio",
+    "subtype": "runtime-generated",
+    "aspect_ratio": "n/a",
+    "prompt": "Short original Web Audio success chime or low failure note.",
+    "origin": "runtime-web-audio",
+    "license": "project-original"
+  }
+];
+(function(){
+"use strict";
+/* ===== 01-core.js ===== */
+/* Host integration, configuration, safe-area layout and storage helpers. */
+var WHEELMARK_CORE = (function () {
+  'use strict';
+
+  var builtin = window.__WHEELMARK_BUILTIN_CONFIG__ || {};
+  var hostConfig = window.gameConfig && typeof window.gameConfig === 'object' ? window.gameConfig : {};
+  var hostGet = typeof hostConfig.get === 'function' ? hostConfig.get : null;
+  var hostSet = typeof hostConfig.set === 'function' ? hostConfig.set : null;
+  var config = hostConfig;
+  var layout = {
+    canvas: document.getElementById('stage'),
+    ctx: null,
+    width: 402,
+    height: 619,
+    scale: 1,
+    stageX: 0,
+    stageY: 0,
+    pixelRatio: 1,
+    safe: {top: 0, right: 0, bottom: 0, left: 0}
+  };
+
+  function isObject(value) {
+    return value !== null && typeof value === 'object';
+  }
+
+  function clone(value) {
+    var result;
+    var key;
+    var index;
+    if (Array.isArray(value)) {
+      result = [];
+      for (index = 0; index < value.length; index += 1) result[index] = clone(value[index]);
+      return result;
+    }
+    if (!isObject(value)) return value;
+    result = {};
+    for (key in value) {
+      if (Object.prototype.hasOwnProperty.call(value, key)) result[key] = clone(value[key]);
+    }
+    return result;
+  }
+
+  function mergeDefaults(target, defaults) {
+    var key;
+    var index;
+    if (!isObject(target) || !isObject(defaults)) return target;
+    if (Array.isArray(defaults)) {
+      if (!Array.isArray(target)) return defaults;
+      for (index = 0; index < defaults.length; index += 1) {
+        if (target[index] === undefined) target[index] = clone(defaults[index]);
+        else if (isObject(target[index]) && isObject(defaults[index])) mergeDefaults(target[index], defaults[index]);
+      }
+      return target;
+    }
+    for (key in defaults) {
+      if (!Object.prototype.hasOwnProperty.call(defaults, key)) continue;
+      if (target[key] === undefined) target[key] = clone(defaults[key]);
+      else if (isObject(target[key]) && isObject(defaults[key])) mergeDefaults(target[key], defaults[key]);
+    }
+    return target;
+  }
+
+  function getPath(object, path, fallback) {
+    var parts = String(path || '').split('.');
+    var value = object;
+    var index;
+    for (index = 0; index < parts.length; index += 1) {
+      if (value === null || value === undefined) return fallback;
+      value = value[parts[index]];
+    }
+    return value === undefined ? fallback : value;
+  }
+
+  function setPath(object, path, value) {
+    var parts = String(path || '').split('.');
+    var target = object;
+    var index;
+    for (index = 0; index < parts.length - 1; index += 1) {
+      if (!isObject(target[parts[index]])) target[parts[index]] = {};
+      target = target[parts[index]];
+    }
+    target[parts[parts.length - 1]] = value;
+  }
+
+  mergeDefaults(config, builtin);
+
+  config.get = function (path, fallback) {
+    var value;
+    if (hostGet) {
+      try { value = hostGet.call(config, path, fallback); } catch (_) { value = undefined; }
+      if (value !== undefined) return value;
+    }
+    return getPath(config, path, fallback);
+  };
+
+  config.set = function (path, value) {
+    setPath(config, path, value);
+    if (hostSet) {
+      try { hostSet.call(config, path, value); } catch (_) {}
+    }
+    if (String(path).indexOf('viewport.') === 0) resize();
+    return value;
+  };
+
+  config.source = config.source || (hostConfig === config && hostGet ? 'host' : 'builtin');
+  window.gameConfig = config;
+
+  function clamp(value, minimum, maximum) {
+    return Math.max(minimum, Math.min(maximum, value));
+  }
+
+  function safeArea() {
+    var result = {top: 0, right: 0, bottom: 0, left: 0};
+    try {
+      var probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;' +
+        'padding-top:env(safe-area-inset-top,0px);padding-right:env(safe-area-inset-right,0px);' +
+        'padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);';
+      document.body.appendChild(probe);
+      var style = window.getComputedStyle(probe);
+      result.top = Math.max(0, parseFloat(style.paddingTop) || 0);
+      result.right = Math.max(0, parseFloat(style.paddingRight) || 0);
+      result.bottom = Math.max(0, parseFloat(style.paddingBottom) || 0);
+      result.left = Math.max(0, parseFloat(style.paddingLeft) || 0);
+      document.body.removeChild(probe);
+    } catch (_) {}
+    try {
+      if (window.bridge && window.bridge.viewport && typeof window.bridge.viewport.getSafeArea === 'function') {
+        var hostArea = window.bridge.viewport.getSafeArea();
+        if (hostArea && hostArea.safeArea) hostArea = hostArea.safeArea;
+        if (hostArea) {
+          result.top = Math.max(result.top, Number(hostArea.top) || 0);
+          result.right = Math.max(result.right, Number(hostArea.right) || 0);
+          result.bottom = Math.max(result.bottom, Number(hostArea.bottom) || 0);
+          result.left = Math.max(result.left, Number(hostArea.left) || 0);
+        }
+      }
+    } catch (_) {}
+    return result;
+  }
+
+  function resize() {
+    var canvas = layout.canvas;
+    var designWidth = Number(config.get('viewport.designWidth')) || 402;
+    var designHeight = Number(config.get('viewport.designHeight')) || 619;
+    var viewportWidth = Math.max(1, Number(window.innerWidth) || designWidth);
+    var viewportHeight = Math.max(1, Number(window.innerHeight) || designHeight);
+    var ratio = Math.max(1, Math.min(Number(config.get('viewport.maxPixelRatio')) || 3, Number(window.devicePixelRatio) || 1));
+    var scale = Math.min(viewportWidth / designWidth, viewportHeight / designHeight);
+    layout.width = designWidth;
+    layout.height = designHeight;
+    layout.scale = scale;
+    layout.stageX = (viewportWidth - designWidth * scale) / 2;
+    layout.stageY = (viewportHeight - designHeight * scale) / 2;
+    layout.pixelRatio = ratio;
+    layout.safe = safeArea();
+    canvas.width = Math.floor(viewportWidth * ratio);
+    canvas.height = Math.floor(viewportHeight * ratio);
+    canvas.style.width = viewportWidth + 'px';
+    canvas.style.height = viewportHeight + 'px';
+    if (layout.ctx) {
+      layout.ctx.setTransform(ratio * scale, 0, 0, ratio * scale, ratio * layout.stageX, ratio * layout.stageY);
+    }
+  }
+
+  function safeDesignBounds() {
+    var safe = layout.safe;
+    var viewportWidth = Math.max(1, Number(window.innerWidth) || layout.width);
+    var viewportHeight = Math.max(1, Number(window.innerHeight) || layout.height);
+    var cornerClear = Math.max(0, Number(config.get('viewport.cornerClearPx')) || 0);
+    var topGuard = layout.height * clamp(Number(config.get('viewport.guardTopPct')) || 0, 0, 0.45);
+    var bottomGuard = layout.height * (1 - clamp(Number(config.get('viewport.guardBottomPct')) || 0, 0, 0.45));
+    return {
+      left: Math.max(cornerClear, clamp((safe.left - layout.stageX) / layout.scale, 0, layout.width)),
+      top: Math.max(topGuard, clamp((safe.top - layout.stageY) / layout.scale, 0, layout.height)),
+      right: Math.min(layout.width - cornerClear, clamp((viewportWidth - safe.right - layout.stageX) / layout.scale, 0, layout.width)),
+      bottom: Math.min(bottomGuard, clamp((viewportHeight - safe.bottom - layout.stageY) / layout.scale, 0, layout.height))
+    };
+  }
+
+  function pointFromClient(clientX, clientY) {
+    var rect = layout.canvas.getBoundingClientRect();
+    return {
+      x: (clientX - rect.left - layout.stageX) / layout.scale,
+      y: (clientY - rect.top - layout.stageY) / layout.scale
+    };
+  }
+
+  function storageName(key) {
+    var keys = config.get('storage.keys', {});
+    return String(config.get('storage.prefix', 'wheelmark_')) + String(keys[key] || key);
+  }
+
+  function storageGet(key) {
+    var name = storageName(key);
+    var bridgeValue;
+    try {
+      if (window.bridge && window.bridge.storage) {
+        if (typeof window.bridge.storage.getItem === 'function') {
+          bridgeValue = window.bridge.storage.getItem(name);
+          if (!bridgeValue || typeof bridgeValue.then !== 'function') return bridgeValue;
+        }
+        if (typeof window.bridge.storage.get === 'function') {
+          bridgeValue = window.bridge.storage.get(name);
+          if (!bridgeValue || typeof bridgeValue.then !== 'function') return bridgeValue;
+        }
+      }
+    } catch (_) {}
+    try { return window.localStorage.getItem(name); } catch (_) { return null; }
+  }
+
+  function storageSet(key, value) {
+    var name = storageName(key);
+    var text = String(value);
+    var limit = Number(config.get('storage.maxValueBytes')) || 262144;
+    if (text.length > limit) return false;
+    try {
+      if (window.bridge && window.bridge.storage) {
+        if (typeof window.bridge.storage.setItem === 'function') {
+          window.bridge.storage.setItem(name, text);
+          return true;
+        }
+        if (typeof window.bridge.storage.set === 'function') {
+          window.bridge.storage.set(name, text);
+          return true;
+        }
+      }
+    } catch (_) {}
+    try { window.localStorage.setItem(name, text); return true; } catch (_) { return false; }
+  }
+
+  function storageJson(key, fallback) {
+    var value = storageGet(key);
+    if (value === null || value === undefined || value === '') return fallback;
+    if (typeof value === 'object') return value;
+    try { return JSON.parse(value); } catch (_) { return fallback; }
+  }
+
+  layout.ctx = layout.canvas.getContext('2d');
+  window.addEventListener('resize', resize);
+  resize();
+
+  return {
+    config: config,
+    layout: layout,
+    clamp: clamp,
+    safeArea: safeArea,
+    safeDesignBounds: safeDesignBounds,
+    pointFromClient: pointFromClient,
+    resize: resize,
+    storageGet: storageGet,
+    storageSet: storageSet,
+    storageJson: storageJson
+  };
+}());
+window.WHEELMARK_CORE = WHEELMARK_CORE;
+
+
+/* ===== 02-i18n.js ===== */
+/* Every player-facing label has English and Chinese text. */
+var WHEELMARK_I18N = (function () {
+  'use strict';
+
+  var entries = {
+    title: {en: 'Wheelmark Yard', zh: '轮迹入库'},
+    subtitle: {en: 'Read the tire trails. Bring it home.', zh: '看清轮迹，把车倒进库。'},
+    start: {en: 'START PRACTICE', zh: '开始练车'},
+    howTo: {en: 'Drag the wheel. Hold a pedal to move.', zh: '拖动方向盘，按住踏板让车移动。'},
+    tip: {en: 'Reverse in. Watch both rear tires.', zh: '倒进库位，留意左右后轮。'},
+    language: {en: '中文', zh: 'English'},
+    soundOn: {en: 'Sound on', zh: '开启声音'},
+    soundOff: {en: 'Sound off', zh: '关闭声音'},
+    stage: {en: 'SUBJECT 2 · REVERSE', zh: '科目二 · 倒车入库'},
+    target: {en: 'PARKING BAY', zh: '目标库位'},
+    startPoint: {en: 'START', zh: '起点'},
+    steering: {en: 'STEERING', zh: '方向盘'},
+    reverse: {en: 'REVERSE', zh: '倒挡'},
+    forward: {en: 'DRIVE', zh: '前进'},
+    releaseBrake: {en: 'Release to brake', zh: '松开即刹车'},
+    hint: {en: 'Ease the rear into the opening.', zh: '轻轻修正，让车尾对准入口。'},
+    lookAtTrail: {en: 'Keep an eye on the two trails.', zh: '观察左右两条轮迹。'},
+    nearLine: {en: 'A tire is close to the line.', zh: '车轮快碰到库线了。'},
+    pause: {en: 'PAUSE', zh: '暂停'},
+    paused: {en: 'PRACTICE PAUSED', zh: '练习已暂停'},
+    resume: {en: 'RESUME', zh: '继续练习'},
+    restart: {en: 'RESTART', zh: '重新开始'},
+    home: {en: 'HOME', zh: '回到首页'},
+    success: {en: 'PARKED CLEANLY', zh: '入库成功'},
+    failure: {en: 'LINE CROSSED', zh: '车轮压线'},
+    timeout: {en: 'TIME TO RESET', zh: '练习时间到了'},
+    outOfBounds: {en: 'crossed the yard edge.', zh: '驶出了场地边界。'},
+    leftRear: {en: 'Left rear tire', zh: '左后轮'},
+    rightRear: {en: 'Right rear tire', zh: '右后轮'},
+    leftFront: {en: 'Left front tire', zh: '左前轮'},
+    rightFront: {en: 'Right front tire', zh: '右前轮'},
+    bayWall: {en: 'touched the bay line.', zh: '越过了库线。'},
+    yardEdge: {en: 'crossed the yard edge.', zh: '驶出了场地边界。'},
+    cone: {en: 'nudged a training cone.', zh: '碰到了训练路锥。'},
+    firstCrossing: {en: 'FIRST LINE CROSSING', zh: '最早压线点'},
+    path: {en: 'YOUR TIRE TRAIL', zh: '本次轮迹'},
+    time: {en: 'TIME', zh: '用时'},
+    steeringChanges: {en: 'STEERING CHANGES', zh: '方向修正'},
+    record: {en: 'PERSONAL BEST', zh: '个人最好'},
+    stars: {en: 'PRACTICE GRADE', zh: '本次表现'},
+    threeStars: {en: 'Smooth and centered', zh: '顺畅又居中'},
+    twoStars: {en: 'A tidy correction', zh: '修正得不错'},
+    oneStar: {en: 'You found the line', zh: '已经找到感觉'},
+    tryAgain: {en: 'TRY A NEW LINE', zh: '换个方向再试'},
+    replay: {en: 'SEE THE TRAIL', zh: '查看轮迹'},
+    result: {en: 'PRACTICE COMPLETE', zh: '本次练习结束'},
+    resultHint: {en: 'Change one steering moment and compare the trails.', zh: '换一个打方向的时机，对比两次轮迹。'},
+    speed: {en: 'SPEED', zh: '车速'},
+    seconds: {en: 's', zh: '秒'},
+    meter: {en: 'm', zh: '米'},
+    bestTime: {en: 'BEST TIME', zh: '最好用时'},
+    noRecord: {en: 'No clean parking yet', zh: '还没有成功入库记录'},
+    steerLeft: {en: 'LEFT', zh: '左转'},
+    steerRight: {en: 'RIGHT', zh: '右转'},
+    gear: {en: 'GEAR', zh: '挡位'},
+    practiceAgain: {en: 'Practice again', zh: '再练一次'},
+    coachLine: {en: 'Small moves are easier to correct.', zh: '小幅打轮，更容易及时修正。'},
+    fatal: {en: 'The practice could not start. Tap to try again.', zh: '练习暂时无法启动，点击后重试。'},
+    loading: {en: 'Preparing the practice yard…', zh: '正在准备练习场…'}
+  };
+
+  function text(key, language) {
+    var entry = entries[key];
+    var lang = language === 'zh' ? 'zh' : 'en';
+    if (!entry) return String(key || '');
+    return entry[lang] || entry.en || String(key || '');
+  }
+
+  function count(language) {
+    var result = 0;
+    var key;
+    for (key in entries) if (Object.prototype.hasOwnProperty.call(entries, key) && entries[key][language]) result += 1;
+    return result;
+  }
+
+  return {text: text, entries: entries, count: count};
+}());
+window.WHEELMARK_I18N = WHEELMARK_I18N;
+
+
+/* ===== 03-assets.js ===== */
+/* Local generated art with an optional platform asset bridge. */
+var WHEELMARK_ASSETS = (function () {
+  'use strict';
+
+  var entries = window.__WHEELMARK_BUILTIN_ASSETS__ || [];
+  var images = {};
+  var state = {host: false, requested: [], calls: [], loaded: [], failed: [], resolved: {}};
+
+  function localEntry(id) {
+    var index;
+    for (index = 0; index < entries.length; index += 1) {
+      if (entries[index].id === id && entries[index].url !== 'index.html') return entries[index];
+    }
+    return null;
+  }
+
+  function sourceFromHost(value) {
+    if (typeof value === 'string') return value;
+    if (!value || typeof value !== 'object') return '';
+    return value.src || value.url || value.path || '';
+  }
+
+  function loadImage(id, fallbackPath, hostValue) {
+    var image = new Image();
+    var hostSource = sourceFromHost(hostValue);
+    var usingHost = !!hostSource;
+    image.addEventListener('load', function () {
+      state.loaded.push(id);
+      state.resolved[id] = usingHost ? 'host' : 'local';
+    });
+    image.addEventListener('error', function () {
+      if (usingHost && fallbackPath) {
+        usingHost = false;
+        image.src = fallbackPath;
+        return;
+      }
+      state.failed.push(id);
+      state.resolved[id] = 'failed';
+    });
+    image.src = hostSource || fallbackPath;
+    images[id] = image;
+  }
+
+  function request() {
+    var index;
+    var entry;
+    var hostValue;
+    state.requested = [];
+    state.calls = [];
+    state.host = !!(window.lib && typeof window.lib.getAsset === 'function');
+    for (index = 0; index < entries.length; index += 1) {
+      entry = entries[index];
+      state.requested.push(entry.id);
+      hostValue = null;
+      if (state.host) {
+        try {
+          hostValue = window.lib.getAsset(entry.id);
+          state.calls.push(entry.id);
+        } catch (_) {
+          state.calls.push(entry.id);
+          hostValue = null;
+        }
+      }
+      if (entry.url === 'index.html') {
+        state.resolved[entry.id] = 'runtime';
+      } else if (hostValue && typeof hostValue.then === 'function') {
+        (function (assetId, assetEntry, promiseValue) {
+          state.resolved[assetId] = 'pending';
+          promiseValue.then(function (resolvedValue) {
+            loadImage(assetId, assetEntry.url, resolvedValue);
+          }, function () {
+            loadImage(assetId, assetEntry.url, null);
+          });
+        }(entry.id, entry, hostValue));
+      } else {
+        loadImage(entry.id, entry.url, hostValue);
+      }
+    }
+    return state;
+  }
+
+  return {
+    request: request,
+    get: function (id) { return images[id] || null; },
+    state: state,
+    entries: entries,
+    localEntry: localEntry
+  };
+}());
+window.WHEELMARK_ASSETS = WHEELMARK_ASSETS;
+
+
+/* ===== 04-rules.js ===== */
+/* Deterministic low-speed vehicle rules shared by the app and tests. */
+var WHEELMARK_RULES = (function () {
+  'use strict';
+
+  var config = WHEELMARK_CORE.config;
+
+  function number(path, fallback) {
+    return Number(config.get(path, fallback));
+  }
+
+  function distance(ax, ay, bx, by) {
+    var dx = ax - bx;
+    var dy = ay - by;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  function wrapAngle(value) {
+    var result = value;
+    var fullTurn = Math.PI * 2;
+    while (result < 0) result += fullTurn;
+    while (result >= fullTurn) result -= fullTurn;
+    return result;
+  }
+
+  function angleDifference(first, second) {
+    var difference = Math.abs(wrapAngle(first) - wrapAngle(second));
+    return Math.min(difference, Math.PI * 2 - difference);
+  }
+
+  function approach(current, target, amount) {
+    if (current < target) return Math.min(target, current + amount);
+    return Math.max(target, current - amount);
+  }
+
+  function axes(heading) {
+    return {
+      forward: {x: Math.sin(heading), y: -Math.cos(heading)},
+      right: {x: Math.cos(heading), y: Math.sin(heading)}
+    };
+  }
+
+  function wheelPositions(state) {
+    var vehicle = axes(state.heading);
+    var front = number('vehicle.frontAxle', 14);
+    var rear = number('vehicle.rearAxle', 14);
+    var offset = number('vehicle.wheelOffset', 9);
+    var frontX = state.x + vehicle.forward.x * front;
+    var frontY = state.y + vehicle.forward.y * front;
+    var rearX = state.x - vehicle.forward.x * rear;
+    var rearY = state.y - vehicle.forward.y * rear;
+    return [
+      {id: 'leftFront', x: frontX - vehicle.right.x * offset, y: frontY - vehicle.right.y * offset},
+      {id: 'rightFront', x: frontX + vehicle.right.x * offset, y: frontY + vehicle.right.y * offset},
+      {id: 'leftRear', x: rearX - vehicle.right.x * offset, y: rearY - vehicle.right.y * offset},
+      {id: 'rightRear', x: rearX + vehicle.right.x * offset, y: rearY + vehicle.right.y * offset}
+    ];
+  }
+
+  function corners(state) {
+    var vehicle = axes(state.heading);
+    var halfLength = number('vehicle.length', 48) / 2;
+    var halfWidth = number('vehicle.width', 25) / 2;
+    var frontX = state.x + vehicle.forward.x * halfLength;
+    var frontY = state.y + vehicle.forward.y * halfLength;
+    var rearX = state.x - vehicle.forward.x * halfLength;
+    var rearY = state.y - vehicle.forward.y * halfLength;
+    return [
+      {x: frontX - vehicle.right.x * halfWidth, y: frontY - vehicle.right.y * halfWidth},
+      {x: frontX + vehicle.right.x * halfWidth, y: frontY + vehicle.right.y * halfWidth},
+      {x: rearX - vehicle.right.x * halfWidth, y: rearY - vehicle.right.y * halfWidth},
+      {x: rearX + vehicle.right.x * halfWidth, y: rearY + vehicle.right.y * halfWidth}
+    ];
+  }
+
+  function createRun(attempt) {
+    var start = config.get('course.start');
+    return {
+      attempt: Number(attempt) || 1,
+      x: Number(start.x),
+      y: Number(start.y),
+      heading: Number(start.heading),
+      trailOrigin: {x: Number(start.x), y: Number(start.y)},
+      speed: 0,
+      steering: 0,
+      elapsed: 0,
+      sampleClock: 0,
+      alignedFor: 0,
+      steeringChanges: 0,
+      lastSteerSign: 0,
+      trail: [],
+      firstViolation: null,
+      result: null,
+      resultReason: '',
+      stars: 0,
+      nearLine: false
+    };
+  }
+
+  function nearestWheel(state, wheels, edge, boundary) {
+    var selected = wheels[0];
+    var bestDistance = Infinity;
+    var index;
+    var currentDistance;
+    for (index = 0; index < wheels.length; index += 1) {
+      currentDistance = distance(wheels[index].x, wheels[index].y, boundary.x, boundary.y);
+      if (currentDistance < bestDistance) {
+        bestDistance = currentDistance;
+        selected = wheels[index];
+      }
+    }
+    return {
+      x: selected.x,
+      y: selected.y,
+      wheel: selected.id,
+      edge: edge,
+      time: state.elapsed,
+      heading: state.heading,
+      speed: state.speed
+    };
+  }
+
+  function violationForWheel(wheel) {
+    var bounds = config.get('course.bounds');
+    var parking = config.get('course.parking');
+    var margin = number('course.collisionMargin', 4);
+    var wallMargin = number('course.parking.wallMargin', 6);
+    var edge = '';
+    var boundary = {x: wheel.x, y: wheel.y};
+
+    if (wheel.x < bounds.left + margin) {
+      edge = 'yardEdge';
+      boundary.x = bounds.left;
+    } else if (wheel.x > bounds.right - margin) {
+      edge = 'yardEdge';
+      boundary.x = bounds.right;
+    } else if (wheel.y < bounds.top + margin) {
+      edge = 'yardEdge';
+      boundary.y = bounds.top;
+    } else if (wheel.y > bounds.bottom - margin) {
+      edge = 'yardEdge';
+      boundary.y = bounds.bottom;
+    }
+
+    if (!edge && wheel.x >= parking.left && wheel.x <= parking.right) {
+      if (wheel.y < parking.top + wallMargin) {
+        edge = 'bayWall';
+        boundary.y = parking.top;
+      } else if (wheel.y > parking.bottom - wallMargin) {
+        edge = 'bayWall';
+        boundary.y = parking.bottom;
+      }
+    }
+    if (!edge && wheel.x > parking.right - wallMargin && wheel.y >= parking.top && wheel.y <= parking.bottom) {
+      edge = 'bayWall';
+      boundary.x = parking.right;
+    }
+    if (!edge) return null;
+    return {
+      x: wheel.x,
+      y: wheel.y,
+      wheel: wheel.id,
+      edge: edge,
+      time: 0,
+      heading: 0,
+      speed: 0,
+      boundary: boundary
+    };
+  }
+
+  function detectViolation(state) {
+    var wheels = wheelPositions(state);
+    var cones = config.get('course.gateCones', []);
+    var index;
+    var violation;
+    var cone;
+    var radius;
+    var wheel;
+    var closestCone;
+    var closestDistance;
+    for (index = 0; index < wheels.length; index += 1) {
+      violation = violationForWheel(wheels[index]);
+      if (violation) {
+        violation.time = state.elapsed;
+        violation.heading = state.heading;
+        violation.speed = state.speed;
+        return violation;
+      }
+    }
+    radius = number('vehicle.width', 25) * 0.42;
+    for (index = 0; index < cones.length; index += 1) {
+      cone = cones[index];
+      closestCone = null;
+      closestDistance = Infinity;
+      for (var wheelIndex = 0; wheelIndex < wheels.length; wheelIndex += 1) {
+        wheel = wheels[wheelIndex];
+        var currentDistance = distance(wheel.x, wheel.y, cone.x, cone.y);
+        if (currentDistance < closestDistance) {
+          closestDistance = currentDistance;
+          closestCone = wheel;
+        }
+      }
+      if (closestDistance < cone.radius + radius) {
+        return {
+          x: closestCone.x,
+          y: closestCone.y,
+          wheel: closestCone.id,
+          edge: 'cone',
+          time: state.elapsed,
+          heading: state.heading,
+          speed: state.speed,
+          boundary: {x: cone.x, y: cone.y}
+        };
+      }
+    }
+    return null;
+  }
+
+  function nearLineDistance(state) {
+    var parking = config.get('course.parking');
+    var wheels = wheelPositions(state);
+    var minimum = Infinity;
+    var index;
+    var wheel;
+    var current;
+    for (index = 0; index < wheels.length; index += 1) {
+      wheel = wheels[index];
+      if (wheel.x <= parking.right + 18 && wheel.x >= parking.left - 18) {
+        current = Math.min(Math.abs(wheel.y - parking.top), Math.abs(wheel.y - parking.bottom));
+        minimum = Math.min(minimum, current);
+      }
+      if (wheel.y <= parking.bottom + 18 && wheel.y >= parking.top - 18) {
+        current = Math.abs(wheel.x - parking.right);
+        minimum = Math.min(minimum, current);
+      }
+    }
+    return minimum;
+  }
+
+  function isParked(state) {
+    var parking = config.get('course.parking');
+    var bodyHalfLength = number('vehicle.length', 48) / 2;
+    var bodyHalfWidth = number('vehicle.width', 25) / 2;
+    return Math.abs(state.x - parking.centerX) <= parking.centerToleranceX &&
+      Math.abs(state.y - parking.centerY) <= parking.centerToleranceY &&
+      state.x - bodyHalfLength >= parking.left + parking.wallMargin &&
+      state.x + bodyHalfLength <= parking.right - parking.wallMargin &&
+      state.y - bodyHalfWidth >= parking.top + parking.wallMargin &&
+      state.y + bodyHalfWidth <= parking.bottom - parking.wallMargin &&
+      angleDifference(state.heading, parking.heading) <= parking.headingTolerance;
+  }
+
+  function trailSample(state) {
+    var wheels = wheelPositions(state);
+    return {
+      time: state.elapsed,
+      x: state.x,
+      y: state.y,
+      heading: state.heading,
+      leftX: wheels[2].x,
+      leftY: wheels[2].y,
+      rightX: wheels[3].x,
+      rightY: wheels[3].y,
+      near: state.nearLine
+    };
+  }
+
+  function update(state, input, rawDelta) {
+    var maxFrame = number('viewport.maxFrameSec', 0.06);
+    var dt = Math.max(0, Math.min(Number(rawDelta) || 0, maxFrame));
+    var steerInput = Math.max(-1, Math.min(1, Number(input.steering) || 0));
+    var steerSign = steerInput < -0.16 ? -1 : (steerInput > 0.16 ? 1 : 0);
+    var driveDirection = input.forward && !input.reverse ? 1 : (input.reverse && !input.forward ? -1 : 0);
+    var acceleration = number('vehicle.acceleration', 112);
+    var brakePower = number('vehicle.brakePower', 180);
+    var targetSpeed = 0;
+    var steeringTarget;
+    var sampleEvery = number('run.trailSampleSec', 0.09);
+    var sampleDistance = number('run.trailMinDistance', 1.2);
+    var maximumTrail = number('run.maxTrailSamples', 720);
+    var violation;
+    var parking;
+    var sample;
+    var previousSample;
+
+    if (state.result || dt <= 0) return {changed: false, event: null};
+    state.elapsed += dt;
+    if (steerSign !== state.lastSteerSign) {
+      if (steerSign) state.steeringChanges += 1;
+      state.lastSteerSign = steerSign;
+    }
+
+    if (driveDirection > 0) targetSpeed = number('vehicle.maxForwardSpeed', 67);
+    if (driveDirection < 0) targetSpeed = -number('vehicle.maxReverseSpeed', 58);
+    if (driveDirection) {
+      if (state.speed * driveDirection < 0) state.speed = approach(state.speed, 0, brakePower * dt);
+      else state.speed = approach(state.speed, targetSpeed, acceleration * dt);
+    } else {
+      state.speed = approach(state.speed, 0, brakePower * dt);
+    }
+
+    steeringTarget = steerInput * number('input.steerLimit', 0.28);
+    state.steering = approach(state.steering, steeringTarget, number('input.steerResponse', 5.2) * dt);
+    state.heading = wrapAngle(state.heading + (state.speed / number('vehicle.wheelbase', 34)) * Math.tan(state.steering) * dt);
+    state.x += Math.sin(state.heading) * state.speed * dt;
+    state.y -= Math.cos(state.heading) * state.speed * dt;
+    state.nearLine = nearLineDistance(state) < number('run.nearLineDistance', 22);
+
+    state.sampleClock += dt;
+    if (state.sampleClock >= sampleEvery) {
+      state.sampleClock = 0;
+      sample = trailSample(state);
+      previousSample = state.trail.length ? state.trail[state.trail.length - 1] : state.trailOrigin;
+      if (distance(sample.x, sample.y, previousSample.x, previousSample.y) >= sampleDistance) {
+        state.trail.push(sample);
+        if (state.trail.length > maximumTrail) state.trail.shift();
+      }
+    }
+
+    violation = detectViolation(state);
+    if (violation) {
+      state.firstViolation = violation;
+      state.result = 'failure';
+      state.resultReason = violation.edge;
+      return {changed: true, event: violation};
+    }
+
+    parking = config.get('course.parking');
+    if (isParked(state) && Math.abs(state.speed) <= number('run.successSpeed', 12)) {
+      state.alignedFor += dt;
+    } else {
+      state.alignedFor = 0;
+    }
+    if (state.alignedFor >= number('run.successHoldSec', 0.62)) {
+      state.result = 'success';
+      state.resultReason = 'parked';
+      state.stars = calculateStars(state);
+      return {changed: true, event: {edge: 'parked', x: state.x, y: state.y, time: state.elapsed}};
+    }
+    if (state.elapsed >= number('run.timeLimitSec', 55)) {
+      state.result = 'failure';
+      state.resultReason = 'timeout';
+      state.firstViolation = {edge: 'timeout', x: state.x, y: state.y, time: state.elapsed, wheel: ''};
+      return {changed: true, event: state.firstViolation};
+    }
+    return {changed: true, event: null};
+  }
+
+  function calculateStars(state) {
+    if (!state || state.result !== 'success') return 0;
+    if (state.elapsed <= number('run.threeStarTimeSec', 18) && state.steeringChanges <= number('run.cleanSteeringChanges', 2)) return 3;
+    if (state.elapsed <= number('run.twoStarTimeSec', 32)) return 2;
+    return number('run.oneStarFloor', 1);
+  }
+
+  function stateSignature(state) {
+    return [state.x, state.y, state.heading, state.speed, state.elapsed, state.steeringChanges, state.result].join('|');
+  }
+
+  return {
+    createRun: createRun,
+    update: update,
+    calculateStars: calculateStars,
+    wheelPositions: wheelPositions,
+    corners: corners,
+    angleDifference: angleDifference,
+    distance: distance,
+    isParked: isParked,
+    detectViolation: detectViolation,
+    stateSignature: stateSignature
+  };
+}());
+window.WHEELMARK_RULES = WHEELMARK_RULES;
+
+
+/* ===== 05-draw.js ===== */
+/* Canvas 2D presentation, touch targets and game feedback. */
+var WHEELMARK_DRAW = (function () {
+  'use strict';
+
+  var ctx = WHEELMARK_CORE.layout.ctx;
+  var config = WHEELMARK_CORE.config;
+
+  function color(path, fallback) {
+    return config.get('visual.palette.' + path, fallback);
+  }
+
+  function pathRoundRect(context, x, y, width, height, radius) {
+    var r = Math.max(0, Math.min(radius, width / 2, height / 2));
+    context.beginPath();
+    context.moveTo(x + r, y);
+    context.lineTo(x + width - r, y);
+    context.quadraticCurveTo(x + width, y, x + width, y + r);
+    context.lineTo(x + width, y + height - r);
+    context.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+    context.lineTo(x + r, y + height);
+    context.quadraticCurveTo(x, y + height, x, y + height - r);
+    context.lineTo(x, y + r);
+    context.quadraticCurveTo(x, y, x + r, y);
+    context.closePath();
+  }
+
+  function addHit(app, id, x, y, width, height, type) {
+    var safe = WHEELMARK_CORE.safeDesignBounds();
+    var minimumTap = Number(config.get('viewport.minTapSize')) || 40;
+    var rect = {
+      id: id,
+      x: x,
+      y: y,
+      w: width,
+      h: height,
+      type: type || 'tap',
+      tapSize: width >= minimumTap && height >= minimumTap
+    };
+    if (!rect.tapSize || rect.x < safe.left || rect.y < safe.top || rect.x + rect.w > safe.right || rect.y + rect.h > safe.bottom) {
+      rect.safe = false;
+    } else {
+      rect.safe = true;
+    }
+    app.hits.push(rect);
+  }
+
+  function fillText(text, x, y, size, fill, align, weight) {
+    ctx.fillStyle = fill;
+    ctx.textAlign = align || 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = (weight || 600) + ' ' + size + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+    ctx.fillText(String(text), x, y);
+  }
+
+  function drawButton(rect, title, subtitle, active, tone) {
+    var background = active ? color('teal', '#76c9bc') : (tone || '#243438');
+    var foreground = active ? color('night', '#18272a') : color('cream', '#f3ead4');
+    ctx.save();
+    pathRoundRect(ctx, rect.x, rect.y, rect.w, rect.h, 17);
+    ctx.fillStyle = background;
+    ctx.fill();
+    ctx.strokeStyle = active ? color('white', '#fffaf0') : 'rgba(243,234,212,0.2)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    fillText(title, rect.x + rect.w / 2, rect.y + rect.h * 0.43, 13, foreground, 'center', 800);
+    if (subtitle) fillText(subtitle, rect.x + rect.w / 2, rect.y + rect.h * 0.72, 10, active ? '#274347' : color('muted', '#b3c0b4'), 'center', 600);
+    ctx.restore();
+  }
+
+  function drawImageCover(image, x, y, width, height) {
+    var sourceWidth;
+    var sourceHeight;
+    var sourceRatio;
+    var targetRatio;
+    var sx = 0;
+    var sy = 0;
+    var sw;
+    var sh;
+    if (!image || !image.complete || !image.naturalWidth) return false;
+    sourceWidth = image.naturalWidth;
+    sourceHeight = image.naturalHeight;
+    sourceRatio = sourceWidth / sourceHeight;
+    targetRatio = width / height;
+    sw = sourceWidth;
+    sh = sourceHeight;
+    if (sourceRatio > targetRatio) {
+      sw = sourceHeight * targetRatio;
+      sx = (sourceWidth - sw) / 2;
+    } else {
+      sh = sourceWidth / targetRatio;
+      sy = (sourceHeight - sh) / 2;
+    }
+    ctx.drawImage(image, sx, sy, sw, sh, x, y, width, height);
+    return true;
+  }
+
+  function drawCoach(x, y, radius) {
+    var image = WHEELMARK_ASSETS.get('coach');
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = color('cream', '#f3ead4');
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    if (image && image.complete && image.naturalWidth) {
+      ctx.drawImage(image, x - radius, y - radius, radius * 2, radius * 2);
+    }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(243,234,212,0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  function drawGrass() {
+    var image = WHEELMARK_ASSETS.get('grass');
+    ctx.fillStyle = color('grass', '#7b9075');
+    ctx.fillRect(0, 0, 402, 619);
+    if (image && image.complete && image.naturalWidth) {
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      ctx.drawImage(image, 0, 0, 402, 619);
+      ctx.restore();
+    }
+    ctx.fillStyle = 'rgba(18,39,42,0.19)';
+    ctx.fillRect(0, 0, 402, 619);
+  }
+
+  function drawAsphaltPanel() {
+    var image = WHEELMARK_ASSETS.get('asphalt');
+    ctx.save();
+    pathRoundRect(ctx, 14, 116, 374, 342, 25);
+    ctx.fillStyle = color('asphalt', '#354348');
+    ctx.fill();
+    ctx.clip();
+    if (image && image.complete && image.naturalWidth) {
+      ctx.globalAlpha = Number(config.get('visual.textureAlpha')) || 0.42;
+      ctx.drawImage(image, 14, 116, 374, 342);
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(21,35,38,0.19)';
+    ctx.fillRect(14, 116, 374, 342);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(243,234,212,0.22)';
+    ctx.lineWidth = 2;
+    pathRoundRect(ctx, 14, 116, 374, 342, 25);
+    ctx.stroke();
+  }
+
+  function drawCone(x, y, scale) {
+    var radius = 8 * scale;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(12,24,27,0.32)';
+    ctx.beginPath();
+    ctx.ellipse(1, 4, radius * 1.1, radius * 0.78, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#db784b';
+    ctx.beginPath();
+    ctx.moveTo(0, -radius);
+    ctx.lineTo(radius * 0.78, radius * 0.9);
+    ctx.lineTo(-radius * 0.78, radius * 0.9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#f6dfb4';
+    ctx.lineWidth = 2 * scale;
+    ctx.beginPath();
+    ctx.moveTo(-radius * 0.44, 1);
+    ctx.lineTo(radius * 0.44, 1);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawParkingBay(app) {
+    var parking = config.get('course.parking');
+    var ghost = {x: parking.centerX, y: parking.centerY, heading: parking.heading};
+    ctx.save();
+    ctx.strokeStyle = 'rgba(243,234,212,0.84)';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(parking.left, parking.top);
+    ctx.lineTo(parking.right, parking.top);
+    ctx.lineTo(parking.right, parking.bottom);
+    ctx.lineTo(parking.left, parking.bottom);
+    ctx.stroke();
+
+    ctx.setLineDash([6, 8]);
+    ctx.strokeStyle = 'rgba(239,184,92,0.88)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(parking.left, parking.top + 10);
+    ctx.lineTo(parking.left, parking.bottom - 10);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = 'rgba(118,201,188,0.08)';
+    ctx.fillRect(parking.left + 5, parking.top + 5, parking.right - parking.left - 10, parking.bottom - parking.top - 10);
+    fillText(WHEELMARK_I18N.text('target', app.lang), parking.left + 14, parking.top + 19, 9, color('cream', '#f3ead4'), 'left', 800);
+    fillText('02', parking.right - 20, parking.top + 20, 15, 'rgba(243,234,212,0.72)', 'center', 800);
+
+    ctx.save();
+    ctx.globalAlpha = 0.15;
+    drawCar(ghost, false);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawApproachGuide() {
+    var points = config.get('course.approachGuide', []);
+    var index;
+    if (!points || points.length < 2) return;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(239,184,92,0.24)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([3, 8]);
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (index = 1; index < points.length; index += 1) ctx.lineTo(points[index].x, points[index].y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  function drawWheelTrail(app) {
+    var run = app.run;
+    var trail = run ? run.trail : [];
+    var index;
+    var first;
+    var second;
+    var lineWidth = 4;
+    if (!trail || trail.length < 2) return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.globalAlpha = Number(config.get('visual.trailAlpha')) || 0.62;
+    for (index = 1; index < trail.length; index += 1) {
+      first = trail[index - 1];
+      second = trail[index];
+      ctx.strokeStyle = second.near ? color('amber', '#efb85c') : color('teal', '#76c9bc');
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      ctx.moveTo(first.leftX, first.leftY);
+      ctx.lineTo(second.leftX, second.leftY);
+      ctx.moveTo(first.rightX, first.rightY);
+      ctx.lineTo(second.rightX, second.rightY);
+      ctx.stroke();
+    }
+    ctx.restore();
+    if (run.firstViolation) drawViolationMarker(run.firstViolation, app.clock);
+  }
+
+  function drawViolationMarker(violation, clock) {
+    var radius = 8 + Math.sin(clock * 5) * 1.6;
+    ctx.save();
+    ctx.fillStyle = 'rgba(238,113,92,0.18)';
+    ctx.beginPath();
+    ctx.arc(violation.x, violation.y, radius * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = color('red', '#ee715c');
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(violation.x, violation.y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = color('red', '#ee715c');
+    ctx.beginPath();
+    ctx.arc(violation.x, violation.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCar(state, shadow) {
+    var length = Number(config.get('vehicle.length')) || 48;
+    var width = Number(config.get('vehicle.width')) || 25;
+    var wheelBase = Number(config.get('vehicle.wheelbase')) || 34;
+    var wheelOffset = Number(config.get('vehicle.wheelOffset')) || 9;
+    ctx.save();
+    ctx.translate(state.x, state.y);
+    ctx.rotate(state.heading);
+    if (shadow !== false) {
+      ctx.fillStyle = 'rgba(10,18,20,' + (Number(config.get('visual.carShadowAlpha')) || 0.3) + ')';
+      pathRoundRect(ctx, -width / 2 + 3, -length / 2 + 5, width, length, 8);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#202c30';
+    pathRoundRect(ctx, -width / 2 - 2, -wheelBase / 2 - 8, 5, 12, 2);
+    ctx.fill();
+    pathRoundRect(ctx, width / 2 - 3, -wheelBase / 2 - 8, 5, 12, 2);
+    ctx.fill();
+    pathRoundRect(ctx, -width / 2 - 2, wheelBase / 2 - 4, 5, 12, 2);
+    ctx.fill();
+    pathRoundRect(ctx, width / 2 - 3, wheelBase / 2 - 4, 5, 12, 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#d59c54';
+    pathRoundRect(ctx, -width / 2 - 2, -13, 5, 7, 2);
+    ctx.fill();
+    pathRoundRect(ctx, width / 2 - 3, -13, 5, 7, 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#f0eadc';
+    ctx.strokeStyle = '#213338';
+    ctx.lineWidth = 1.4;
+    pathRoundRect(ctx, -width / 2, -length / 2, width, length, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#243c45';
+    pathRoundRect(ctx, -width * 0.36, -length * 0.25, width * 0.72, length * 0.43, 5);
+    ctx.fill();
+    ctx.fillStyle = '#477a93';
+    pathRoundRect(ctx, -width * 0.33, -length * 0.2, width * 0.66, length * 0.2, 4);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(243,234,212,0.75)';
+    pathRoundRect(ctx, -width * 0.31, 1, width * 0.62, 6, 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#e6c982';
+    ctx.beginPath();
+    ctx.arc(-width * 0.28, -length / 2 + 4, 2, 0, Math.PI * 2);
+    ctx.arc(width * 0.28, -length / 2 + 4, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(238,113,92,0.72)';
+    ctx.fillRect(-width * 0.28, length / 2 - 5, width * 0.56, 2.5);
+    ctx.restore();
+  }
+
+  function drawCourse(app) {
+    var bounds = config.get('course.bounds');
+    var start = config.get('course.start');
+    var cones = config.get('course.gateCones', []);
+    var index;
+    drawGrass();
+    drawAsphaltPanel();
+    ctx.save();
+    ctx.strokeStyle = 'rgba(243,234,212,0.28)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 11]);
+    ctx.strokeRect(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top);
+    ctx.setLineDash([]);
+    ctx.restore();
+    drawApproachGuide();
+    drawParkingBay(app);
+    for (index = 0; index < cones.length; index += 1) drawCone(cones[index].x, cones[index].y, 1);
+    ctx.fillStyle = 'rgba(239,184,92,0.16)';
+    ctx.beginPath();
+    ctx.arc(start.x, start.y, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(239,184,92,0.68)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(start.x, start.y, 12, 0, Math.PI * 2);
+    ctx.stroke();
+    fillText(WHEELMARK_I18N.text('startPoint', app.lang), start.x, start.y + 29, 8, color('cream', '#f3ead4'), 'center', 800);
+    if (app.run) drawWheelTrail(app);
+    if (app.run) drawCar(app.run, true);
+  }
+
+  function drawTopToggles(app) {
+    var safe = WHEELMARK_CORE.safeDesignBounds();
+    var top = Math.max(25, safe.top + 12);
+    var langX = 324;
+    var buttonWidth = 54;
+    var buttonHeight = 40;
+    pathRoundRect(ctx, langX, top, buttonWidth, buttonHeight, 14);
+    ctx.fillStyle = 'rgba(17,34,37,0.76)';
+    ctx.fill();
+    fillText(WHEELMARK_I18N.text('language', app.lang), langX + buttonWidth / 2, top + buttonHeight / 2, 10, color('cream', '#f3ead4'), 'center', 700);
+    addHit(app, 'lang', langX, top, buttonWidth, buttonHeight, 'tap');
+
+    pathRoundRect(ctx, 260, top, buttonWidth, buttonHeight, 14);
+    ctx.fillStyle = 'rgba(17,34,37,0.76)';
+    ctx.fill();
+    fillText(app.mute ? '♪×' : '♪', 287, top + buttonHeight / 2, 15, color('cream', '#f3ead4'), 'center', 700);
+    addHit(app, 'mute', 260, top, buttonWidth, buttonHeight, 'tap');
+  }
+
+  function drawHome(app) {
+    var image = WHEELMARK_ASSETS.get('poster');
+    var safe = WHEELMARK_CORE.safeDesignBounds();
+    var startY = Math.min(484, safe.bottom - 96);
+    drawImageCover(image, 0, 0, 402, 619);
+    var shade = ctx.createLinearGradient(0, 0, 0, 619);
+    shade.addColorStop(0, 'rgba(15,30,33,0.35)');
+    shade.addColorStop(0.52, 'rgba(15,30,33,0.13)');
+    shade.addColorStop(1, 'rgba(15,30,33,0.88)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, 402, 619);
+    drawTopToggles(app);
+
+    fillText(WHEELMARK_I18N.text('title', app.lang), 28, Math.max(142, safe.top + 86), 30, color('white', '#fffaf0'), 'left', 850);
+    fillText(WHEELMARK_I18N.text('subtitle', app.lang), 30, Math.max(178, safe.top + 122), 14, color('cream', '#f3ead4'), 'left', 600);
+
+    ctx.save();
+    pathRoundRect(ctx, 22, 234, 358, 112, 22);
+    ctx.fillStyle = 'rgba(20,39,42,0.83)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(243,234,212,0.23)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    drawCoach(73, 289, 34);
+    fillText(WHEELMARK_I18N.text('tip', app.lang), 121, 273, 15, color('cream', '#f3ead4'), 'left', 750);
+    fillText(WHEELMARK_I18N.text('coachLine', app.lang), 121, 300, 11, color('muted', '#b3c0b4'), 'left', 500);
+    fillText(WHEELMARK_I18N.text('howTo', app.lang), 121, 322, 10, color('amber', '#efb85c'), 'left', 650);
+    ctx.restore();
+
+    drawButton({x: 26, y: startY, w: 350, h: 62}, WHEELMARK_I18N.text('start', app.lang), '', false, color('teal', '#76c9bc'));
+    addHit(app, 'start', 26, startY, 350, 62, 'tap');
+    fillText(WHEELMARK_I18N.text('releaseBrake', app.lang), 201, startY + 82, 10, color('cream', '#f3ead4'), 'center', 600);
+  }
+
+  function drawSteeringPad(app, y) {
+    var rect = {x: 24, y: y, w: 168, h: 84};
+    var centerX = rect.x + rect.w / 2;
+    var centerY = rect.y + rect.h / 2;
+    var steer = app.input.steering;
+    var wheelRotation = steer * 0.72;
+    ctx.save();
+    pathRoundRect(ctx, rect.x, rect.y, rect.w, rect.h, 20);
+    ctx.fillStyle = 'rgba(24,39,42,0.93)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(243,234,212,0.23)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.translate(centerX, centerY + 5);
+    ctx.rotate(wheelRotation);
+    ctx.strokeStyle = color('cream', '#f3ead4');
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 21, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-20, 0);
+    ctx.lineTo(20, 0);
+    ctx.moveTo(0, -19);
+    ctx.lineTo(0, 8);
+    ctx.stroke();
+    ctx.restore();
+    fillText(WHEELMARK_I18N.text('steerLeft', app.lang), rect.x + 14, centerY, 9, color('amber', '#efb85c'), 'left', 750);
+    fillText(WHEELMARK_I18N.text('steerRight', app.lang), rect.x + rect.w - 14, centerY, 9, color('amber', '#efb85c'), 'right', 750);
+    fillText(WHEELMARK_I18N.text('steering', app.lang), centerX, rect.y + 15, 8, color('muted', '#b3c0b4'), 'center', 700);
+    addHit(app, 'steer', rect.x, rect.y, rect.w, rect.h, 'hold-steer');
+  }
+
+  function drawControls(app) {
+    var safe = WHEELMARK_CORE.safeDesignBounds();
+    var y = Math.min(499, safe.bottom - 93);
+    var pedalY = y + 4;
+    var pedalHeight = 40;
+    drawSteeringPad(app, y);
+    drawButton({x: 202, y: pedalY, w: 84, h: pedalHeight}, WHEELMARK_I18N.text('forward', app.lang), '↑', app.input.forward, '#4b7465');
+    addHit(app, 'forward', 202, pedalY, 84, pedalHeight, 'hold-pedal');
+    drawButton({x: 294, y: pedalY, w: 84, h: pedalHeight}, WHEELMARK_I18N.text('reverse', app.lang), '↓', app.input.reverse, '#845945');
+    addHit(app, 'reverse', 294, pedalY, 84, pedalHeight, 'hold-pedal');
+    fillText(WHEELMARK_I18N.text('releaseBrake', app.lang), 296, y + 68, 9, color('cream', '#f3ead4'), 'center', 600);
+  }
+
+  function drawPlay(app) {
+    var safe = WHEELMARK_CORE.safeDesignBounds();
+    var headerY = Math.max(25, safe.top + 10);
+    drawCourse(app);
+    drawTopToggles(app);
+    fillText(WHEELMARK_I18N.text('stage', app.lang), 22, headerY + 8, 11, color('cream', '#f3ead4'), 'left', 800);
+    fillText(String(Math.max(0, Math.ceil(Number(config.get('run.timeLimitSec')) - app.run.elapsed))) + WHEELMARK_I18N.text('seconds', app.lang), 22, headerY + 31, 11, color('amber', '#efb85c'), 'left', 700);
+    pathRoundRect(ctx, 194, headerY + 15, 52, 40, 13);
+    ctx.fillStyle = 'rgba(17,34,37,0.76)';
+    ctx.fill();
+    fillText(WHEELMARK_I18N.text('pause', app.lang), 220, headerY + 35, 9, color('cream', '#f3ead4'), 'center', 700);
+    addHit(app, 'pause', 194, headerY + 15, 52, 40, 'tap');
+
+    if (app.run.nearLine) {
+      pathRoundRect(ctx, 72, 465, 258, 22, 11);
+      ctx.fillStyle = 'rgba(35,31,26,0.83)';
+      ctx.fill();
+      fillText(WHEELMARK_I18N.text('nearLine', app.lang), 201, 476, 10, color('amber', '#efb85c'), 'center', 700);
+    } else {
+      fillText(WHEELMARK_I18N.text('hint', app.lang), 201, 477, 10, color('cream', '#f3ead4'), 'center', 600);
+    }
+    drawControls(app);
+  }
+
+  function resultReason(app) {
+    var run = app.run;
+    var violation = run.firstViolation;
+    if (!violation) return WHEELMARK_I18N.text('resultHint', app.lang);
+    if (violation.edge === 'timeout') return WHEELMARK_I18N.text('timeout', app.lang);
+    var wheelName = WHEELMARK_I18N.text(violation.wheel || 'leftRear', app.lang);
+    var reasonKey = violation.edge === 'yardEdge' ? 'outOfBounds' : (violation.edge === 'cone' ? 'cone' : 'bayWall');
+    return wheelName + ' ' + WHEELMARK_I18N.text(reasonKey, app.lang);
+  }
+
+  function drawResult(app) {
+    var run = app.run;
+    var safe = WHEELMARK_CORE.safeDesignBounds();
+    var top = Math.max(32, safe.top + 12);
+    var panelY = Math.min(456, safe.bottom - 146);
+    var detail = run.firstViolation ? WHEELMARK_I18N.text('firstCrossing', app.lang) + ' · ' + run.firstViolation.time.toFixed(1) + WHEELMARK_I18N.text('seconds', app.lang) : WHEELMARK_I18N.text('record', app.lang) + ' · ' + (app.bestTime ? app.bestTime.toFixed(1) + WHEELMARK_I18N.text('seconds', app.lang) : '—');
+    drawCourse(app);
+    ctx.fillStyle = 'rgba(14,27,30,0.14)';
+    ctx.fillRect(0, 0, 402, 619);
+    pathRoundRect(ctx, 18, top - 13, 366, 58, 18);
+    ctx.fillStyle = 'rgba(24,39,42,0.94)';
+    ctx.fill();
+    fillText(WHEELMARK_I18N.text(run.result === 'success' ? 'success' : 'failure', app.lang), 201, top + 3, 18, color(run.result === 'success' ? 'teal' : 'red', run.result === 'success' ? '#76c9bc' : '#ee715c'), 'center', 850);
+
+    if (run.result === 'success') {
+      var starText = '';
+      var starIndex;
+      for (starIndex = 0; starIndex < run.stars; starIndex += 1) starText += starIndex ? ' ★' : '★';
+      fillText(WHEELMARK_I18N.text(run.stars === 3 ? 'threeStars' : (run.stars === 2 ? 'twoStars' : 'oneStar'), app.lang) + '  ' + starText, 201, top + 28, 10, color('cream', '#f3ead4'), 'center', 650);
+    } else {
+      fillText(resultReason(app), 201, top + 29, 10, color('cream', '#f3ead4'), 'center', 650);
+    }
+
+    pathRoundRect(ctx, 20, panelY, 362, 140, 21);
+    ctx.fillStyle = 'rgba(31,50,53,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(243,234,212,0.25)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    drawCoach(55, panelY + 44, 21);
+    fillText(WHEELMARK_I18N.text('time', app.lang) + '  ' + run.elapsed.toFixed(1) + WHEELMARK_I18N.text('seconds', app.lang), 87, panelY + 25, 10, color('cream', '#f3ead4'), 'left', 700);
+    fillText(WHEELMARK_I18N.text('steeringChanges', app.lang) + '  ' + String(run.steeringChanges), 87, panelY + 45, 9, color('muted', '#b3c0b4'), 'left', 600);
+    fillText(detail, 87, panelY + 64, 8, run.firstViolation ? color('red', '#ee715c') : color('amber', '#efb85c'), 'left', 700);
+    drawButton({x: 32, y: panelY + 83, w: 208, h: 44}, WHEELMARK_I18N.text('tryAgain', app.lang), '', false, color('teal', '#76c9bc'));
+    addHit(app, 'tryAgain', 32, panelY + 83, 208, 44, 'tap');
+    drawButton({x: 250, y: panelY + 83, w: 120, h: 44}, WHEELMARK_I18N.text('home', app.lang), '', false, '#293a3d');
+    addHit(app, 'home', 250, panelY + 83, 120, 44, 'tap');
+  }
+
+  function drawPause(app) {
+    var safe = WHEELMARK_CORE.safeDesignBounds();
+    var top = Math.max(145, safe.top + 104);
+    drawCourse(app);
+    ctx.fillStyle = 'rgba(14,27,30,0.75)';
+    ctx.fillRect(0, 0, 402, 619);
+    pathRoundRect(ctx, 34, top, 334, 300, 24);
+    ctx.fillStyle = 'rgba(31,50,53,0.98)';
+    ctx.fill();
+    fillText(WHEELMARK_I18N.text('paused', app.lang), 201, top + 57, 20, color('cream', '#f3ead4'), 'center', 800);
+    drawButton({x: 62, y: top + 117, w: 278, h: 56}, WHEELMARK_I18N.text('resume', app.lang), '', false, color('teal', '#76c9bc'));
+    addHit(app, 'resume', 62, top + 117, 278, 56, 'tap');
+    drawButton({x: 62, y: top + 190, w: 278, h: 56}, WHEELMARK_I18N.text('restart', app.lang), '', false, '#293a3d');
+    addHit(app, 'restart', 62, top + 190, 278, 56, 'tap');
+  }
+
+  function drawFatal(app) {
+    drawGrass();
+    ctx.fillStyle = 'rgba(14,27,30,0.72)';
+    ctx.fillRect(0, 0, 402, 619);
+    drawCoach(201, 245, 42);
+    fillText(WHEELMARK_I18N.text('fatal', app.lang), 201, 318, 15, color('cream', '#f3ead4'), 'center', 700);
+    drawButton({x: 32, y: 430, w: 338, h: 58}, WHEELMARK_I18N.text('restart', app.lang), '', false, color('teal', '#76c9bc'));
+    addHit(app, 'fatalRetry', 32, 430, 338, 58, 'tap');
+  }
+
+  function drawGrain() {
+    var image = WHEELMARK_ASSETS.get('grain');
+    var x;
+    var y;
+    if (!image || !image.complete || !image.naturalWidth) return;
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    for (y = 0; y < 619; y += 128) {
+      for (x = 0; x < 402; x += 128) ctx.drawImage(image, x, y, 128, 128);
+    }
+    ctx.restore();
+  }
+
+  function draw(app) {
+    var layout = WHEELMARK_CORE.layout;
+    app.hits = [];
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, layout.canvas.width, layout.canvas.height);
+    ctx.restore();
+    if (app.scene === 'home') drawHome(app);
+    else if (app.scene === 'play') drawPlay(app);
+    else if (app.scene === 'result') drawResult(app);
+    else if (app.scene === 'pause') drawPause(app);
+    else drawFatal(app);
+    drawGrain();
+    return app.hits;
+  }
+
+  return {draw: draw, addHit: addHit, drawCar: drawCar};
+}());
+window.WHEELMARK_DRAW = WHEELMARK_DRAW;
+
+
+/* ===== 06-app.js ===== */
+/* App state, touch/mouse/keyboard input, persistence and animation loop. */
+var WHEELMARK_APP = (function () {
+  'use strict';
+
+  var canvas = WHEELMARK_CORE.layout.canvas;
+  var live = document.getElementById('live');
+  var app = {
+    scene: 'home',
+    returnScene: 'play',
+    lang: 'en',
+    mute: false,
+    hidden: false,
+    resumedFromHidden: false,
+    ready: false,
+    fatalMessage: '',
+    run: null,
+    attempt: 0,
+    bestTime: 0,
+    bestSteerChanges: null,
+    input: {steering: 0, forward: false, reverse: false, pointers: {}},
+    hits: [],
+    clock: 0,
+    lastFrame: 0,
+    frame: 0,
+    assetState: null
+  };
+
+  function number(path, fallback) {
+    return Number(WHEELMARK_CORE.config.get(path, fallback));
+  }
+
+  function storedString(key) {
+    var value = WHEELMARK_CORE.storageGet(key);
+    return typeof value === 'string' ? value : '';
+  }
+
+  function clearInput() {
+    app.input.steering = 0;
+    app.input.forward = false;
+    app.input.reverse = false;
+    app.input.pointers = {};
+  }
+
+  function announce(message) {
+    if (live) live.textContent = message;
+  }
+
+  function saveBoolean(key, value) {
+    WHEELMARK_CORE.storageSet(key, value ? '1' : '0');
+  }
+
+  function toggleLanguage() {
+    app.lang = app.lang === 'en' ? 'zh' : 'en';
+    WHEELMARK_CORE.storageSet('lang', app.lang);
+    document.documentElement.lang = app.lang;
+    announce(WHEELMARK_I18N.text('title', app.lang));
+  }
+
+  function toggleMute() {
+    app.mute = !app.mute;
+    saveBoolean('mute', app.mute);
+    if (!app.mute) WHEELMARK_AUDIO.resume();
+  }
+
+  function start() {
+    app.attempt += 1;
+    app.run = WHEELMARK_RULES.createRun(app.attempt);
+    app.scene = 'play';
+    clearInput();
+    app.lastFrame = 0;
+    WHEELMARK_AUDIO.play('start');
+    announce(WHEELMARK_I18N.text('tip', app.lang));
+  }
+
+  function goHome() {
+    clearInput();
+    app.scene = 'home';
+    app.lastFrame = 0;
+    announce(WHEELMARK_I18N.text('title', app.lang));
+  }
+
+  function finishRun() {
+    var run = app.run;
+    if (!run) return;
+    clearInput();
+    app.scene = 'result';
+    if (run.result === 'success') {
+      run.stars = WHEELMARK_RULES.calculateStars(run);
+      if (!app.bestTime || run.elapsed < app.bestTime) {
+        app.bestTime = run.elapsed;
+        WHEELMARK_CORE.storageSet('bestTime', String(app.bestTime));
+      }
+      if (app.bestSteerChanges === null || run.steeringChanges < app.bestSteerChanges) {
+        app.bestSteerChanges = run.steeringChanges;
+        WHEELMARK_CORE.storageSet('bestSteerChanges', String(app.bestSteerChanges));
+      }
+      WHEELMARK_AUDIO.play('success');
+      announce(WHEELMARK_I18N.text('success', app.lang));
+    } else {
+      WHEELMARK_AUDIO.play('failure');
+      announce(WHEELMARK_I18N.text('failure', app.lang) + ' ' + WHEELMARK_I18N.text(run.resultReason, app.lang));
+    }
+  }
+
+  function pause() {
+    if (app.scene !== 'play') return;
+    clearInput();
+    app.returnScene = 'play';
+    app.scene = 'pause';
+  }
+
+  function resume() {
+    if (app.scene !== 'pause') return;
+    app.scene = app.returnScene || 'play';
+    app.lastFrame = 0;
+  }
+
+  function failSafely(error) {
+    clearInput();
+    app.scene = 'fatal';
+    app.fatalMessage = error && error.message ? error.message : String(error || 'unknown error');
+    if (window.console && typeof window.console.error === 'function') window.console.error(error);
+    announce(WHEELMARK_I18N.text('fatal', app.lang));
+  }
+
+  var audio = (function () {
+    var context = null;
+    var master = null;
+    var started = false;
+
+    function ensure() {
+      var Context = window.AudioContext || window.webkitAudioContext;
+      if (!Context || app.mute) return null;
+      if (!context) {
+        try {
+          context = new Context();
+          master = context.createGain();
+          master.gain.value = Math.max(0, Math.min(1, number('audio.masterVolume', 0.18)));
+          master.connect(context.destination);
+        } catch (_) {
+          context = null;
+          master = null;
+        }
+      }
+      if (context && context.state === 'suspended') {
+        try { context.resume(); } catch (_) {}
+      }
+      started = !!context;
+      return context;
+    }
+
+    function play(name) {
+      var active = ensure();
+      var oscillator;
+      var gain;
+      var frequency;
+      var duration;
+      var startTime;
+      if (!active || !master || app.mute) return;
+      frequency = name === 'success' ? number('audio.successTone', 660) : (name === 'failure' ? number('audio.failureTone', 180) : number('audio.steerTone', 280));
+      duration = Math.max(0.06, number('audio.releaseSec', 0.2));
+      startTime = active.currentTime;
+      try {
+        oscillator = active.createOscillator();
+        gain = active.createGain();
+        oscillator.type = name === 'failure' ? 'triangle' : 'sine';
+        oscillator.frequency.setValueAtTime(frequency, startTime);
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.16, startTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+        oscillator.connect(gain);
+        gain.connect(master);
+        oscillator.start(startTime);
+        oscillator.stop(startTime + duration + 0.02);
+      } catch (_) {}
+    }
+
+    function resume() { ensure(); }
+    function state() { return {started: started, available: !!context}; }
+    return {play: play, resume: resume, state: state};
+  }());
+
+  window.WHEELMARK_AUDIO = audio;
+
+  function pointOf(event) {
+    return WHEELMARK_CORE.pointFromClient(event.clientX, event.clientY);
+  }
+
+  function hitAt(point) {
+    var index;
+    var hit;
+    for (index = app.hits.length - 1; index >= 0; index -= 1) {
+      hit = app.hits[index];
+      if (point.x >= hit.x && point.x <= hit.x + hit.w && point.y >= hit.y && point.y <= hit.y + hit.h) return hit;
+    }
+    return null;
+  }
+
+  function findHit(id) {
+    var index;
+    for (index = 0; index < app.hits.length; index += 1) if (app.hits[index].id === id) return app.hits[index];
+    return null;
+  }
+
+  function steerFromPoint(point, rect) {
+    var center = rect.x + rect.w / 2;
+    var normalized = (point.x - center) / (rect.w / 2);
+    var deadZone = number('input.pointerDeadZone', 0.12);
+    normalized = Math.max(-1, Math.min(1, normalized));
+    if (Math.abs(normalized) < deadZone) return 0;
+    return normalized;
+  }
+
+  function activateHit(hit, point, pointerId) {
+    var action;
+    if (!hit) return false;
+    if (hit.type === 'hold-steer') {
+      app.input.pointers[pointerId] = {action: 'steer', hitId: hit.id};
+      app.input.steering = steerFromPoint(point, hit);
+      return true;
+    }
+    if (hit.type === 'hold-pedal') {
+      action = hit.id;
+      app.input.pointers[pointerId] = {action: action, hitId: hit.id};
+      app.input[action] = true;
+      audio.resume();
+      return true;
+    }
+    if (hit.id === 'start') start();
+    else if (hit.id === 'lang') toggleLanguage();
+    else if (hit.id === 'mute') toggleMute();
+    else if (hit.id === 'pause') pause();
+    else if (hit.id === 'resume') resume();
+    else if (hit.id === 'restart' || hit.id === 'tryAgain' || hit.id === 'fatalRetry') start();
+    else if (hit.id === 'home') goHome();
+    return true;
+  }
+
+  function releasePointer(pointerId) {
+    var action = app.input.pointers[pointerId];
+    if (!action) return;
+    if (action.action === 'steer') app.input.steering = 0;
+    else app.input[action.action] = false;
+    delete app.input.pointers[pointerId];
+  }
+
+  function onPointerDown(event) {
+    var point = pointOf(event);
+    var hit = hitAt(point);
+    var pointerId = String(event.pointerId);
+    if (!hit) return;
+    event.preventDefault();
+    audio.resume();
+    activateHit(hit, point, pointerId);
+    try { canvas.setPointerCapture(event.pointerId); } catch (_) {}
+  }
+
+  function onPointerMove(event) {
+    var pointerId = String(event.pointerId);
+    var action = app.input.pointers[pointerId];
+    var point;
+    var hit;
+    if (!action || action.action !== 'steer') return;
+    point = pointOf(event);
+    hit = findHit(action.hitId);
+    if (hit) app.input.steering = steerFromPoint(point, hit);
+    event.preventDefault();
+  }
+
+  function onPointerUp(event) {
+    var pointerId = String(event.pointerId);
+    if (app.input.pointers[pointerId]) event.preventDefault();
+    releasePointer(pointerId);
+    try { canvas.releasePointerCapture(event.pointerId); } catch (_) {}
+  }
+
+  function onKeyDown(event) {
+    var key = String(event.key || '').toLowerCase();
+    if (key === 'arrowleft' || key === 'a') {
+      app.input.steering = -number('input.keyboardSteer', 0.48);
+      event.preventDefault();
+    } else if (key === 'arrowright' || key === 'd') {
+      app.input.steering = number('input.keyboardSteer', 0.48);
+      event.preventDefault();
+    } else if (key === 'arrowup' || key === 'w') {
+      app.input.forward = true;
+      audio.resume();
+      event.preventDefault();
+    } else if (key === 'arrowdown' || key === 's') {
+      app.input.reverse = true;
+      audio.resume();
+      event.preventDefault();
+    } else if (key === 'escape' || key === 'p') {
+      if (app.scene === 'play') pause();
+      else if (app.scene === 'pause') resume();
+    } else if (key === 'enter' && app.scene === 'home') {
+      start();
+    }
+  }
+
+  function onKeyUp(event) {
+    var key = String(event.key || '').toLowerCase();
+    if ((key === 'arrowleft' || key === 'a') && app.input.steering < 0) app.input.steering = 0;
+    else if ((key === 'arrowright' || key === 'd') && app.input.steering > 0) app.input.steering = 0;
+    else if (key === 'arrowup' || key === 'w') app.input.forward = false;
+    else if (key === 'arrowdown' || key === 's') app.input.reverse = false;
+  }
+
+  function onVisibilityChange() {
+    if (document.hidden) {
+      app.hidden = true;
+      app.resumedFromHidden = app.scene === 'play';
+      if (app.resumedFromHidden) app.scene = 'pause';
+      clearInput();
+    } else {
+      app.hidden = false;
+      if (app.resumedFromHidden && app.scene === 'pause') app.scene = 'play';
+      app.resumedFromHidden = false;
+      app.lastFrame = 0;
+    }
+  }
+
+  function frame(timestamp) {
+    var elapsed = 0;
+    try {
+      if (!app.lastFrame) app.lastFrame = timestamp;
+      elapsed = Math.max(0, Math.min((timestamp - app.lastFrame) / 1000, number('viewport.maxFrameSec', 0.06)));
+      app.lastFrame = timestamp;
+      app.clock += elapsed;
+      app.frame += 1;
+      if (app.scene === 'play' && app.run && !app.hidden) {
+        WHEELMARK_RULES.update(app.run, app.input, elapsed);
+        if (app.run.result) finishRun();
+      }
+      WHEELMARK_DRAW.draw(app);
+    } catch (error) {
+      failSafely(error);
+      try { WHEELMARK_DRAW.draw(app); } catch (_) {}
+    }
+    window.requestAnimationFrame(frame);
+  }
+
+  function install() {
+    var lang = storedString('lang');
+    var mute = storedString('mute');
+    var bestTime = Number(storedString('bestTime'));
+    var bestSteerChanges = storedString('bestSteerChanges');
+    if (lang === 'zh' || lang === 'en') app.lang = lang;
+    app.mute = mute === '1' || mute === 'true';
+    app.bestTime = isFinite(bestTime) && bestTime > 0 ? bestTime : 0;
+    app.bestSteerChanges = bestSteerChanges === '' ? null : Number(bestSteerChanges);
+    document.documentElement.lang = app.lang;
+    WHEELMARK_ASSETS.request();
+    app.assetState = WHEELMARK_ASSETS.state;
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerUp);
+    canvas.addEventListener('lostpointercapture', onPointerUp);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    app.ready = true;
+    window.requestAnimationFrame(frame);
+  }
+
+  window.addEventListener('error', function (event) {
+    if (app.ready && app.scene !== 'fatal') failSafely(event.error || event.message);
+  });
+
+  try {
+    install();
+  } catch (error) {
+    failSafely(error);
+    window.requestAnimationFrame(frame);
+  }
+
+  return {
+    APP: app,
+    start: start,
+    goHome: goHome,
+    pause: pause,
+    resume: resume,
+    clearInput: clearInput,
+    hitAt: hitAt,
+    findHit: findHit,
+    state: function () {
+      return {
+        ready: app.ready,
+        scene: app.scene,
+        lang: app.lang,
+        mute: app.mute,
+        attempt: app.attempt,
+        bestTime: app.bestTime,
+        bestSteerChanges: app.bestSteerChanges,
+        run: app.run,
+        hits: app.hits,
+        assets: app.assetState,
+        safe: WHEELMARK_CORE.safeDesignBounds()
+      };
+    }
+  };
+}());
+window.__WHEELMARK__ = WHEELMARK_APP;
+
+})();</script>
+</body>
+</html>
