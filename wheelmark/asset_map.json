@@ -1,0 +1,120 @@
+{
+  "assets": [
+    {
+      "id": "icon",
+      "url": "icon.png",
+      "source": "res/icon.png",
+      "type": "image",
+      "subtype": "icon",
+      "aspect_ratio": "1:1",
+      "prompt": "Original top-down ivory hatchback with navy roof entering a warm cream parking bay, curved amber tire trails, slate asphalt and muted sage corners. SenseNova U1.6 Lite, 1024x1024 PNG, then resized to 512x512. No wording or logo.",
+      "origin": "project-generated",
+      "license": "project-original"
+    },
+    {
+      "id": "poster",
+      "url": "cover/poster.jpg",
+      "source": "res/cover/poster-art.png",
+      "type": "image",
+      "subtype": "cover",
+      "aspect_ratio": "9:16",
+      "prompt": "Late-afternoon top-down training yard, ivory hatchback reversing toward a marked bay, curved twin tire trails, two orange cones, muted sage grass, charcoal asphalt, calm gouache game art, open top and bottom, no text. SenseNova U1.6 Lite, 1024x1824 PNG cropped and compressed to 720x1280 JPEG.",
+      "origin": "project-generated",
+      "license": "project-original"
+    },
+    {
+      "id": "asphalt",
+      "url": "assets/asphalt.jpg",
+      "source": "res/assets/asphalt.png",
+      "type": "image",
+      "subtype": "seamless-texture",
+      "aspect_ratio": "1:1",
+      "prompt": "Seamless top-down graphite asphalt aggregate with tiny warm flecks and subtle rubber scuffs, evenly lit, no markings or objects. SenseNova U1.6 Lite, 1024x1024 PNG resized to 512x512 JPEG.",
+      "origin": "project-generated",
+      "license": "project-original"
+    },
+    {
+      "id": "grass",
+      "url": "assets/grass.jpg",
+      "source": "res/assets/grass.png",
+      "type": "image",
+      "subtype": "seamless-texture",
+      "aspect_ratio": "1:1",
+      "prompt": "Seamless top-down short sage grass and compact sandy soil, subtle gouache grain, low contrast, evenly lit, no objects. SenseNova U1.6 Lite, 1024x1024 PNG resized to 512x512 JPEG.",
+      "origin": "project-generated",
+      "license": "project-original"
+    },
+    {
+      "id": "coach",
+      "url": "assets/coach.png",
+      "source": "res/assets/coach.png",
+      "type": "image",
+      "subtype": "portrait-illustration",
+      "aspect_ratio": "1:1",
+      "prompt": "Original adult woman driving instructor, chest-up, calm encouraging expression, muted teal jacket, textured gouache, pale warm background. SenseNova U1.6 Lite, 1024x1024 PNG resized to 384x384.",
+      "origin": "project-generated",
+      "license": "project-original"
+    },
+    {
+      "id": "grain",
+      "url": "assets/grain.png",
+      "source": "tools/make_art.py",
+      "type": "image",
+      "subtype": "texture",
+      "aspect_ratio": "1:1",
+      "prompt": "Deterministic 128x128 low-alpha grain tile generated locally by tools/make_art.py for a subtle paper-and-road texture.",
+      "origin": "project-original",
+      "license": "project-original"
+    },
+    {
+      "id": "vehicle",
+      "url": "index.html",
+      "type": "image",
+      "subtype": "runtime-generated",
+      "aspect_ratio": "25:48",
+      "prompt": "Top-down ivory hatchback with navy roof and amber mirrors drawn in Canvas 2D so steering, orientation and wheel placement stay crisp.",
+      "origin": "runtime-canvas",
+      "license": "project-original"
+    },
+    {
+      "id": "course-lines",
+      "url": "index.html",
+      "type": "image",
+      "subtype": "runtime-generated",
+      "aspect_ratio": "3:4",
+      "prompt": "Canvas 2D practice-yard boundaries, reverse guide, parking-bay rails, entry cones, target halo and collision markers.",
+      "origin": "runtime-canvas",
+      "license": "project-original"
+    },
+    {
+      "id": "wheel-trails",
+      "url": "index.html",
+      "type": "animation",
+      "subtype": "runtime-generated",
+      "aspect_ratio": "3:4",
+      "prompt": "Animated left and right tire trails with amber near-line warning and a retained red first-crossing marker.",
+      "origin": "runtime-canvas",
+      "license": "project-original"
+    },
+    {
+      "id": "audio-drive",
+      "url": "index.html",
+      "type": "audio",
+      "subtype": "runtime-generated",
+      "aspect_ratio": "n/a",
+      "prompt": "Quiet original Web Audio steering tick and gear engagement cue.",
+      "origin": "runtime-web-audio",
+      "license": "project-original"
+    },
+    {
+      "id": "audio-result",
+      "url": "index.html",
+      "type": "audio",
+      "subtype": "runtime-generated",
+      "aspect_ratio": "n/a",
+      "prompt": "Short original Web Audio success chime or low failure note.",
+      "origin": "runtime-web-audio",
+      "license": "project-original"
+    }
+  ]
+}
