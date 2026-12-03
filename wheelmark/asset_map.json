@@ -56,6 +56,28 @@
       "license": "project-original"
     },
     {
+      "id": "training-concrete",
+      "url": "assets/training-concrete.jpg",
+      "source": "res/assets/training-concrete.png",
+      "type": "image",
+      "subtype": "ground-texture",
+      "aspect_ratio": "1:1",
+      "prompt": "Original overhead concrete training-yard ground in warm muted gouache, understated aggregate and weathering, no cars or markings. SenseNova U1.6 Lite, 1024x1024 PNG resized and compressed to 512x512 JPEG. Stage lines are drawn from collision data.",
+      "origin": "project-generated",
+      "license": "project-original"
+    },
+    {
+      "id": "training-car",
+      "url": "assets/training-car.png",
+      "source": "res/assets/training-car-source.png",
+      "type": "image",
+      "subtype": "vehicle-sprite",
+      "aspect_ratio": "25:48",
+      "prompt": "Original game sprite, one small ivory driving-school hatchback with dark navy glass roof and small amber mirrors. Exact orthographic top-down view looking straight down vertically, front bumper points to top of canvas, rear points to bottom, symmetric left and right. Entire car fully visible centered occupying 78 percent of height, tires visible, warm muted gouache 3D game art matching sage grass and graphite asphalt. Flat solid vivid magenta background RGB 255 0 255, no floor, no cast shadow, no ground, no text, no letters, no logo, no numbers, no watermark. SenseNova U1.6 Lite 512x1024. Local edge flood fill removes magenta; cropped and resized to at most 192x384 PNG, drawn at collision-body size.",
+      "origin": "project-generated",
+      "license": "project-original"
+    },
+    {
       "id": "grain",
       "url": "assets/grain.png",
       "source": "tools/make_art.py",

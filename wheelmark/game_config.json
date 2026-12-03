@@ -1,7 +1,7 @@
 {
   "meta": {
     "gameId": "wheelmark",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "title": {
       "en": "Wheelmark Yard",
       "zh": "轮迹入库"
@@ -122,6 +122,333 @@
     "twoStarTimeSec": 32,
     "cleanSteeringChanges": 2,
     "oneStarFloor": 1
+  },
+  "training": {
+    "fixedStep": 0.016666666666666666,
+    "steerLimit": 0.64,
+    "keyboardSteer": 0.8,
+    "stopSpeed": 1.44,
+    "lineHalfWidth": 2,
+    "checkpointHold": 0.5,
+    "slopeGrace": 0.7,
+    "slopeHold": 0.6,
+    "slopeAcceleration": 22,
+    "slopeMaxRoll": 9.6,
+    "previewSteps": 26,
+    "reviewLeadSec": 1,
+    "grade": {
+      "goldCorrections": 2,
+      "silverCorrections": 5
+    },
+    "lessons": [
+      {
+        "id": "J01",
+        "theme": "yard",
+        "timeLimit": 45,
+        "forwardSpeed": 49,
+        "title": {
+          "en": "Stop on the mark",
+          "zh": "停在线前"
+        },
+        "goal": {
+          "en": "Release Drive to stop the nose in the band.",
+          "zh": "松开前进，让车头停进标线带。"
+        },
+        "hint": {
+          "en": "Watch the nose. Release before it reaches the band.",
+          "zh": "盯住车头，快到标线带时松手。"
+        },
+        "failure": {
+          "en": "Brake earlier and watch the nose.",
+          "zh": "再早一点松手，看车头停在哪里。"
+        },
+        "bounds": {
+          "left": 150,
+          "top": 134,
+          "right": 252,
+          "bottom": 445
+        },
+        "start": {
+          "x": 201,
+          "y": 401,
+          "heading": 0
+        },
+        "lines": [],
+        "obstacles": [],
+        "steps": [
+          {
+            "kind": "stop",
+            "label": {
+              "en": "Front bumper in the band",
+              "zh": "让前保险杠停在带内"
+            },
+            "zone": {
+              "left": 156,
+              "top": 206,
+              "right": 246,
+              "bottom": 226,
+              "heading": 0,
+              "tolerance": 0.21
+            }
+          }
+        ]
+      },
+      {
+        "id": "R01",
+        "theme": "yard",
+        "timeLimit": 55,
+        "reverseSpeed": 54,
+        "title": {
+          "en": "First reverse park",
+          "zh": "第一次倒库"
+        },
+        "goal": {
+          "en": "Back the whole car into the bay and stop.",
+          "zh": "倒挡入库，整车进框后停稳。"
+        },
+        "hint": {
+          "en": "Turn left as you reverse, then straighten in the bay.",
+          "zh": "倒挡时先向左打轮，车尾进库后回正。"
+        },
+        "failure": {
+          "en": "Use the mark to choose when to straighten.",
+          "zh": "看压线点，把回正时机提前或推后。"
+        },
+        "bounds": {
+          "left": 20,
+          "top": 126,
+          "right": 382,
+          "bottom": 448
+        },
+        "start": {
+          "x": 108,
+          "y": 391,
+          "heading": 3.927
+        },
+        "lines": [
+          [
+            218,
+            255,
+            340,
+            255
+          ],
+          [
+            340,
+            255,
+            340,
+            381
+          ],
+          [
+            340,
+            381,
+            218,
+            381
+          ]
+        ],
+        "obstacles": [],
+        "steps": [
+          {
+            "kind": "park",
+            "gear": -1,
+            "label": {
+              "en": "Reverse in and stop aligned",
+              "zh": "倒进库位，车身摆正后停稳"
+            },
+            "zone": {
+              "left": 218,
+              "top": 255,
+              "right": 340,
+              "bottom": 381,
+              "heading": 4.71238898038469,
+              "tolerance": 0.21
+            }
+          }
+        ]
+      },
+      {
+        "id": "P02",
+        "theme": "street",
+        "timeLimit": 80,
+        "reverseSpeed": 46,
+        "title": {
+          "en": "Leave room to swing",
+          "zh": "给车头留位"
+        },
+        "goal": {
+          "en": "Set up in the lane, then reverse beside the parked car.",
+          "zh": "先在车道摆好起点，再倒入邻车旁的库位。"
+        },
+        "hint": {
+          "en": "Stay clear of the parked car as the nose swings.",
+          "zh": "打轮时留出车头外摆空间，避开邻车。"
+        },
+        "failure": {
+          "en": "Compare the nose and rear tracks before the turn.",
+          "zh": "回到停车点，比较车头和后轮各自占用的空间。"
+        },
+        "bounds": {
+          "left": 44,
+          "top": 129,
+          "right": 342,
+          "bottom": 452
+        },
+        "start": {
+          "x": 158,
+          "y": 338,
+          "heading": 3.141592653589793
+        },
+        "lines": [
+          [
+            288,
+            190,
+            288,
+            325
+          ],
+          [
+            288,
+            190,
+            212,
+            190
+          ],
+          [
+            288,
+            325,
+            212,
+            325
+          ]
+        ],
+        "obstacles": [
+          {
+            "left": 220,
+            "top": 327,
+            "right": 283,
+            "bottom": 389
+          },
+          {
+            "left": 220,
+            "top": 132,
+            "right": 283,
+            "bottom": 188
+          }
+        ],
+        "steps": [
+          {
+            "kind": "stage",
+            "label": {
+              "en": "Stop in the setup area",
+              "zh": "先在准备区停稳"
+            },
+            "zone": {
+              "left": 105,
+              "top": 358,
+              "right": 206,
+              "bottom": 438
+            }
+          },
+          {
+            "kind": "park",
+            "gear": -1,
+            "label": {
+              "en": "Reverse into the parallel bay",
+              "zh": "倒进侧方位，摆正后停稳"
+            },
+            "zone": {
+              "left": 212,
+              "top": 190,
+              "right": 288,
+              "bottom": 325,
+              "heading": 3.141592653589793,
+              "tolerance": 0.21
+            }
+          }
+        ]
+      },
+      {
+        "id": "H02",
+        "theme": "slope",
+        "timeLimit": 65,
+        "forwardSpeed": 42,
+        "title": {
+          "en": "Hold and hill start",
+          "zh": "驻车再起步"
+        },
+        "goal": {
+          "en": "Set the brake, release it, then drive uphill.",
+          "zh": "先驻车，再解除，随后向前起步。"
+        },
+        "hint": {
+          "en": "After release, use Drive before the car rolls back.",
+          "zh": "解除驻车后及时按前进，避免倒滑。"
+        },
+        "failure": {
+          "en": "Set the brake, release it and move uphill promptly.",
+          "zh": "先锁定驻车，解除后及时按前进。"
+        },
+        "bounds": {
+          "left": 144,
+          "top": 129,
+          "right": 258,
+          "bottom": 453
+        },
+        "start": {
+          "x": 201,
+          "y": 330,
+          "heading": 0
+        },
+        "lines": [],
+        "obstacles": [],
+        "slope": {
+          "left": 145,
+          "top": 168,
+          "right": 257,
+          "bottom": 425,
+          "heading": 0
+        },
+        "steps": [
+          {
+            "kind": "hold",
+            "label": {
+              "en": "Set the parking brake",
+              "zh": "点一下驻车键锁定"
+            },
+            "zone": {
+              "left": 162,
+              "top": 299,
+              "right": 240,
+              "bottom": 364
+            }
+          },
+          {
+            "kind": "release",
+            "label": {
+              "en": "Release the parking brake",
+              "zh": "再次点按，解除驻车"
+            },
+            "zone": {
+              "left": 162,
+              "top": 299,
+              "right": 240,
+              "bottom": 364
+            }
+          },
+          {
+            "kind": "exit",
+            "label": {
+              "en": "Drive past the top line",
+              "zh": "向前驶过坡顶线"
+            },
+            "zone": {
+              "left": 150,
+              "top": 139,
+              "right": 252,
+              "bottom": 226,
+              "heading": 0,
+              "tolerance": 0.25
+            }
+          }
+        ]
+      }
+    ]
   },
   "visual": {
     "palette": {

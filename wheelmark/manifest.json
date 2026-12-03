@@ -1,9 +1,9 @@
 {
   "id": "wheelmark",
   "name": "Wheelmark Yard",
-  "shortDescription": "Reverse into the bay by reading your tire trails.",
-  "description": "A short offline driving-school practice prototype. Steer a slow hatchback into a parking bay, inspect the first line crossing, and try a cleaner correction.",
-  "version": "1.0.0",
+  "shortDescription": "Four driving lessons with tire trails, hill starts and checkpoint reviews.",
+  "description": "An offline driving-school training slice: practice stopping, reverse parking, parallel parking and a hill start. Inspect tire trails, rewind to a checkpoint, and try a cleaner correction.",
+  "version": "1.1.0",
   "category": "sim",
   "languages": [
     "en",
