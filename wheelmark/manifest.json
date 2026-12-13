@@ -1,9 +1,9 @@
 {
   "id": "wheelmark",
   "name": "Wheelmark Yard",
-  "shortDescription": "Four driving lessons with tire trails, hill starts and checkpoint reviews.",
-  "description": "An offline driving-school training slice: practice stopping, reverse parking, parallel parking and a hill start. Inspect tire trails, rewind to a checkpoint, and try a cleaner correction.",
-  "version": "1.1.0",
+  "shortDescription": "Practice parking, bends and hill starts, then try three scored driving tests.",
+  "description": "Six practice yards with demonstrations, tire trails and checkpoint retries. Take a timed driving test and replay any station from your score sheet.",
+  "version": "1.3.1",
   "category": "sim",
   "languages": [
     "en",

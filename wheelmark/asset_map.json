@@ -45,6 +45,17 @@
       "license": "project-original"
     },
     {
+      "id": "orchard",
+      "url": "assets/orchard.jpg",
+      "source": "res/assets/orchard.png",
+      "type": "image",
+      "subtype": "background",
+      "aspect_ratio": "1:1",
+      "prompt": "SenseNova U1.6 Lite. Top-down orthographic hand-painted gouache meadow for a driving yard. Small clusters of leafy tree crowns along the left and right edges with olive, moss and spring greens. Warm dappled sun from upper left. Quiet open sage green lawn, fine dry brush texture. No roads, vehicles, signs, buildings or letters. 1024 square compressed to 768 square JPEG.",
+      "origin": "project-generated",
+      "license": "project-original"
+    },
+    {
       "id": "coach",
       "url": "assets/coach.png",
       "source": "res/assets/coach.png",

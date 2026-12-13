@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#18272a">
   <meta name="format-detection" content="telephone=no,email=no,address=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="description" content="Wheelmark Yard — four driving lessons with tire trails and checkpoint reviews.">
+  <meta name="description" content="Wheelmark Yard — practice five driving skills, take a timed test and review your tire tracks.">
   <title>Wheelmark Yard</title>
   <style>
     html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#18272a;color:#f3ead4;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none;box-sizing:border-box}
@@ -24,7 +24,7 @@
   <script>window.__WHEELMARK_BUILTIN_CONFIG__ = {
   "meta": {
     "gameId": "wheelmark",
-    "version": "1.1.0",
+    "version": "1.3.1",
     "title": {
       "en": "Wheelmark Yard",
       "zh": "轮迹入库"
@@ -57,7 +57,8 @@
     "steerReleaseResponse": 7.4,
     "steerLimit": 0.28,
     "pointerDeadZone": 0.12,
-    "keyboardSteer": 0.48
+    "keyboardSteer": 0.48,
+    "sceneTapGuardSec": 0.12
   },
   "vehicle": {
     "length": 48,
@@ -146,6 +147,64 @@
     "cleanSteeringChanges": 2,
     "oneStarFloor": 1
   },
+  "exam": {
+    "initialScore": 100,
+    "passScore": 80,
+    "penalty": 10,
+    "stopSeconds": 2,
+    "minorRoll": 3.84,
+    "routes": [
+      {
+        "id": "M01",
+        "title": {
+          "en": "C1 · Full circuit",
+          "zh": "C1 · 标准五项"
+        },
+        "timeLimit": 360,
+        "order": [
+          "R01",
+          "P02",
+          "S01",
+          "L01",
+          "H02"
+        ]
+      },
+      {
+        "id": "M02",
+        "title": {
+          "en": "C2 · Flat circuit",
+          "zh": "C2 · 平地四项"
+        },
+        "timeLimit": 300,
+        "order": [
+          "R01",
+          "P02",
+          "S01",
+          "L01"
+        ]
+      },
+      {
+        "id": "M03",
+        "title": {
+          "en": "C1 · Precision run",
+          "zh": "C1 · 进阶挑战"
+        },
+        "timeLimit": 420,
+        "order": [
+          "S01",
+          "L01",
+          "P02",
+          "H02",
+          "R01"
+        ],
+        "requiresAny": [
+          "M01",
+          "M02"
+        ],
+        "maxCorrections": 2
+      }
+    ]
+  },
   "training": {
     "fixedStep": 0.016666666666666666,
     "steerLimit": 0.64,
@@ -159,6 +218,114 @@
     "slopeMaxRoll": 9.6,
     "previewSteps": 26,
     "reviewLeadSec": 1,
+    "bestTrailSamples": 360,
+    "demonstrations": {
+      "endHoldSec": 1.2,
+      "captionHoldSec": 0.6,
+      "routes": {
+        "J01": [
+          {
+            "seconds": 3.35,
+            "forward": true
+          },
+          {
+            "seconds": 1
+          }
+        ],
+        "R01": [
+          {
+            "seconds": 1.4,
+            "reverse": true,
+            "steering": -0.48
+          },
+          {
+            "seconds": 1.4,
+            "reverse": true
+          },
+          {
+            "seconds": 1
+          }
+        ],
+        "P02": [
+          {
+            "seconds": 0.5333333333333333,
+            "forward": true
+          },
+          {
+            "seconds": 1
+          },
+          {
+            "seconds": 1.8,
+            "reverse": true,
+            "steering": -0.8
+          },
+          {
+            "seconds": 1.8,
+            "reverse": true,
+            "steering": 0.8
+          },
+          {
+            "seconds": 1
+          }
+        ],
+        "H02": [
+          {
+            "seconds": 0.016666666666666666,
+            "parkingBrake": true
+          },
+          {
+            "seconds": 0.7
+          },
+          {
+            "seconds": 0.016666666666666666,
+            "parkingBrake": true
+          },
+          {
+            "seconds": 4,
+            "forward": true
+          }
+        ],
+        "S01": [
+          {
+            "seconds": 1.15,
+            "forward": true
+          },
+          {
+            "seconds": 2.3833333333333333,
+            "forward": true,
+            "steering": 0.8
+          },
+          {
+            "seconds": 2.75,
+            "forward": true
+          },
+          {
+            "seconds": 2.3833333333333333,
+            "forward": true,
+            "steering": -0.8
+          },
+          {
+            "seconds": 2,
+            "forward": true
+          }
+        ],
+        "L01": [
+          {
+            "seconds": 3.5,
+            "forward": true
+          },
+          {
+            "seconds": 2.3833333333333333,
+            "forward": true,
+            "steering": -0.8
+          },
+          {
+            "seconds": 4.5,
+            "forward": true
+          }
+        ]
+      }
+    },
     "grade": {
       "goldCorrections": 2,
       "silverCorrections": 5
@@ -470,6 +637,448 @@
             }
           }
         ]
+      },
+      {
+        "id": "S01",
+        "theme": "bends",
+        "timeLimit": 60,
+        "forwardSpeed": 40,
+        "title": {
+          "en": "Through the S-bend",
+          "zh": "曲线行驶 · S 弯"
+        },
+        "goal": {
+          "en": "Turn right, then left. Keep all wheels inside.",
+          "zh": "先右弯再左弯，四轮都要留在白线内。"
+        },
+        "hint": {
+          "en": "Straighten between the bends. Turn left as the inner line curves.",
+          "zh": "两弯之间先回正，车身中点到左侧弧线起点再左转。"
+        },
+        "failure": {
+          "en": "If you hit the far edge, start the next turn sooner.",
+          "zh": "若压到弯道外沿，下次提前一点打轮。"
+        },
+        "bounds": {
+          "left": 24,
+          "top": 135,
+          "right": 378,
+          "bottom": 448
+        },
+        "start": {
+          "x": 85,
+          "y": 408,
+          "heading": 0
+        },
+        "lines": [
+          [
+            49,
+            448,
+            49,
+            368
+          ],
+          [
+            49,
+            368,
+            50.5,
+            351.2
+          ],
+          [
+            50.5,
+            351.2,
+            54.8,
+            334.8
+          ],
+          [
+            54.8,
+            334.8,
+            62,
+            319.5
+          ],
+          [
+            62,
+            319.5,
+            71.7,
+            305.6
+          ],
+          [
+            71.7,
+            305.6,
+            83.6,
+            293.7
+          ],
+          [
+            83.6,
+            293.7,
+            97.5,
+            284
+          ],
+          [
+            97.5,
+            284,
+            112.8,
+            276.8
+          ],
+          [
+            112.8,
+            276.8,
+            129.2,
+            272.5
+          ],
+          [
+            129.2,
+            272.5,
+            146,
+            271
+          ],
+          [
+            146,
+            271,
+            255,
+            271
+          ],
+          [
+            255,
+            271,
+            259.3,
+            270.6
+          ],
+          [
+            259.3,
+            270.6,
+            263.6,
+            269.5
+          ],
+          [
+            263.6,
+            269.5,
+            267.5,
+            267.7
+          ],
+          [
+            267.5,
+            267.7,
+            271.1,
+            265.2
+          ],
+          [
+            271.1,
+            265.2,
+            274.2,
+            262.1
+          ],
+          [
+            274.2,
+            262.1,
+            276.7,
+            258.5
+          ],
+          [
+            276.7,
+            258.5,
+            278.5,
+            254.6
+          ],
+          [
+            278.5,
+            254.6,
+            279.6,
+            250.3
+          ],
+          [
+            279.6,
+            250.3,
+            280,
+            246
+          ],
+          [
+            280,
+            246,
+            280,
+            135
+          ],
+          [
+            121,
+            448,
+            121,
+            368
+          ],
+          [
+            121,
+            368,
+            121.4,
+            363.7
+          ],
+          [
+            121.4,
+            363.7,
+            122.5,
+            359.4
+          ],
+          [
+            122.5,
+            359.4,
+            124.3,
+            355.5
+          ],
+          [
+            124.3,
+            355.5,
+            126.8,
+            351.9
+          ],
+          [
+            126.8,
+            351.9,
+            129.9,
+            348.8
+          ],
+          [
+            129.9,
+            348.8,
+            133.5,
+            346.3
+          ],
+          [
+            133.5,
+            346.3,
+            137.4,
+            344.5
+          ],
+          [
+            137.4,
+            344.5,
+            141.7,
+            343.4
+          ],
+          [
+            141.7,
+            343.4,
+            146,
+            343
+          ],
+          [
+            146,
+            343,
+            255,
+            343
+          ],
+          [
+            255,
+            343,
+            271.8,
+            341.5
+          ],
+          [
+            271.8,
+            341.5,
+            288.2,
+            337.2
+          ],
+          [
+            288.2,
+            337.2,
+            303.5,
+            330
+          ],
+          [
+            303.5,
+            330,
+            317.4,
+            320.3
+          ],
+          [
+            317.4,
+            320.3,
+            329.3,
+            308.4
+          ],
+          [
+            329.3,
+            308.4,
+            339,
+            294.5
+          ],
+          [
+            339,
+            294.5,
+            346.2,
+            279.2
+          ],
+          [
+            346.2,
+            279.2,
+            350.5,
+            262.8
+          ],
+          [
+            350.5,
+            262.8,
+            352,
+            246
+          ],
+          [
+            352,
+            246,
+            352,
+            135
+          ]
+        ],
+        "obstacles": [],
+        "steps": [
+          {
+            "kind": "gate",
+            "label": {
+              "en": "Follow the right bend through gate 1",
+              "zh": "沿右弯驶过 1 号门"
+            },
+            "zone": {
+              "left": 142,
+              "top": 283,
+              "right": 176,
+              "bottom": 331,
+              "heading": 1.5707963267948966,
+              "tolerance": 0.42
+            }
+          },
+          {
+            "kind": "gate",
+            "label": {
+              "en": "Straighten, then turn left through gate 2",
+              "zh": "回正直行，再左转过 2 号门"
+            },
+            "zone": {
+              "left": 292,
+              "top": 234,
+              "right": 340,
+              "bottom": 264,
+              "heading": 0,
+              "tolerance": 0.42
+            }
+          },
+          {
+            "kind": "exit",
+            "label": {
+              "en": "Straighten and drive fully into the exit",
+              "zh": "回正方向，整车驶入出口框"
+            },
+            "zone": {
+              "left": 284,
+              "top": 142,
+              "right": 348,
+              "bottom": 221,
+              "heading": 0,
+              "tolerance": 0.26
+            }
+          }
+        ]
+      },
+      {
+        "id": "L01",
+        "theme": "bends",
+        "timeLimit": 55,
+        "forwardSpeed": 40,
+        "title": {
+          "en": "Right-angle left turn",
+          "zh": "直角转弯 · 左转"
+        },
+        "goal": {
+          "en": "Turn left around the corner and exit in line.",
+          "zh": "向左转过直角，摆正车身驶入出口框。"
+        },
+        "hint": {
+          "en": "Start turning when the nose is level with the inside corner.",
+          "zh": "车头与左侧内角平齐时开始左打轮。"
+        },
+        "failure": {
+          "en": "Clipped the inside? Drive a little farther before turning.",
+          "zh": "若压到内角，下次再往前走一点再左转。"
+        },
+        "bounds": {
+          "left": 24,
+          "top": 135,
+          "right": 378,
+          "bottom": 448
+        },
+        "start": {
+          "x": 318,
+          "y": 406,
+          "heading": 0
+        },
+        "lines": [
+          [
+            280,
+            448,
+            280,
+            249
+          ],
+          [
+            280,
+            249,
+            24,
+            249
+          ],
+          [
+            356,
+            448,
+            356,
+            173
+          ],
+          [
+            356,
+            173,
+            24,
+            173
+          ]
+        ],
+        "obstacles": [],
+        "steps": [
+          {
+            "kind": "gate",
+            "label": {
+              "en": "Drive straight through gate 1",
+              "zh": "保持直行，驶过 1 号门"
+            },
+            "zone": {
+              "left": 293,
+              "top": 271,
+              "right": 343,
+              "bottom": 303,
+              "heading": 0,
+              "tolerance": 0.3
+            }
+          },
+          {
+            "kind": "gate",
+            "label": {
+              "en": "Turn left and line up with gate 2",
+              "zh": "左转过弯，对准 2 号门"
+            },
+            "zone": {
+              "left": 218,
+              "top": 186,
+              "right": 253,
+              "bottom": 236,
+              "heading": 4.71238898038469,
+              "tolerance": 0.38
+            }
+          },
+          {
+            "kind": "exit",
+            "label": {
+              "en": "Drive the whole car into the left exit",
+              "zh": "保持向左直行，整车驶入出口框"
+            },
+            "zone": {
+              "left": 36,
+              "top": 177,
+              "right": 128,
+              "bottom": 245,
+              "heading": 4.71238898038469,
+              "tolerance": 0.26
+            }
+          }
+        ]
       }
     ]
   },
@@ -486,6 +1095,7 @@
       "white": "#fffaf0"
     },
     "trailAlpha": 0.62,
+    "bestCarAlpha": 0.38,
     "textureAlpha": 0.42,
     "carShadowAlpha": 0.3
   },
@@ -550,6 +1160,17 @@ window.__WHEELMARK_BUILTIN_ASSETS__ = [
     "subtype": "seamless-texture",
     "aspect_ratio": "1:1",
     "prompt": "Seamless top-down short sage grass and compact sandy soil, subtle gouache grain, low contrast, evenly lit, no objects. SenseNova U1.6 Lite, 1024x1024 PNG resized to 512x512 JPEG.",
+    "origin": "project-generated",
+    "license": "project-original"
+  },
+  {
+    "id": "orchard",
+    "url": "assets/orchard.jpg",
+    "source": "res/assets/orchard.png",
+    "type": "image",
+    "subtype": "background",
+    "aspect_ratio": "1:1",
+    "prompt": "SenseNova U1.6 Lite. Top-down orthographic hand-painted gouache meadow for a driving yard. Small clusters of leafy tree crowns along the left and right edges with olive, moss and spring greens. Warm dappled sun from upper left. Quiet open sage green lawn, fine dry brush texture. No roads, vehicles, signs, buildings or letters. 1024 square compressed to 768 square JPEG.",
     "origin": "project-generated",
     "license": "project-original"
   },
@@ -863,6 +1484,15 @@ var WHEELMARK_CORE = (function () {
     try { return window.localStorage.getItem(name); } catch (_) { return null; }
   }
 
+  function confirmedStorageWrite(result) {
+    if (result && typeof result.then === 'function') {
+      // Async host writes are unconfirmed here; still consume rejected promises.
+      result.then(function () {}, function () {});
+      return false;
+    }
+    return result === true || result === undefined;
+  }
+
   function storageSet(key, value, bridgeOnly) {
     var name = storageName(key);
     var text = String(value);
@@ -871,12 +1501,10 @@ var WHEELMARK_CORE = (function () {
     try {
       if (window.bridge && window.bridge.storage) {
         if (typeof window.bridge.storage.setItem === 'function') {
-          window.bridge.storage.setItem(name, text);
-          return true;
+          return confirmedStorageWrite(window.bridge.storage.setItem(name, text));
         }
         if (typeof window.bridge.storage.set === 'function') {
-          window.bridge.storage.set(name, text);
-          return true;
+          return confirmedStorageWrite(window.bridge.storage.set(name, text));
         }
       }
     } catch (_) {}
@@ -916,6 +1544,7 @@ window.WHEELMARK_CORE = WHEELMARK_CORE;
 var WHEELMARK_I18N = (function () {
   'use strict';
 
+  var FALLBACK_LANG = 'en';
   var entries = {
     title: {en: 'Wheelmark Yard', zh: '轮迹入库'},
     subtitle: {en: 'Read the tire trails. Bring it home.', zh: '看清轮迹，把车倒进库。'},
@@ -934,7 +1563,7 @@ var WHEELMARK_I18N = (function () {
     releaseBrake: {en: 'Release to brake', zh: '松开即刹车'},
     hint: {en: 'Ease the rear into the opening.', zh: '轻轻修正，让车尾对准入口。'},
     lookAtTrail: {en: 'Keep an eye on the two trails.', zh: '观察左右两条轮迹。'},
-    nearLine: {en: 'A tire is close to the line.', zh: '车轮快碰到库线了。'},
+    nearLine: {en: 'A tire is close to the line.', zh: '车轮正在接近边线。'},
     pause: {en: 'PAUSE', zh: '暂停'},
     paused: {en: 'PRACTICE PAUSED', zh: '练习已暂停'},
     resume: {en: 'RESUME', zh: '继续练习'},
@@ -977,7 +1606,30 @@ var WHEELMARK_I18N = (function () {
     loading: {en: 'Preparing the practice yard…', zh: '正在准备练习场…'},
     training: {en: 'SUBJECT 2 · TRAINING', zh: '科目二 · 训练营'},
     course: {en: 'TRAINING HANDBOOK', zh: '训练手册'},
-    slice: {en: 'Four lessons. One cleaner line.', zh: '四个练习，慢慢找到自己的路线。'},
+    slice: {en: 'Master the five skills. Take a timed test.', zh: '从定点停车练起，挑战科目二五项。'},
+    exams: {en: 'DRIVING TESTS', zh: '模拟考试'},
+    examStart: {en: 'START TEST', zh: '开始考试'},
+    driveStation: {en: 'DRIVE NEXT STATION', zh: '进入下一项'},
+    restartExam: {en: 'RETAKE TEST', zh: '整场重考'},
+    examLocked: {en: 'Pass either standard test to unlock', zh: '通过任一标准场后解锁'},
+    examPass: {en: 'TEST PASSED', zh: '考试合格'},
+    examFail: {en: 'TEST FAILED', zh: '考试未通过'},
+    report: {en: 'SCORE SHEET', zh: '成绩单'},
+    reviewStation: {en: 'Tap a driven station to review the tire tracks.', zh: '点击已考项目，查看当时的轮迹。'},
+    practiceStation: {en: 'PRACTICE', zh: '专项复练'},
+    incident: {en: 'INCIDENT', zh: '定位失误'},
+    bendStop: {en: 'Stopped after gate 1', zh: '过一号门后停车过久'},
+    minorRoll: {en: 'Slight rollback', zh: '轻微倒滑'},
+    overSteer: {en: 'Too many corrections', zh: '修正次数超限'},
+    laneEdge: {en: 'touched the lane edge.', zh: '压到弯道边线。'},
+    scoreUnit: {en: ' pts', zh: ' 分'},
+    routeTime: {en: 'Driving time', zh: '行驶总时限'},
+    passAt: {en: 'Pass all stations with at least', zh: '完成全部项目，合格线'},
+    hardFail: {en: 'Line contact, impact, timeout or severe rollback ends the test.', zh: '压线、碰车、超时或严重倒滑，考试立即结束。'},
+    stopRule: {en: 'Stopping after gate 1 for over {s}s', zh: '弯道过一号门后停车超过 {s} 秒'},
+    turnRule: {en: 'Over {n} steering changes per station', zh: '单项修正超过 {n} 次'},
+    stationReady: {en: 'Clock paused between stations', zh: '项目切换中，计时暂停'},
+    noPenalty: {en: 'Clear', zh: '满分通过'},
     choose: {en: 'Choose a lesson', zh: '选择练习'},
     lessonPassed: {en: 'LESSON COMPLETE', zh: '练习通过'},
     lessonFailed: {en: 'LET US TRY ANOTHER LINE', zh: '换条路线再试'},
@@ -989,8 +1641,8 @@ var WHEELMARK_I18N = (function () {
     clean: {en: 'CLEAN PASS', zh: '独立完成'},
     assisted: {en: 'ASSISTED PASS', zh: '辅助完成'},
     newLesson: {en: 'READY TO PRACTICE', zh: '待练习'},
-    oneFinger: {en: 'ONE THUMB', zh: '单指控车'},
-    twoFingers: {en: 'TWO THUMBS', zh: '双指控车'},
+    oneFinger: {en: 'ONE-FINGER MODE', zh: '单指模式'},
+    twoFingers: {en: 'TWO-FINGER MODE', zh: '双指模式'},
     oneFingerHelp: {en: 'Set steering while stopped; then hold a pedal.', zh: '停车时预设转角，再按住踏板。'},
     twoFingersHelp: {en: 'Steer with one thumb; hold a pedal with the other.', zh: '一指控制方向，另一指按住踏板。'},
     centerSteer: {en: 'CENTER', zh: '回正'},
@@ -1003,8 +1655,9 @@ var WHEELMARK_I18N = (function () {
     bodyContact: {en: 'The body touched the parked car.', zh: '车身碰到了邻车。'},
     rewind: {en: 'BACK TO CHECKPOINT', zh: '回到停车点'},
     replay: {en: 'REVIEW', zh: '复盘'},
-    compare: {en: 'OLD BEST', zh: '对照最佳'},
-    noCompare: {en: 'NO OLD BEST', zh: '暂无旧路线'},
+    compare: {en: 'SAME-TIME BEST', zh: '同刻最佳对照'},
+    noCompare: {en: 'NO CLEAN BEST', zh: '暂无独立最佳'},
+    comparisonNote: {en: 'Same elapsed time, not the same position.', zh: '仅对齐用时，不代表车辆位置相同。'},
     closeReview: {en: 'RESULTS', zh: '返回成绩'},
     scrubHint: {en: 'Drag to inspect your drive', zh: '拖动时间轴，查看打轮与压线'},
     reviewAt: {en: 'REVIEW AT', zh: '复盘时刻'},
@@ -1013,15 +1666,61 @@ var WHEELMARK_I18N = (function () {
     completed: {en: 'completed', zh: '已完成'},
     planNote: {en: 'A driving game with simplified training rules.', zh: '采用简化训练规则的驾驶小游戏。'},
     firstMove: {en: 'Hold DRIVE. Release to stop at the band.', zh: '按住前进，接近标线带时松开。'},
-    finishSlice: {en: 'ALL FOUR LESSONS COMPLETE', zh: '四个练习全部完成'},
-    tryOther: {en: 'CHOOSE A LESSON', zh: '继续专项练习'}
+    finishSlice: {en: 'ALL LESSONS COMPLETE', zh: '全部练习已完成'},
+    tryOther: {en: 'CHOOSE A LESSON', zh: '继续专项练习'},
+    bestLabel: {en: 'BEST', zh: '最佳'},
+    noCleanBest: {en: 'NO CLEAN BEST', zh: '暂无独立最佳'},
+    changesUnit: {en: 'changes', zh: '次修正'},
+    firstCleanBest: {en: 'FIRST CLEAN BEST', zh: '首个独立最佳'},
+    newBest: {en: 'NEW BEST', zh: '新最佳'},
+    tiedBest: {en: 'BEST TIED', zh: '追平最佳'},
+    retryTarget: {en: 'RETRY TARGET', zh: '重试目标'},
+    orWord: {en: 'or', zh: '或'},
+    underWord: {en: 'under', zh: '少于'},
+    assistedBestKept: {en: 'ASSISTED · clean best unchanged', zh: '辅助完成 · 独立最佳保持不变'},
+    assistedNoBest: {en: 'ASSISTED · no clean best saved', zh: '辅助完成 · 不保存独立最佳'},
+    watchExample: {en: 'WATCH EXAMPLE', zh: '看一遍'},
+    exampleLabel: {en: 'EXAMPLE · NOT YOUR SCORE', zh: '示例 · 不计成绩'},
+    exampleNote: {en: 'One game route, not real-driving instruction.', zh: '仅为游戏中的一种路线，不是真实驾驶指导。'},
+    demoCoast: {en: 'RELEASE PEDALS · STOP', zh: '松开踏板 · 停稳'},
+    demoLeft: {en: 'steer left', zh: '向左打轮'},
+    demoRight: {en: 'steer right', zh: '向右打轮'},
+    demoCenter: {en: 'center steering', zh: '方向回正'},
+    exampleDone: {en: 'EXAMPLE COMPLETE · YOUR TURN', zh: '示例完成 · 轮到你了'},
+    exampleEnded: {en: 'EXAMPLE ENDED · TRY YOUR ROUTE', zh: '示例结束 · 试试自己的路线'},
+    startMyself: {en: 'START MY DRIVE', zh: '我来练习'},
+    replayExample: {en: 'REPLAY EXAMPLE', zh: '再看一遍'},
+    backBriefing: {en: 'BACK TO BRIEFING', zh: '返回说明'},
+    firstIncident: {en: 'FIRST INCIDENT', zh: '首个事故点'},
+    nextTry: {en: 'NEXT TRY', zh: '下次试试'},
+    coachBody: {en: 'Leave room for the nose and body swing, not just rear tires.', zh: '不只看后轮，也给车头和车身外摆留空间。'},
+    coachRollback: {en: 'Set the brake, release it, then use Drive promptly.', zh: '先锁定驻车，再解除，随后及时按前进。'},
+    coachYard: {en: 'Use shorter moves and keep this tire inside the yard edge.', zh: '缩短每次移动，留意这只轮胎与场地边缘的距离。'},
+    coachBay: {en: 'Use shorter moves and leave this tire room beside the bay line.', zh: '缩短每次移动，给这只轮胎与库线之间留出余量。'},
+    coachCone: {en: 'Use shorter moves and leave this tire room around the cone.', zh: '缩短每次移动，给这只轮胎与路锥之间留出余量。'},
+    coachTimeout: {en: 'Next try, focus on the goal', zh: '下次先按目标完成'},
+    sessionOnly: {en: 'Course progress is not confirmed saved. Reload may reset it.', zh: '课程进度未确认保存，刷新或关闭后可能重置。'}
   };
 
   function text(key, language) {
     var entry = entries[key];
-    var lang = language === 'zh' ? 'zh' : 'en';
+    var lang = language === 'zh' ? 'zh' : FALLBACK_LANG;
     if (!entry) return String(key || '');
-    return entry[lang] || entry.en || String(key || '');
+    return entry[lang] || entry[FALLBACK_LANG] || String(key || '');
+  }
+
+  function coaching(run, language) {
+    var edge = run.firstViolation ? run.firstViolation.edge : run.resultReason;
+    if (edge === 'bayWall' && run.lesson && run.lesson.theme === 'bends') {
+      return run.lesson.failure[language] || run.lesson.failure.en;
+    }
+    var keys = {bodyContact: 'coachBody', rollback: 'coachRollback',
+      yardEdge: 'coachYard', bayWall: 'coachBay', cone: 'coachCone'};
+    if (edge === 'timeout' && run.lesson) {
+      var goal = run.lesson.goal;
+      return text('coachTimeout', language) + ': ' + (goal[language] || goal.en);
+    }
+    return text(keys[edge] || 'coachLine', language);
   }
 
   function count(language) {
@@ -1031,7 +1730,7 @@ var WHEELMARK_I18N = (function () {
     return result;
   }
 
-  return {text: text, entries: entries, count: count};
+  return {text: text, coaching: coaching, entries: entries, count: count};
 }());
 window.WHEELMARK_I18N = WHEELMARK_I18N;
 
@@ -1397,6 +2096,7 @@ var WHEELMARK_RULES = (function () {
   }
 
   function drive(state, input, dt, profile) {
+    var previousSpeed = state.speed;
     var steerInput = Math.max(-1, Math.min(1, Number(input.steering) || 0));
     var steerSign = steerInput < -0.16 ? -1 : (steerInput > 0.16 ? 1 : 0);
     var driveDirection = input.forward && !input.reverse ? 1 : (input.reverse && !input.forward ? -1 : 0);
@@ -1423,6 +2123,11 @@ var WHEELMARK_RULES = (function () {
       state.speed = approach(state.speed, 0, brakePower * dt);
     }
 
+    // Only recorded drives have a trail. Guide predictions use the same motion model.
+    if (state.trail) {
+      if (previousSpeed && !state.speed) saveTrailPoint(state, state.elapsed);
+      if (!previousSpeed && state.speed && state.trail.length) saveTrailPoint(state, state.elapsed - dt);
+    }
     steeringTarget = steerInput * (profile.steerLimit || number('input.steerLimit', 0.28));
     state.steering = approach(state.steering, steeringTarget, number('input.steerResponse', 5.2) * dt);
     state.heading = wrapAngle(state.heading + (state.speed / number('vehicle.wheelbase', 34)) * Math.tan(state.steering) * dt);
@@ -1430,20 +2135,25 @@ var WHEELMARK_RULES = (function () {
     state.y -= Math.cos(state.heading) * state.speed * dt;
   }
 
+  function saveTrailPoint(state, time) {
+    var last = state.trail[state.trail.length - 1];
+    if (last && time <= last.time + 1e-10) return;
+    var sample = trailSample(state);
+    sample.time = time;
+    state.trail.push(sample);
+    if (state.trail.length > number('run.maxTrailSamples', 720)) state.trail.shift();
+  }
+
   function recordTrail(state, dt) {
     var sampleEvery = number('run.trailSampleSec', 0.09);
     var sampleDistance = number('run.trailMinDistance', 1.2);
-    var maximumTrail = number('run.maxTrailSamples', 720);
-    var sample;
     var previousSample;
     state.sampleClock += dt;
     if (state.sampleClock >= sampleEvery) {
       state.sampleClock = 0;
-      sample = trailSample(state);
       previousSample = state.trail.length ? state.trail[state.trail.length - 1] : state.trailOrigin;
-      if (distance(sample.x, sample.y, previousSample.x, previousSample.y) >= sampleDistance) {
-        state.trail.push(sample);
-        if (state.trail.length > maximumTrail) state.trail.shift();
+      if (distance(state.x, state.y, previousSample.x, previousSample.y) >= sampleDistance) {
+        saveTrailPoint(state, state.elapsed);
       }
     }
 
@@ -1501,6 +2211,7 @@ var WHEELMARK_RULES = (function () {
     createRun: createRun,
     drive: drive,
     recordTrail: recordTrail,
+    saveTrailPoint: saveTrailPoint,
     update: update,
     calculateStars: calculateStars,
     wheelPositions: wheelPositions,
@@ -1555,6 +2266,86 @@ var WHEELMARK_TRAINING = (function () {
     run.assisted = false;
     run.checkpoint = snapshot(run);
     return run;
+  }
+
+  function interpolate(a, b, ratio, time) {
+    var fullTurn = Math.PI * 2;
+    var angle = Number(b.heading) - Number(a.heading);
+    angle = ((angle + Math.PI) % fullTurn + fullTurn) % fullTurn - Math.PI;
+    function mix(name) { return Number(a[name]) + (Number(b[name]) - Number(a[name])) * ratio; }
+    return {x: mix('x'), y: mix('y'), heading: Number(a.heading) + angle * ratio,
+      time: time, leftX: mix('leftX'), leftY: mix('leftY'),
+      rightX: mix('rightX'), rightY: mix('rightY'), near: !!b.near};
+  }
+
+  function poseAtTime(trail, time, fallback) {
+    if (!trail || !trail.length) return fallback || null;
+    var target = Number(time);
+    var first = trail[0];
+    var last = trail[trail.length - 1];
+    if (!isFinite(target)) target = Number(first.time) || 0;
+    if (target <= Number(first.time)) return first;
+    if (target >= Number(last.time)) return last;
+    for (var index = 1; index < trail.length; index += 1) {
+      var next = trail[index];
+      var nextTime = Number(next.time);
+      if (target > nextTime) continue;
+      var previous = trail[index - 1];
+      var previousTime = Number(previous.time);
+      if (!isFinite(nextTime) || !isFinite(previousTime) || nextTime <= previousTime) return next;
+      return interpolate(previous, next, (target - previousTime) / (nextTime - previousTime), target);
+    }
+    return last;
+  }
+
+  function trailUntil(trail, time) {
+    if (!trail || !trail.length) return [];
+    var target = Number(time);
+    if (!isFinite(target)) target = 0;
+    var result = [];
+    for (var index = 0; index < trail.length; index += 1) {
+      var sample = trail[index];
+      if (Number(sample.time) <= target) {
+        result.push(sample);
+        if (Number(sample.time) === target) break;
+      } else {
+        if (result.length) result.push(poseAtTime(trail, target));
+        break;
+      }
+    }
+    if (!result.length) result.push(trail[0]);
+    return result;
+  }
+
+  function compactTrail(trail, maximum) {
+    if (!trail || !trail.length) return [];
+    var limit = Math.max(2, Math.floor(Number(maximum) || 2));
+    if (trail.length <= limit) return trail.slice();
+    var result = [];
+    for (var index = 0; index < limit; index += 1) {
+      result.push(trail[Math.round(index * (trail.length - 1) / (limit - 1))]);
+    }
+    return result;
+  }
+
+  function recordKey(lessonId, singleFinger) {
+    return lessonId + (singleFinger ? ':one' : ':two');
+  }
+
+  function recordOutcome(run, previous) {
+    if (!run || run.result !== 'success') return {kind: 'incomplete', improved: false};
+    if (run.assisted) return {kind: 'assisted', improved: false};
+    var validPrevious = previous && isFinite(Number(previous.steeringChanges)) && isFinite(Number(previous.elapsed));
+    if (!validPrevious) return {kind: 'firstBest', improved: true};
+    var corrections = Number(run.steeringChanges);
+    var elapsed = Number(run.elapsed);
+    var bestCorrections = Number(previous.steeringChanges);
+    var bestElapsed = Number(previous.elapsed);
+    if (corrections < bestCorrections || (corrections === bestCorrections && elapsed < bestElapsed)) {
+      return {kind: 'newBest', improved: true};
+    }
+    if (corrections === bestCorrections && elapsed === bestElapsed) return {kind: 'tiedBest', improved: false};
+    return {kind: 'retry', improved: false};
   }
 
   function rewind(run) {
@@ -1660,7 +2451,7 @@ var WHEELMARK_TRAINING = (function () {
 
   function fits(run, step) {
     if (step.kind === 'stop') return inside(front(run), step.zone);
-    if (step.kind === 'stage') return inside(run, step.zone);
+    if (step.kind === 'stage' || step.kind === 'gate') return inside(run, step.zone);
     return rules.corners(run).every(function (point) { return inside(point, step.zone); });
   }
 
@@ -1691,8 +2482,10 @@ var WHEELMARK_TRAINING = (function () {
       }
       return;
     }
-    if (step.kind === 'exit') {
-      if (run.speed > setting('stopSpeed') && angleFits(run, step.zone) && fits(run, step)) advance(run, false);
+    if (step.kind === 'exit' || step.kind === 'gate') {
+      if (run.speed > setting('stopSpeed') && angleFits(run, step.zone) && fits(run, step)) {
+        advance(run, step.kind === 'gate');
+      }
       return;
     }
     if (stopped && angleFits(run, step.zone) && fits(run, step) && (!step.gear || run.gear === step.gear)) {
@@ -1735,11 +2528,62 @@ var WHEELMARK_TRAINING = (function () {
       checkContact(run);
       rules.recordTrail(run, dt);
       if (!run.result && run.roll >= setting('slopeMaxRoll')) finish(run, 'rollback');
-      if (!run.result && run.elapsed >= run.lesson.timeLimit) finish(run, 'timeout');
+      if (!run.result && run.examLimit !== undefined) WHEELMARK_EXAM.assess(run, dt);
+      var limit = run.examLimit === undefined ? run.lesson.timeLimit : run.examLimit;
+      if (!run.result && run.elapsed + 1e-10 >= limit) {
+        run.elapsed = limit;
+        finish(run, 'timeout');
+      }
       if (!run.result) objective(run, action, dt);
       action.parkingBrake = false;
     }
     run.pendingBrake = action.parkingBrake;
+  }
+
+  function createDemonstration(lesson) {
+    var dt = setting('fixedStep');
+    var route = setting('demonstrations.routes.' + lesson.id) || [];
+    return {run: createRun(lesson, 0), accumulator: 0, segment: 0, tick: 0,
+      finished: false, action: 'demoCoast', captionLeft: 0, steering: 0,
+      segments: route.map(function (part) {
+        return {ticks: Math.max(1, Math.round(Number(part.seconds) / dt)),
+          forward: !!part.forward, reverse: !!part.reverse,
+          steering: Number(part.steering) || 0, parkingBrake: !!part.parkingBrake};
+      }).concat([{ticks: Math.max(1, Math.round(setting('demonstrations.endHoldSec') / dt)),
+        steering: 0, forward: false, reverse: false, parkingBrake: false}])};
+  }
+
+  function updateDemonstration(demo, rawDelta) {
+    if (demo.finished) return;
+    var dt = setting('fixedStep');
+    // Keep every fractional frame; only the existing fixed-step physics moves the car.
+    demo.accumulator += Math.max(0, Number(rawDelta) || 0);
+    while (demo.accumulator + 1e-10 >= dt && !demo.finished) {
+      var segment = demo.segments[demo.segment];
+      if (!segment) {
+        demo.finished = true;
+        break;
+      }
+      demo.accumulator -= dt;
+      var action = {forward: segment.forward, reverse: segment.reverse,
+        steering: segment.steering, parkingBrake: segment.parkingBrake && demo.tick === 0};
+      demo.captionLeft = Math.max(0, demo.captionLeft - dt);
+      if (action.parkingBrake) {
+        demo.action = demo.run.parked ? 'releaseParkingBrake' : 'parkingBrake';
+        demo.captionLeft = setting('demonstrations.captionHoldSec');
+      } else if (demo.captionLeft <= 1e-10) {
+        demo.action = action.forward ? 'forward' : (action.reverse ? 'reverse' :
+          (demo.run.parked ? 'brakeLocked' : 'demoCoast'));
+      }
+      demo.steering = action.steering;
+      update(demo.run, action, dt);
+      demo.tick += 1;
+      if (demo.tick >= segment.ticks) {
+        demo.segment += 1;
+        demo.tick = 0;
+      }
+      if (demo.run.result || demo.segment >= demo.segments.length) demo.finished = true;
+    }
   }
 
   function preview(run, input) {
@@ -1756,9 +2600,92 @@ var WHEELMARK_TRAINING = (function () {
     return points;
   }
 
-  return {createRun: createRun, update: update, rewind: rewind, preview: preview};
+  return {createRun: createRun, update: update, rewind: rewind, preview: preview,
+    createDemonstration: createDemonstration, updateDemonstration: updateDemonstration,
+    poseAtTime: poseAtTime, trailUntil: trailUntil, compactTrail: compactTrail,
+    recordKey: recordKey, recordOutcome: recordOutcome};
 }());
 window.WHEELMARK_TRAINING = WHEELMARK_TRAINING;
+
+
+/* ===== 04-exam.js ===== */
+/* The test owns its own clock, score sheet and station replays. */
+var WHEELMARK_EXAM = (function () {
+  'use strict';
+
+  function rules() { return WHEELMARK_CORE.config.get('exam'); }
+
+  function unlocked(route, bests) {
+    return !route.requiresAny || route.requiresAny.some(function (id) {
+      return bests[id] && bests[id].score >= rules().passScore;
+    });
+  }
+
+  function create(route) {
+    return {route: route, elapsed: 0, score: rules().initialScore, runs: [], done: false, passed: false};
+  }
+
+  function prepare(exam, run) {
+    run.examLimit = exam.route.timeLimit - exam.elapsed;
+    run.maxCorrections = exam.route.maxCorrections;
+    run.deductions = [];
+    run.pointsLost = 0;
+    run.stillTime = 0;
+  }
+
+  function deduct(run, reason) {
+    if (run.deductions.some(function (event) { return event.edge === reason; })) return;
+    var points = rules().penalty;
+    WHEELMARK_RULES.saveTrailPoint(run, run.elapsed);
+    run.pointsLost += points;
+    run.deductions.push({time: run.elapsed, edge: reason, points: points, stage: run.stage,
+      x: run.x, y: run.y, heading: run.heading});
+  }
+
+  function assess(run, dt) {
+    if (run.lesson.theme === 'bends' && run.stage > 0) {
+      var stopped = Math.abs(run.speed) <= WHEELMARK_CORE.config.get('training.stopSpeed');
+      run.stillTime = stopped ? run.stillTime + dt : 0;
+      if (run.stillTime > rules().stopSeconds + 1e-10) deduct(run, 'bendStop');
+    }
+    if (run.roll >= rules().minorRoll) deduct(run, 'minorRoll');
+    if (run.steeringChanges > run.maxCorrections) deduct(run, 'overSteer');
+  }
+
+  function settle(exam, run) {
+    if (exam.done || !run.result || run.lesson.id !== exam.route.order[exam.runs.length]) return;
+    exam.runs.push(run);
+    exam.elapsed += run.elapsed;
+    exam.score = Math.max(0, exam.score - run.pointsLost);
+    var failed = run.result !== 'success';
+    if (failed) exam.score = 0;
+    exam.done = failed || exam.runs.length === exam.route.order.length;
+    exam.passed = exam.done && !failed && exam.score >= rules().passScore;
+  }
+
+  function saveBest(exam, bests) {
+    if (!exam.passed) return false;
+    var best = bests[exam.route.id];
+    if (best && (best.score > exam.score || (best.score === exam.score && best.elapsed <= exam.elapsed))) return false;
+    bests[exam.route.id] = {score: exam.score, elapsed: exam.elapsed};
+    WHEELMARK_CORE.storageSet('examBest', JSON.stringify(bests));
+    return true;
+  }
+
+  function loadBest() {
+    var saved = WHEELMARK_CORE.storageJson('examBest', {});
+    var bests = {};
+    rules().routes.forEach(function (route) {
+      var best = saved && saved[route.id];
+      if (best && typeof best.score === 'number' && best.score >= rules().passScore && best.score <= rules().initialScore &&
+          typeof best.elapsed === 'number' && best.elapsed > 0 && best.elapsed < route.timeLimit) bests[route.id] = best;
+    });
+    return bests;
+  }
+
+  return {create: create, prepare: prepare, assess: assess, settle: settle,
+    saveBest: saveBest, loadBest: loadBest, unlocked: unlocked};
+}());
 
 
 /* ===== 05-draw.js ===== */
@@ -1793,6 +2720,7 @@ var WHEELMARK_DRAW = (function () {
     var minimumTap = Number(config.get('viewport.minTapSize')) || 40;
     var rect = {
       id: id,
+      scene: app.scene,
       x: x,
       y: y,
       w: width,
@@ -2149,7 +3077,7 @@ var WHEELMARK_DRAW = (function () {
     if (app.run) drawCar(app.run, true);
   }
 
-  function drawTrail(trail, opacity, stroke, until) {
+  function drawTrail(trail, opacity, stroke) {
     var index;
     ctx.save();
     ctx.globalAlpha = opacity;
@@ -2157,7 +3085,6 @@ var WHEELMARK_DRAW = (function () {
     ctx.lineJoin = 'round';
     ctx.lineWidth = 3;
     for (index = 1; index < trail.length; index += 1) {
-      if (until !== undefined && trail[index].time > until) break;
       var a = trail[index - 1];
       var b = trail[index];
       ctx.strokeStyle = stroke || (b.near ? color('amber') : color('teal'));
@@ -2186,7 +3113,7 @@ var WHEELMARK_DRAW = (function () {
     ctx.strokeRect(z.left, z.top, z.right - z.left, z.bottom - z.top);
     ctx.setLineDash([]);
     fillText(String(index + 1), z.left + 10, z.top + 11, 9, active ? color('teal') : color('cream'), 'center', 800);
-    if (step.kind === 'park' || step.kind === 'exit') {
+    if (step.kind === 'park' || step.kind === 'gate' || step.kind === 'exit') {
       var x = (z.left + z.right) / 2;
       var y = (z.top + z.bottom) / 2;
       ctx.translate(x, y);
@@ -2203,17 +3130,46 @@ var WHEELMARK_DRAW = (function () {
     ctx.restore();
   }
 
+  function drawOrchard() {
+    var image = WHEELMARK_ASSETS.get('orchard');
+    if (image && image.complete && image.naturalWidth) {
+      ctx.drawImage(image, 0, 110, 402, 356);
+      ctx.fillStyle = 'rgba(25,49,46,0.2)';
+      ctx.fillRect(0, 110, 402, 356);
+    }
+  }
+
+  // The two continuous banks also define the wheel collision lines.
+  function traceBend(lines) {
+    var split = 1;
+    while (split < lines.length && lines[split][0] === lines[split-1][2] && lines[split][1] === lines[split-1][3]) split += 1;
+    ctx.moveTo(lines[0][0], lines[0][1]);
+    var i;
+    for (i = 0; i < split; i += 1) ctx.lineTo(lines[i][2], lines[i][3]);
+    ctx.lineTo(lines[lines.length-1][2], lines[lines.length-1][3]);
+    for (i = lines.length - 1; i >= split; i -= 1) ctx.lineTo(lines[i][0], lines[i][1]);
+    ctx.closePath();
+  }
+
   function drawTrainingCourse(app) {
     var lesson = app.lesson;
     var run = app.run;
     var bounds = lesson.bounds;
-    var textureId = lesson.theme === 'slope' ? 'training-concrete' : (lesson.theme === 'street' ? 'street' : 'asphalt');
+    var textureId = lesson.theme === 'slope' ? 'training-concrete' : 'asphalt';
     var texture = WHEELMARK_ASSETS.get(textureId) || WHEELMARK_ASSETS.get('asphalt');
     drawGrass();
-    drawAsphaltPanel();
+    if (lesson.theme === 'street' || lesson.lines.length && lesson.theme !== 'bends') drawAsphaltPanel();
+    else drawOrchard();
     ctx.save();
     ctx.beginPath();
-    ctx.rect(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top);
+    if (lesson.theme === 'bends') traceBend(lesson.lines);
+    else ctx.rect(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top);
+    ctx.shadowColor = 'rgba(20,34,31,0.32)';
+    ctx.shadowBlur = 8;
+    ctx.strokeStyle = '#b5ad96';
+    ctx.lineWidth = 10;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
     ctx.clip();
     ctx.fillStyle = color('asphalt');
     ctx.fillRect(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top);
@@ -2238,13 +3194,13 @@ var WHEELMARK_DRAW = (function () {
     ctx.restore();
     ctx.strokeStyle = 'rgba(243,234,212,0.6)';
     ctx.lineWidth = 2;
-    ctx.strokeRect(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top);
+    if (lesson.theme !== 'bends') ctx.strokeRect(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top);
     for (var index = 0; index < lesson.steps.length; index += 1) {
       drawZone(lesson.steps[index], index, !run || run.stage === index);
     }
     ctx.strokeStyle = color('cream');
     ctx.lineWidth = Number(config.get('training.lineHalfWidth')) * 2;
-    ctx.lineCap = 'butt';
+    ctx.lineCap = 'round';
     lesson.lines.forEach(function (line) {
       ctx.beginPath();
       ctx.moveTo(line[0], line[1]);
@@ -2263,10 +3219,18 @@ var WHEELMARK_DRAW = (function () {
       ctx.restore();
     });
     if (app.previousFailure) drawTrail(app.previousFailure.trail, 0.25, color('red'));
-    if (app.compare && app.bestLesson) drawTrail(app.bestLesson.trail, 0.45, color('amber'));
+    if (app.compare && app.review && app.bestLesson && app.bestLesson.trail && app.bestLesson.trail.length) {
+      var bestTrail = WHEELMARK_TRAINING.trailUntil(app.bestLesson.trail, app.reviewTime);
+      drawTrail(bestTrail, 0.45, color('amber'));
+      var bestCar = WHEELMARK_TRAINING.poseAtTime(app.bestLesson.trail, app.reviewTime, lesson.start);
+      ctx.save();
+      ctx.globalAlpha = Number(config.get('visual.bestCarAlpha')) || 0.38;
+      drawCar(bestCar, false);
+      ctx.restore();
+    }
     if (run) {
-      var until = app.review ? app.reviewTime : undefined;
-      drawTrail(run.trail, Number(config.get('visual.trailAlpha')), null, until);
+      var visibleTrail = app.review ? WHEELMARK_TRAINING.trailUntil(run.trail, app.reviewTime) : run.trail;
+      drawTrail(visibleTrail, Number(config.get('visual.trailAlpha')), null);
       if (app.showGuide && app.scene === 'play') {
         var preview = WHEELMARK_TRAINING.preview(run, app.input);
         ctx.save();
@@ -2279,10 +3243,8 @@ var WHEELMARK_DRAW = (function () {
         ctx.restore();
       }
       var car = run;
-      if (app.review && run.trail.length) {
-        car = {x: lesson.start.x, y: lesson.start.y, heading: lesson.start.heading};
-        run.trail.forEach(function (sample) { if (sample.time <= app.reviewTime) car = sample; });
-        if (app.reviewTime >= run.elapsed) car = run;
+      if (app.review) {
+        car = app.reviewTime >= run.elapsed ? run : WHEELMARK_TRAINING.poseAtTime(run.trail, app.reviewTime, lesson.start);
       }
       drawCar(car, true);
       if (run.firstViolation) drawViolationMarker(run.firstViolation, app.clock);
@@ -2308,6 +3270,11 @@ var WHEELMARK_DRAW = (function () {
     addHit(app, 'mute', 260, top, buttonWidth, buttonHeight, 'tap');
   }
 
+  function drawSessionOnly(app, y) {
+    if (!app.sessionOnly) return;
+    fittedText(WHEELMARK_I18N.text('sessionOnly', app.lang), 201, y, 9, 350, color('amber'), 'center', 650);
+  }
+
   function drawHome(app) {
     var image = WHEELMARK_ASSETS.get('poster');
     var safe = WHEELMARK_CORE.safeDesignBounds();
@@ -2327,8 +3294,10 @@ var WHEELMARK_DRAW = (function () {
     drawCoach(48, 403, 21);
     fittedText(WHEELMARK_I18N.text('firstMove', app.lang), 83, 401, 11, 292, color('cream'), 'left', 650);
     actionButton(app, 'start', 26, startY, 350, 56, 'start', false, '#456f63');
-    actionButton(app, 'lessons', 26, startY + 67, 350, 44, 'choose', false, 'rgba(24,39,42,0.9)');
-    fillText(WHEELMARK_I18N.text('planNote', app.lang), 201, startY + 123, 9, color('muted'), 'center', 500);
+    actionButton(app, 'lessons', 26, startY + 67, 170, 44, 'choose', false, 'rgba(24,39,42,0.9)');
+    actionButton(app, 'exams', 206, startY + 67, 170, 44, 'exams', true);
+    if (app.sessionOnly) drawSessionOnly(app, startY + 123);
+    else fillText(WHEELMARK_I18N.text('planNote', app.lang), 201, startY + 123, 9, color('muted'), 'center', 500);
   }
 
   function drawLessons(app) {
@@ -2337,19 +3306,150 @@ var WHEELMARK_DRAW = (function () {
     ctx.fillRect(14, 27, 374, 564);
     drawTopToggles(app);
     fillText(WHEELMARK_I18N.text('course', app.lang), 26, 111, 22, color('cream'), 'left', 800);
-    fillText(String(Object.keys(app.completed).length) + ' / ' + app.lessons.length + ' ' + WHEELMARK_I18N.text('completed', app.lang), 26, 136, 10, color('teal'), 'left', 700);
+    fittedText(WHEELMARK_I18N.text(app.singleFinger ? 'oneFinger' : 'twoFingers', app.lang) + ' · ' +
+      String(Object.keys(app.completed).length) + ' / ' + app.lessons.length + ' ' + WHEELMARK_I18N.text('completed', app.lang),
+      26, 136, 10, 350, color('teal'), 'left', 700);
     app.lessons.forEach(function (lesson, index) {
-      var y = 160 + index * 79;
+      var y = 154 + index * 57;
       ctx.fillStyle = index % 2 ? 'rgba(243,234,212,0.035)' : 'rgba(243,234,212,0.065)';
-      ctx.fillRect(25, y, 352, 71);
-      fillText(lesson.id, 41, y + 22, 13, color('amber'), 'left', 850);
-      fittedText(localText(lesson.title, app), 99, y + 22, 15, 260, color('cream'), 'left', 750);
+      ctx.fillRect(25, y, 352, 53);
+      fillText(lesson.id, 41, y + 26, 13, color('amber'), 'left', 850);
+      fittedText(localText(lesson.title, app), 99, y + 16, 15, 248, color('cream'), 'left', 750);
       var status = app.completed[lesson.id];
-      fillText(WHEELMARK_I18N.text(status === 'clean' ? 'clean' : (status ? 'assisted' : 'newLesson'), app.lang), 99, y + 49, 9, status ? color('teal') : color('muted'), 'left', 650);
-      fillText('›', 355, y + 34, 25, color('cream'), 'center', 600);
-      addHit(app, 'lesson:' + lesson.id, 25, y, 352, 71, 'tap');
+      var best = app.records[WHEELMARK_TRAINING.recordKey(lesson.id, app.singleFinger)];
+      if (!best || !isFinite(Number(best.steeringChanges)) || !isFinite(Number(best.elapsed))) best = null;
+      var statusText = WHEELMARK_I18N.text(status === 'clean' ? 'clean' : (status ? 'assisted' : 'newLesson'), app.lang);
+      var bestText = best ? WHEELMARK_I18N.text('bestLabel', app.lang) + ' ' + best.steeringChanges + ' ' +
+        WHEELMARK_I18N.text('changesUnit', app.lang) + ' · ' + Number(best.elapsed).toFixed(1) + WHEELMARK_I18N.text('seconds', app.lang) :
+        WHEELMARK_I18N.text('noCleanBest', app.lang);
+      fittedText(statusText + ' · ' + bestText, 99, y + 37, 10, 244, best ? color('teal') : color('muted'), 'left', 650);
+      fillText('›', 355, y + 25, 25, color('cream'), 'center', 600);
+      addHit(app, 'lesson:' + lesson.id, 25, y, 352, 53, 'tap');
     });
-    actionButton(app, 'home', 26, 522, 350, 48, 'home', false);
+    drawSessionOnly(app, 508);
+    actionButton(app, 'home', 26, 522, 170, 48, 'home', false);
+    actionButton(app, 'exams', 206, 522, 170, 48, 'exams', true);
+  }
+
+  function examSheet(app) {
+    drawImageCover(WHEELMARK_ASSETS.get('orchard'), 0, 0, 402, 619);
+    ctx.fillStyle = 'rgba(16,35,36,0.94)';
+    pathRoundRect(ctx, 14, 24, 374, 571, 22);
+    ctx.fill();
+    drawTopToggles(app);
+  }
+
+  function examText(app, key) {
+    return WHEELMARK_I18N.text(key, app.lang);
+  }
+
+  function stationName(app, id) {
+    return localText(app.lessons.filter(function (lesson) { return lesson.id === id; })[0].title, app);
+  }
+
+  function examClock(seconds) {
+    var whole = Math.max(0, Math.ceil(seconds));
+    return Math.floor(whole / 60) + ':' + ('0' + whole % 60).slice(-2);
+  }
+
+  function drawRoute(app, route, y, current) {
+    var gap = 294 / (route.order.length - 1);
+    ctx.fillStyle = '#57746c';
+    ctx.fillRect(54, y - 1, 294, 2);
+    route.order.forEach(function (id, i) {
+      var x = 54 + i * gap;
+      ctx.fillStyle = i === current ? color('amber') : (i < current ? color('teal') : '#405952');
+      ctx.beginPath();
+      ctx.arc(x, y, 13, 0, Math.PI * 2);
+      ctx.fill();
+      fillText(i < current ? '✓' : i + 1, x, y, 12, i <= current ? color('night') : color('cream'), 'center', 850);
+      fittedText(stationName(app, id), x, y + 29, 11, 66, color('cream'), 'center', 650);
+    });
+  }
+
+  function drawExams(app) {
+    examSheet(app);
+    fittedText(examText(app, 'exams'), 29, 108, 23, 340, color('white'), 'left', 850);
+    app.routes.forEach(function (route, i) {
+      var y = 135 + i * 122;
+      var best = app.examBests[route.id];
+      var unlocked = WHEELMARK_EXAM.unlocked(route, app.examBests);
+      ctx.fillStyle = unlocked ? '#294342' : '#253735';
+      pathRoundRect(ctx, 26, y, 350, 112, 12);
+      ctx.fill();
+      fittedText(localText(route.title, app), 40, y + 21, 17, 230, color('cream'), 'left', 800);
+      fillText(examClock(route.timeLimit) + (unlocked ? '  ›' : ''), 361, y + 21, 15, color('amber'), 'right', 750);
+      drawRoute(app, route, y + 52, -1);
+      var line = unlocked ? route.id : examText(app, 'examLocked');
+      if (best) line = examText(app, 'bestLabel') + '  ' + best.score + examText(app, 'scoreUnit') + ' · ' + best.elapsed.toFixed(1) + examText(app, 'seconds');
+      fittedText(line, 201, y + 100, 10, 320, unlocked ? color('teal') : color('amber'), 'center', 650);
+      if (unlocked) addHit(app, 'exam:' + route.id, 26, y, 350, 112);
+    });
+    fittedText(examText(app, 'planNote'), 201, 509, 10, 346, color('muted'), 'center');
+    actionButton(app, 'home', 26, 525, 170, 48, 'home', false);
+    actionButton(app, 'lessons', 206, 525, 170, 48, 'choose', false);
+  }
+
+  function drawExamBrief(app) {
+    examSheet(app);
+    var exam = app.exam;
+    var route = exam.route;
+    var rules = config.get('exam');
+    var first = !exam.runs.length;
+    var points = examText(app, 'scoreUnit');
+    fittedText(localText(route.title, app), 29, 111, 21, 338, color('white'), 'left', 850);
+    drawRoute(app, route, 158, exam.runs.length);
+    fillText(examClock(route.timeLimit - exam.elapsed) + '   ·   ' + exam.score + points, 29, 226, 21, color('amber'), 'left', 800);
+    fittedText(examText(app, first ? 'routeTime' : 'stationReady'), 373, 226, 11, 160, color('teal'), 'right');
+    if (first) {
+      var lines = [examText(app, 'passAt') + ' ' + rules.passScore + points, examText(app, 'hardFail'),
+        examText(app, 'stopRule').replace('{s}', rules.stopSeconds) + '   −' + rules.penalty];
+      if (route.order.some(function (id) { return id.charAt(0) === 'H'; })) lines.push(examText(app, 'minorRoll') + '   −' + rules.penalty);
+      if (route.maxCorrections !== undefined) lines.push(examText(app, 'turnRule').replace('{n}', route.maxCorrections) + '   −' + rules.penalty);
+      lines.forEach(function (line, i) { fittedText(line, 30, 260 + 23 * i, 12, 342, color('cream'), 'left', 650); });
+    } else {
+      var last = exam.runs[exam.runs.length - 1];
+      fittedText(localText(last.lesson.title, app) + ' · ' + stationResult(app, last), 30, 264, 13, 342, last.pointsLost ? color('amber') : color('teal'), 'left', 750);
+      app.lesson.steps.forEach(function (step, i) {
+        fittedText((i + 1) + '   ' + localText(step.label, app), 30, 297 + i * 24, 12, 342, color('cream'), 'left', 600);
+      });
+    }
+    fittedText(localText(app.lesson.title, app) + '  ·  ' + localText(app.lesson.goal, app), 201, 389, 13, 346, color('amber'), 'center', 750);
+    if (first) actionButton(app, 'singleFinger', 26, 409, 350, 42, app.singleFinger ? 'oneFinger' : 'twoFingers', app.singleFinger);
+    else fittedText(localText(app.lesson.hint, app), 201, 431, 12, 345, color('cream'), 'center');
+    fittedText(examText(app, app.singleFinger ? 'oneFingerHelp' : 'twoFingersHelp'), 201, 468, 11, 346, color('muted'), 'center');
+    actionButton(app, 'driveStation', 26, 488, 350, 46, first ? 'examStart' : 'driveStation', true);
+    actionButton(app, 'exams', 26, 541, 350, 40, 'exams', false);
+  }
+
+  function stationResult(app, run) {
+    if (run.firstViolation) return resultReason({run: run, lang: app.lang});
+    if (!run.pointsLost) return examText(app, 'noPenalty');
+    return run.deductions.map(function (event) { return examText(app, event.edge) + ' −' + event.points; }).join(' · ');
+  }
+
+  function drawReport(app) {
+    examSheet(app);
+    var exam = app.exam;
+    var tone = color(exam.passed ? 'teal' : 'red');
+    fittedText(localText(exam.route.title, app), 29, 105, 13, 226, color('cream'), 'left', 750);
+    fittedText(examText(app, exam.passed ? 'examPass' : 'examFail'), 29, 139, 24, 223, tone, 'left', 900);
+    fittedText(exam.score + examText(app, 'scoreUnit'), 372, 133, 28, 114, tone, 'right', 900);
+    fillText(exam.elapsed.toFixed(1) + examText(app, 'seconds') + (exam.newBest ? ' · ' + examText(app, 'newBest') : ''), 30, 171, 13, color('amber'), 'left', 750);
+    exam.route.order.forEach(function (id, i) {
+      var run = exam.runs[i];
+      var y = 193 + i * 56;
+      ctx.fillStyle = run ? '#294342' : '#233632';
+      ctx.fillRect(26, y, 350, 51);
+      fittedText(stationName(app, id), 41, y + (run ? 16 : 25), 14, 220, color(run ? 'cream' : 'muted'), 'left', 750);
+      if (!run) return;
+      fittedText(stationResult(app, run), 41, y + 36, 11, 315, color(run.firstViolation ? 'red' : run.pointsLost ? 'amber' : 'teal'), 'left', 650);
+      fillText(run.elapsed.toFixed(1) + examText(app, 'seconds') + '   ›', 360, y + 16, 12, color('white'), 'right', 700);
+      addHit(app, 'inspect:' + i, 26, y, 350, 51);
+    });
+    fittedText(examText(app, 'reviewStation'), 201, 493, 12, 342, color('cream'), 'center');
+    actionButton(app, 'exams', 26, 523, 158, 49, 'exams', false);
+    actionButton(app, 'restartExam', 194, 523, 182, 49, 'restartExam', true);
   }
 
   function drawBriefing(app) {
@@ -2366,10 +3466,43 @@ var WHEELMARK_DRAW = (function () {
       fittedText(localText(step.label, app), 60, y, 12, 309, color('cream'), 'left', 650);
     });
     fittedText(localText(app.lesson.hint, app), 26, 353, 11, 350, color('amber'), 'left', 650);
+    drawSessionOnly(app, 373);
     actionButton(app, 'singleFinger', 26, 388, 350, 45, app.singleFinger ? 'oneFinger' : 'twoFingers', app.singleFinger);
     fittedText(WHEELMARK_I18N.text(app.singleFinger ? 'oneFingerHelp' : 'twoFingersHelp', app.lang), 201, 449, 10, 350, color('cream'), 'center', 600);
-    actionButton(app, 'begin', 26, 478, 350, 49, 'begin', false, '#456f63');
+    actionButton(app, 'watchExample', 26, 478, 171, 49, 'watchExample', false);
+    actionButton(app, 'begin', 207, 478, 169, 49, 'begin', false, '#456f63');
     actionButton(app, 'lessons', 26, 540, 350, 40, 'lessons', false);
+  }
+
+  function drawDemoCourse(app) {
+    drawCourse({lesson: app.lesson, run: app.demo.run, lang: app.lang,
+      clock: app.clock, scene: 'demo', review: false, compare: false, showGuide: false});
+  }
+
+  function drawDemo(app) {
+    var demo = app.demo;
+    var safe = WHEELMARK_CORE.safeDesignBounds();
+    var top = Math.max(25, safe.top + 10);
+    var buttonsY = Math.min(496, safe.bottom - 88);
+    drawDemoCourse(app);
+    ctx.fillStyle = 'rgba(18,34,36,0.97)';
+    pathRoundRect(ctx, 24, top - 3, 354, 84, 16);
+    ctx.fill();
+    fittedText(WHEELMARK_I18N.text('exampleLabel', app.lang), 36, top + 13, 13, 216, color('amber'), 'left', 850);
+    fittedText(app.lesson.id + ' · ' + localText(app.lesson.title, app), 36, top + 38, 12, 328, color('cream'), 'left', 750);
+    fittedText(WHEELMARK_I18N.text('exampleNote', app.lang), 36, top + 63, 10, 328, color('muted'), 'left', 600);
+    actionButton(app, 'pause', 266, top, 100, 40, 'pause', false);
+    ctx.fillStyle = 'rgba(18,34,36,0.97)';
+    pathRoundRect(ctx, 24, 455, 354, 130, 17);
+    ctx.fill();
+    var caption = demo.finished ? (demo.run.result === 'success' ? 'exampleDone' : 'exampleEnded') : demo.action;
+    fittedText(WHEELMARK_I18N.text(caption, app.lang), 201, 467, 13, 330, color('teal'), 'center', 800);
+    var steer = demo.steering < 0 ? 'demoLeft' : (demo.steering > 0 ? 'demoRight' : 'demoCenter');
+    fittedText(demo.finished ? WHEELMARK_I18N.text('exampleLabel', app.lang) : WHEELMARK_I18N.text(steer, app.lang),
+      201, 484, 10, 330, color('muted'), 'center', 650);
+    actionButton(app, 'startMyself', 26, buttonsY, 350, 40, 'startMyself', false, '#456f63');
+    actionButton(app, 'replayExample', 26, buttonsY + 48, 171, 40, 'replayExample', false);
+    actionButton(app, 'backBriefing', 207, buttonsY + 48, 169, 40, 'backBriefing', false);
   }
 
   function drawSteeringPad(app, y) {
@@ -2418,7 +3551,8 @@ var WHEELMARK_DRAW = (function () {
     actionButton(app, 'centerSteer', 202, y + 49, 84, 40, 'centerSteer', false);
     if (app.lesson && app.lesson.slope) {
       actionButton(app, 'parkingBrake', 294, y + 49, 84, 40, app.run.parked ? 'releaseParkingBrake' : 'parkingBrake', app.run.parked, '#765b39');
-    } else actionButton(app, 'guide', 294, y + 49, 84, 40, app.showGuide ? 'guideOn' : 'guide', app.showGuide);
+    } else if (!app.exam) actionButton(app, 'guide', 294, y + 49, 84, 40, app.showGuide ? 'guideOn' : 'guide', app.showGuide);
+    else fillText((app.exam.runs.length + 1) + ' / ' + app.exam.route.order.length, 336, y + 69, 15, color('cream'), 'center', 750);
   }
 
   function drawPlay(app) {
@@ -2429,8 +3563,13 @@ var WHEELMARK_DRAW = (function () {
     actionButton(app, 'pause', 260, headerY, 54, 40, 'pause', false);
     fittedText(app.lesson ? app.lesson.id + ' · ' + localText(app.lesson.title, app) : WHEELMARK_I18N.text('stage', app.lang), 25, headerY + 9, 13, 224, color('cream'), 'left', 800);
     var limit = app.lesson ? app.lesson.timeLimit : Number(config.get('run.timeLimitSec'));
-    fillText(String(Math.max(0, Math.ceil(limit - app.run.elapsed))) + WHEELMARK_I18N.text('seconds', app.lang) +
+    if (app.exam) {
+      var score = app.exam.score - app.run.pointsLost;
+      fittedText(examClock(app.run.examLimit - app.run.elapsed) + '  ·  ' + score + examText(app, 'scoreUnit') +
+        (app.run.pointsLost ? '  ·  ' + stationResult(app, app.run) : ''), 25, headerY + 31, 12, 225, color('amber'), 'left', 750);
+    } else fillText(String(Math.max(0, Math.ceil(limit - app.run.elapsed))) + WHEELMARK_I18N.text('seconds', app.lang) +
       '  ·  ' + WHEELMARK_I18N.text(app.singleFinger ? 'oneFinger' : 'twoFingers', app.lang), 25, headerY + 31, 10, color('amber'), 'left', 650);
+    if (!app.exam) drawSessionOnly(app, 84);
     if (app.lesson) {
       var step = app.lesson.steps[app.run.stage];
       ctx.fillStyle = 'rgba(18,34,36,0.96)';
@@ -2457,6 +3596,7 @@ var WHEELMARK_DRAW = (function () {
     if (violation.edge === 'timeout') return WHEELMARK_I18N.text('timeout', app.lang);
     var wheelName = WHEELMARK_I18N.text(violation.wheel || 'leftRear', app.lang);
     var reasonKey = violation.edge === 'yardEdge' ? 'outOfBounds' : (violation.edge === 'cone' ? 'cone' : 'bayWall');
+    if (reasonKey === 'bayWall' && run.lesson && run.lesson.theme === 'bends') reasonKey = 'laneEdge';
     return wheelName + ' ' + WHEELMARK_I18N.text(reasonKey, app.lang);
   }
 
@@ -2503,6 +3643,53 @@ var WHEELMARK_DRAW = (function () {
     addHit(app, 'home', 250, panelY + 83, 120, 44, 'tap');
   }
 
+  function recordFeedback(app) {
+    var run = app.run;
+    var best = app.bestLesson;
+    if (!best || !isFinite(Number(best.steeringChanges)) || !isFinite(Number(best.elapsed))) best = null;
+    var outcome = app.recordOutcome || {kind: 'incomplete'};
+    var seconds = WHEELMARK_I18N.text('seconds', app.lang);
+    var changes = WHEELMARK_I18N.text('changesUnit', app.lang);
+    var summary = best ? WHEELMARK_I18N.text('bestLabel', app.lang) + ' ' + best.steeringChanges + ' ' + changes +
+      ' · ' + Number(best.elapsed).toFixed(1) + seconds : WHEELMARK_I18N.text('noCleanBest', app.lang);
+    var target = '';
+    if (best) {
+      target = WHEELMARK_I18N.text('retryTarget', app.lang) + ' · ';
+      if (Number(best.steeringChanges) > 0) {
+        target += (Number(best.steeringChanges) - 1) + ' ' + changes + ' ' + WHEELMARK_I18N.text('orWord', app.lang) + ' ';
+      }
+      target += best.steeringChanges + ' ' + changes + ' · ' + WHEELMARK_I18N.text('underWord', app.lang) +
+        ' ' + Number(best.elapsed).toFixed(1) + seconds;
+    }
+    if (outcome.kind === 'firstBest') return {line: WHEELMARK_I18N.text('firstCleanBest', app.lang),
+      hint: WHEELMARK_I18N.text('coachLine', app.lang), highlight: true};
+    if (outcome.kind === 'newBest') return {line: WHEELMARK_I18N.text('newBest', app.lang) + ' · ' +
+      best.steeringChanges + '→' + run.steeringChanges + ' ' + changes + ' · ' + Number(best.elapsed).toFixed(1) +
+      '→' + run.elapsed.toFixed(1) + seconds, hint: WHEELMARK_I18N.text('coachLine', app.lang), highlight: true};
+    if (outcome.kind === 'tiedBest') return {line: WHEELMARK_I18N.text('tiedBest', app.lang), hint: target, highlight: false};
+    if (outcome.kind === 'retry') return {line: summary, hint: target, highlight: false};
+    if (outcome.kind === 'assisted') return {line: WHEELMARK_I18N.text(best ? 'assistedBestKept' : 'assistedNoBest', app.lang) +
+      (best ? ' · ' + summary : ''), hint: WHEELMARK_I18N.text('checkpointHint', app.lang), highlight: false};
+    return {line: summary, hint: WHEELMARK_I18N.coaching(run, app.lang), highlight: false};
+  }
+
+  function drawCoaching(app, y) {
+    var text = WHEELMARK_I18N.text('nextTry', app.lang) + ' · ' + WHEELMARK_I18N.coaching(app.run, app.lang);
+    var words = app.lang === 'zh' ? text.split('') : text.split(' ');
+    var separator = app.lang === 'zh' ? '' : ' ';
+    var lines = [''];
+    ctx.font = '600 10px system-ui, -apple-system, "Segoe UI", sans-serif';
+    words.forEach(function (word) {
+      var index = lines.length - 1;
+      var candidate = lines[index] ? lines[index] + separator + word : word;
+      if (ctx.measureText(candidate).width > 326 && lines[index]) lines.push(word);
+      else lines[index] = candidate;
+    });
+    lines.forEach(function (line, index) {
+      fittedText(line, 37, y + index * 14, 10, 328, color('cream'), 'left', 600);
+    });
+  }
+
   function drawTrainingResult(app) {
     var run = app.run;
     var success = run.result === 'success';
@@ -2512,34 +3699,59 @@ var WHEELMARK_DRAW = (function () {
     ctx.fillStyle = 'rgba(18,34,36,0.96)';
     pathRoundRect(ctx, 24, 39, 354, 66, 16);
     ctx.fill();
-    fittedText(WHEELMARK_I18N.text(success ? (allComplete ? 'finishSlice' : 'lessonPassed') : 'lessonFailed', app.lang), 201, 61, 19, 332, success ? color('teal') : color('red'), 'center', 850);
-    fittedText(success ? WHEELMARK_I18N.text(run.assisted ? 'assisted' : 'clean', app.lang) : resultReason(app), 201, 87, 11, 332, color('cream'), 'center', 650);
+    var resultTitle = WHEELMARK_I18N.text(success ? (allComplete ? 'finishSlice' : 'lessonPassed') : 'lessonFailed', app.lang);
+    var resultLine = success ? WHEELMARK_I18N.text(run.assisted ? 'assisted' : 'clean', app.lang) : resultReason(app);
+    fittedText(app.exam ? localText(run.lesson.title, app) : resultTitle, 201, 61, 19, 332, success ? color('teal') : color('red'), 'center', 850);
+    fittedText(app.exam ? stationResult(app, run) : resultLine, 201, 87, 11, 332, color('cream'), 'center', 650);
+    if (app.sessionOnly && !app.exam) {
+      ctx.fillStyle = 'rgba(18,34,36,0.94)';
+      ctx.fillRect(24, 421, 354, 25);
+      drawSessionOnly(app, 434);
+    }
     if (app.review) {
       ctx.fillStyle = 'rgba(18,34,36,0.97)';
-      ctx.fillRect(24, 453, 354, 76);
-      fillText(WHEELMARK_I18N.text('reviewAt', app.lang) + '  ' + app.reviewTime.toFixed(1) + WHEELMARK_I18N.text('seconds', app.lang), 201, 466, 10, color('amber'), 'center', 700);
+      ctx.fillRect(24, 453, 354, 88);
+      if (!success) drawCoaching(app, 462);
+      var comparing = app.compare && app.bestLesson && app.bestLesson.trail && app.bestLesson.trail.length;
+      var timeY = success ? 466 : 493;
+      var trackY = success ? 497 : 519;
+      fittedText(WHEELMARK_I18N.text('reviewAt', app.lang) + '  ' + app.reviewTime.toFixed(1) + WHEELMARK_I18N.text('seconds', app.lang) +
+        (comparing ? ' · ' + WHEELMARK_I18N.text('compare', app.lang) : ''), 201, timeY, 10, 330, color('amber'), 'center', 700);
       ctx.strokeStyle = 'rgba(243,234,212,0.5)';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(40, 497);
-      ctx.lineTo(362, 497);
+      ctx.moveTo(40, trackY);
+      ctx.lineTo(362, trackY);
       ctx.stroke();
       ctx.fillStyle = color('teal');
       ctx.beginPath();
-      ctx.arc(40 + 322 * app.reviewTime / Math.max(run.elapsed, 0.01), 497, 7, 0, Math.PI * 2);
+      ctx.arc(40 + 322 * app.reviewTime / Math.max(run.elapsed, 0.01), trackY, 7, 0, Math.PI * 2);
       ctx.fill();
-      addHit(app, 'scrub', 40, 478, 322, 40, 'review-scrub');
-      fillText(WHEELMARK_I18N.text('scrubHint', app.lang), 201, 521, 9, color('muted'), 'center', 600);
-      actionButton(app, 'replay', 26, 540, 167, 40, 'closeReview', false);
-      actionButton(app, 'compare', 204, 540, 172, 40, app.bestLesson ? 'compare' : 'noCompare', app.compare);
+      addHit(app, 'scrub', 40, trackY - 20, 322, 40, 'review-scrub');
+      fittedText(WHEELMARK_I18N.text(comparing ? 'comparisonNote' : 'scrubHint', app.lang), 201, success ? 521 : 537, 9, 330, color('muted'), 'center', 600);
+      if (app.exam) {
+        actionButton(app, 'report', 26, 545, 108, 40, 'report', false);
+        if (run.firstViolation || run.deductions.length) actionButton(app, 'incident', 144, 545, 112, 40, 'incident', false);
+        actionButton(app, 'practiceStation', 266, 545, 110, 40, 'practiceStation', true);
+        return;
+      }
+      actionButton(app, 'replay', 26, 545, 108, 40, 'closeReview', false);
+      if (run.firstViolation) actionButton(app, 'firstIncident', 144, 545, 112, 40, 'firstIncident', false);
+      var hasBestTrail = app.bestLesson && app.bestLesson.trail && app.bestLesson.trail.length;
+      actionButton(app, 'compare', 266, 545, 110, 40, hasBestTrail ? 'compare' : 'noCompare', app.compare);
       return;
     }
     ctx.fillStyle = 'rgba(18,34,36,0.98)';
     pathRoundRect(ctx, 24, 453, 354, 132, 17);
     ctx.fill();
-    fittedText(app.lesson.id + '  ·  ' + run.elapsed.toFixed(1) + WHEELMARK_I18N.text('seconds', app.lang) + '  ·  ' +
-      WHEELMARK_I18N.text('steeringChanges', app.lang) + ' ' + run.steeringChanges, 37, 467, 10, 328, color('cream'), 'left', 700);
-    fittedText(success ? WHEELMARK_I18N.text(run.assisted ? 'checkpointHint' : 'coachLine', app.lang) : localText(app.lesson.failure, app), 37, 487, 10, 328, color('muted'), 'left', 600);
+    var feedback = recordFeedback(app);
+    fittedText(app.lesson.id + ' · ' + WHEELMARK_I18N.text(app.singleFinger ? 'oneFinger' : 'twoFingers', app.lang) + ' · ' +
+      run.steeringChanges + ' ' + WHEELMARK_I18N.text('changesUnit', app.lang) + ' · ' + run.elapsed.toFixed(1) +
+      WHEELMARK_I18N.text('seconds', app.lang), 37, 460, 10, 328, color('cream'), 'left', 700);
+    if (success) {
+      fittedText(feedback.line, 37, 477, 9, 328, feedback.highlight ? color('amber') : color('teal'), 'left', 700);
+      fittedText(feedback.hint, 37, 493, 9, 328, color('muted'), 'left', 600);
+    } else drawCoaching(app, 477);
     actionButton(app, success ? (next ? 'next' : 'lessons') : 'tryAgain', 26, 505, 171, 40, success ? (next ? 'next' : 'tryOther') : 'retry', false, '#456f63');
     actionButton(app, success ? 'tryAgain' : 'rewind', 207, 505, 169, 40, success ? 'retry' : 'rewind', false);
     actionButton(app, 'replay', 26, 545, 108, 40, 'replay', false);
@@ -2550,7 +3762,9 @@ var WHEELMARK_DRAW = (function () {
   function drawPause(app) {
     var safe = WHEELMARK_CORE.safeDesignBounds();
     var top = Math.max(145, safe.top + 104);
-    drawCourse(app);
+    var isDemo = app.returnScene === 'demo' && app.demo;
+    if (isDemo) drawDemoCourse(app);
+    else drawCourse(app);
     ctx.fillStyle = 'rgba(14,27,30,0.75)';
     ctx.fillRect(0, 0, 402, 619);
     pathRoundRect(ctx, 34, top, 334, 350, 24);
@@ -2559,9 +3773,10 @@ var WHEELMARK_DRAW = (function () {
     fillText(WHEELMARK_I18N.text('paused', app.lang), 201, top + 57, 20, color('cream', '#f3ead4'), 'center', 800);
     drawButton({x: 62, y: top + 117, w: 278, h: 56}, WHEELMARK_I18N.text('resume', app.lang), '', false, color('teal', '#76c9bc'));
     addHit(app, 'resume', 62, top + 117, 278, 56, 'tap');
-    drawButton({x: 62, y: top + 190, w: 278, h: 56}, WHEELMARK_I18N.text('restart', app.lang), '', false, '#293a3d');
-    addHit(app, 'restart', 62, top + 190, 278, 56, 'tap');
-    actionButton(app, 'lessons', 62, top + 263, 132, 44, 'lessons', false);
+    var restart = app.exam ? 'restartExam' : isDemo ? 'replayExample' : 'restart';
+    var menu = app.exam ? 'exams' : 'lessons';
+    actionButton(app, restart, 62, top + 190, 278, 56, restart, false, '#293a3d');
+    actionButton(app, menu, 62, top + 263, 132, 44, menu, false);
     actionButton(app, 'mute', 208, top + 263, 132, 44, app.mute ? 'soundOn' : 'soundOff', false);
   }
 
@@ -2597,7 +3812,11 @@ var WHEELMARK_DRAW = (function () {
     ctx.restore();
     if (app.scene === 'home') drawHome(app);
     else if (app.scene === 'lessons') drawLessons(app);
+    else if (app.scene === 'exams') drawExams(app);
+    else if (app.scene === 'examBrief' || app.scene === 'station') drawExamBrief(app);
+    else if (app.scene === 'report') drawReport(app);
     else if (app.scene === 'briefing') drawBriefing(app);
+    else if (app.scene === 'demo') drawDemo(app);
     else if (app.scene === 'play') drawPlay(app);
     else if (app.scene === 'result') drawResult(app);
     else if (app.scene === 'pause') drawPause(app);
@@ -2628,6 +3847,12 @@ var WHEELMARK_APP = (function () {
     ready: false,
     fatalMessage: '',
     run: null,
+    demo: null,
+    exam: null,
+    examBests: {},
+    routes: WHEELMARK_CORE.config.get('exam.routes', []),
+    keys: {},
+    actionGuardUntil: 0,
     attempt: 0,
     bestTime: 0,
     bestSteerChanges: null,
@@ -2636,6 +3861,8 @@ var WHEELMARK_APP = (function () {
     completed: {},
     records: {},
     bestLesson: null,
+    recordOutcome: null,
+    sessionOnly: true,
     singleFinger: false,
     showGuide: false,
     review: false,
@@ -2698,23 +3925,40 @@ var WHEELMARK_APP = (function () {
   }
 
   function recordKey() {
-    return app.lesson.id + (app.singleFinger ? ':one' : ':two');
+    return WHEELMARK_TRAINING.recordKey(app.lesson.id, app.singleFinger);
   }
 
   function selectLessons() {
     clearInput();
+    app.exam = null;
+    app.demo = null;
     app.scene = 'lessons';
   }
 
   function briefLesson(id) {
     clearInput();
+    app.exam = null;
+    app.review = false;
+    app.compare = false;
+    app.previousFailure = null;
+    app.demo = null;
     app.lesson = lessonById(id) || app.lessons[0] || null;
     app.run = null;
     app.scene = app.lesson ? 'briefing' : 'home';
     announce(app.lesson ? app.lesson.goal[app.lang] || app.lesson.goal.en : '');
   }
 
+  function watchExample() {
+    if (!app.lesson) return;
+    clearInput();
+    app.demo = WHEELMARK_TRAINING.createDemonstration(app.lesson);
+    app.scene = 'demo';
+    app.lastFrame = 0;
+    announce(WHEELMARK_I18N.text('exampleLabel', app.lang));
+  }
+
   function start(id) {
+    app.demo = null;
     app.lesson = lessonById(id) || app.lesson || app.lessons[0] || null;
     app.attempt += 1;
     app.run = app.lesson ? WHEELMARK_TRAINING.createRun(app.lesson, app.attempt) : WHEELMARK_RULES.createRun(app.attempt);
@@ -2723,6 +3967,7 @@ var WHEELMARK_APP = (function () {
     app.compare = false;
     app.previousFailure = null;
     app.bestLesson = app.lesson ? app.records[recordKey()] || null : null;
+    app.recordOutcome = null;
     app.scene = 'play';
     clearInput();
     app.lastFrame = 0;
@@ -2732,27 +3977,89 @@ var WHEELMARK_APP = (function () {
 
   function goHome() {
     clearInput();
+    app.exam = null;
+    app.demo = null;
     app.scene = 'home';
     app.lastFrame = 0;
     announce(WHEELMARK_I18N.text('title', app.lang));
+  }
+
+  function selectExams() {
+    clearInput();
+    app.exam = null;
+    app.demo = null;
+    app.scene = 'exams';
+  }
+
+  function openExam(id) {
+    var route = app.routes.filter(function (item) { return item.id === id; })[0];
+    if (!route || !WHEELMARK_EXAM.unlocked(route, app.examBests)) return;
+    clearInput();
+    app.exam = WHEELMARK_EXAM.create(route);
+    app.scene = 'examBrief';
+    app.review = false;
+    app.compare = false;
+    app.run = null;
+    app.lesson = lessonById(route.order[0]);
+  }
+
+  function driveStation() {
+    var exam = app.exam;
+    if (!exam || exam.done) return;
+    start(exam.route.order[exam.runs.length]);
+    WHEELMARK_EXAM.prepare(exam, app.run);
+    app.bestLesson = null;
+  }
+
+  function finishStation() {
+    var exam = app.exam;
+    WHEELMARK_EXAM.settle(exam, app.run);
+    if (exam.done) {
+      exam.newBest = WHEELMARK_EXAM.saveBest(exam, app.examBests);
+      app.scene = 'report';
+      announce(WHEELMARK_I18N.text(exam.passed ? 'examPass' : 'examFail', app.lang));
+    } else {
+      app.scene = 'station';
+      app.lesson = lessonById(exam.route.order[exam.runs.length]);
+      app.run = null;
+      announce(app.lesson.goal[app.lang]);
+    }
+    WHEELMARK_AUDIO.play(exam.done && !exam.passed ? 'failure' : 'success');
+  }
+
+  function inspectStation(index) {
+    var run = app.exam.runs[index];
+    if (!run) return;
+    app.run = run;
+    app.lesson = run.lesson;
+    app.scene = 'result';
+    app.review = true;
+    var incident = run.firstViolation || run.deductions[0];
+    app.reviewTime = incident ? incident.time : run.elapsed;
   }
 
   function finishRun() {
     var run = app.run;
     if (!run) return;
     clearInput();
+    app.actionGuardUntil = Date.now() / 1000 + number('input.sceneTapGuardSec', 0.12);
+    if (app.exam) {
+      finishStation();
+      return;
+    }
     app.scene = 'result';
     app.reviewTime = Math.max(0, run.elapsed - number('training.reviewLeadSec', 1));
     if (run.result === 'success') {
       if (app.lesson) {
         var id = app.lesson.id;
+        app.recordOutcome = WHEELMARK_TRAINING.recordOutcome(run, app.bestLesson);
         if (!run.assisted || !app.completed[id]) app.completed[id] = run.assisted ? 'assisted' : 'clean';
-        if (!run.assisted && (!app.bestLesson || run.steeringChanges < app.bestLesson.steeringChanges ||
-            (run.steeringChanges === app.bestLesson.steeringChanges && run.elapsed < app.bestLesson.elapsed))) {
+        if (app.recordOutcome.improved) {
           app.records[recordKey()] = {elapsed: run.elapsed, steeringChanges: run.steeringChanges,
-            trail: run.trail.filter(function (_, index) { return index % 2 === 0; })};
+            trail: WHEELMARK_TRAINING.compactTrail(run.trail, number('training.bestTrailSamples', 360))};
         }
-        WHEELMARK_CORE.storageSet('training-progress', JSON.stringify({version: 1, completed: app.completed, records: app.records}), true);
+        app.sessionOnly = !WHEELMARK_CORE.storageSet('training-progress',
+          JSON.stringify({version: 1, completed: app.completed, records: app.records}), true);
       } else {
         run.stars = WHEELMARK_RULES.calculateStars(run);
       }
@@ -2769,7 +4076,8 @@ var WHEELMARK_APP = (function () {
       announce(WHEELMARK_I18N.text(app.lesson ? 'lessonPassed' : 'success', app.lang));
     } else {
       WHEELMARK_AUDIO.play('failure');
-      announce(WHEELMARK_I18N.text('failure', app.lang) + ' ' + WHEELMARK_I18N.text(run.resultReason, app.lang));
+      announce(WHEELMARK_I18N.text(app.lesson ? 'lessonFailed' : 'failure', app.lang) + ' ' +
+        WHEELMARK_I18N.text(run.resultReason, app.lang) + (app.lesson ? ' ' + WHEELMARK_I18N.coaching(run, app.lang) : ''));
     }
   }
 
@@ -2787,15 +4095,16 @@ var WHEELMARK_APP = (function () {
   }
 
   function pause() {
-    if (app.scene !== 'play') return;
+    if (app.scene !== 'play' && app.scene !== 'demo') return;
     clearInput();
-    app.returnScene = 'play';
+    app.returnScene = app.scene;
     app.scene = 'pause';
   }
 
   function resume() {
     if (app.scene !== 'pause') return;
     app.scene = app.returnScene || 'play';
+    clearInput();
     app.lastFrame = 0;
   }
 
@@ -2897,7 +4206,7 @@ var WHEELMARK_APP = (function () {
 
   function activateHit(hit, point, pointerId) {
     var action;
-    if (!hit) return false;
+    if (!hit || hit.scene !== app.scene) return false;
     if (hit.type === 'hold-steer') {
       if (app.scene !== 'play') return false;
       if (app.singleFinger && Math.abs(app.run.speed) > number('training.stopSpeed', 1.44)) return false;
@@ -2919,7 +4228,26 @@ var WHEELMARK_APP = (function () {
       app.reviewTime = WHEELMARK_CORE.clamp((point.x - hit.x) / hit.w, 0, 1) * app.run.elapsed;
       return true;
     }
+    if (Date.now() / 1000 < app.actionGuardUntil) return false;
+    var previousScene = app.scene;
+    var previousRun = app.run;
+    var previousDemo = app.demo;
     if (hit.id === 'start') briefLesson(app.lessons.length ? app.lessons[0].id : null);
+    else if (hit.id === 'exams') selectExams();
+    else if (hit.id.indexOf('exam:') === 0) openExam(hit.id.slice(5));
+    else if (hit.id === 'driveStation') driveStation();
+    else if (hit.id === 'restartExam') openExam(app.exam.route.id);
+    else if (hit.id.indexOf('inspect:') === 0) inspectStation(Number(hit.id.slice(8)));
+    else if (hit.id === 'report') {
+      clearInput();
+      app.review = false;
+      app.scene = 'report';
+    }
+    else if (hit.id === 'practiceStation') briefLesson(app.lesson.id);
+    else if (hit.id === 'incident') app.reviewTime = (app.run.firstViolation || app.run.deductions[0]).time;
+    else if (hit.id === 'watchExample' || hit.id === 'replayExample') watchExample();
+    else if (hit.id === 'backBriefing') briefLesson(app.lesson && app.lesson.id);
+    else if (hit.id === 'startMyself') start(app.lesson && app.lesson.id);
     else if (hit.id === 'begin') start(app.lesson && app.lesson.id);
     else if (hit.id === 'lessons') selectLessons();
     else if (hit.id.indexOf('lesson:') === 0) briefLesson(hit.id.slice(7));
@@ -2939,13 +4267,21 @@ var WHEELMARK_APP = (function () {
       app.review = !app.review;
       app.reviewTime = Math.max(0, app.run.elapsed - number('training.reviewLeadSec', 1));
     }
-    else if (hit.id === 'compare' && app.bestLesson) app.compare = !app.compare;
+    else if (hit.id === 'firstIncident' && app.run && app.run.firstViolation) {
+      clearInput();
+      app.review = true;
+      app.reviewTime = app.run.firstViolation.time;
+    }
+    else if (hit.id === 'compare' && app.bestLesson && app.bestLesson.trail && app.bestLesson.trail.length) app.compare = !app.compare;
     else if (hit.id === 'lang') toggleLanguage();
     else if (hit.id === 'mute') toggleMute();
     else if (hit.id === 'pause') pause();
     else if (hit.id === 'resume') resume();
     else if (hit.id === 'restart' || hit.id === 'tryAgain' || hit.id === 'fatalRetry') start();
     else if (hit.id === 'home') goHome();
+    if (app.scene !== previousScene || app.run !== previousRun || app.demo !== previousDemo) {
+      app.actionGuardUntil = Date.now() / 1000 + number('input.sceneTapGuardSec', 0.12);
+    }
     WHEELMARK_DRAW.draw(app);
     return true;
   }
@@ -3000,6 +4336,9 @@ var WHEELMARK_APP = (function () {
     var key = String(event.key || '').toLowerCase();
     var strength = app.lesson ? number('training.keyboardSteer', 0.8) : number('input.keyboardSteer', 0.48);
     if (app.scene !== 'play' && key !== 'escape' && key !== 'p' && key !== 'enter') return;
+    if (event.repeat || app.keys[key]) return;
+    app.keys[key] = true;
+    if (key === 'enter' || key === 'escape' || key === 'p') event.preventDefault();
     if (key === 'arrowleft' || key === 'a') {
       app.input.steering = -strength;
       event.preventDefault();
@@ -3015,20 +4354,24 @@ var WHEELMARK_APP = (function () {
       audio.resume();
       event.preventDefault();
     } else if (key === 'escape' || key === 'p') {
-      if (app.scene === 'play') pause();
+      if (app.scene === 'play' || app.scene === 'demo') pause();
       else if (app.scene === 'pause') resume();
     } else if (key === ' ' && app.lesson && app.lesson.slope && !event.repeat) {
       app.input.parkingBrake = true;
       event.preventDefault();
+    } else if (key === 'enter' && !event.repeat && (app.scene === 'examBrief' || app.scene === 'station')) {
+      driveStation();
     } else if (key === 'enter' && app.scene === 'home') {
       briefLesson(app.lessons.length ? app.lessons[0].id : null);
-    } else if (key === 'enter' && app.scene === 'briefing') {
+    } else if (key === 'enter' && !app.exam && (app.scene === 'briefing' || app.scene === 'result')) {
       start(app.lesson && app.lesson.id);
     }
+    WHEELMARK_DRAW.draw(app);
   }
 
   function onKeyUp(event) {
     var key = String(event.key || '').toLowerCase();
+    delete app.keys[key];
     if ((key === 'arrowleft' || key === 'a') && app.input.steering < 0) app.input.steering = 0;
     else if ((key === 'arrowright' || key === 'd') && app.input.steering > 0) app.input.steering = 0;
     else if (key === 'arrowup' || key === 'w') app.input.forward = false;
@@ -3038,12 +4381,13 @@ var WHEELMARK_APP = (function () {
   function onVisibilityChange() {
     if (document.hidden) {
       app.hidden = true;
-      app.resumedFromHidden = app.scene === 'play';
-      if (app.resumedFromHidden) app.scene = 'pause';
+      app.resumedFromHidden = app.scene === 'play' || app.scene === 'demo';
+      if (app.resumedFromHidden) pause();
+      app.keys = {};
       clearInput();
     } else {
       app.hidden = false;
-      if (app.resumedFromHidden && app.scene === 'pause') app.scene = 'play';
+      if (app.resumedFromHidden && app.scene === 'pause') resume();
       app.resumedFromHidden = false;
       app.lastFrame = 0;
     }
@@ -3051,12 +4395,17 @@ var WHEELMARK_APP = (function () {
 
   function frame(timestamp) {
     var elapsed = 0;
+    var demoDelta = 0;
     try {
       if (!app.lastFrame) app.lastFrame = timestamp;
-      elapsed = Math.max(0, Math.min((timestamp - app.lastFrame) / 1000, number('viewport.maxFrameSec', 0.06)));
+      demoDelta = Math.max(0, (timestamp - app.lastFrame) / 1000);
+      elapsed = Math.min(demoDelta, number('viewport.maxFrameSec', 0.06));
       app.lastFrame = timestamp;
       app.clock += elapsed;
       app.frame += 1;
+      if (app.scene === 'demo' && app.demo && !app.hidden) {
+        WHEELMARK_TRAINING.updateDemonstration(app.demo, demoDelta);
+      }
       if (app.scene === 'play' && app.run && !app.hidden) {
         if (app.lesson) {
           WHEELMARK_TRAINING.update(app.run, app.input, elapsed);
@@ -3077,7 +4426,10 @@ var WHEELMARK_APP = (function () {
     var mute = storedString('mute');
     var bestTime = Number(storedString('bestTime'));
     var bestSteerChanges = storedString('bestSteerChanges');
+    // A bridge method alone is not proof that this session's progress was saved.
+    app.sessionOnly = true;
     var saved = WHEELMARK_CORE.storageJson('training-progress', null, true);
+    if (app.routes.length) app.examBests = WHEELMARK_EXAM.loadBest();
     if (saved && saved.version === 1) {
       app.completed = saved.completed || {};
       app.records = saved.records || {};
@@ -3096,7 +4448,7 @@ var WHEELMARK_APP = (function () {
     canvas.addEventListener('lostpointercapture', onPointerUp);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
-    window.addEventListener('blur', function () { pause(); clearInput(); });
+    window.addEventListener('blur', function () { pause(); app.keys = {}; clearInput(); });
     document.addEventListener('visibilitychange', onVisibilityChange);
     app.ready = true;
     window.requestAnimationFrame(frame);
@@ -3134,6 +4486,8 @@ var WHEELMARK_APP = (function () {
         attempt: app.attempt,
         bestTime: app.bestTime,
         bestSteerChanges: app.bestSteerChanges,
+        recordOutcome: app.recordOutcome,
+        sessionOnly: app.sessionOnly,
         run: app.run,
         hits: app.hits,
         assets: app.assetState,
